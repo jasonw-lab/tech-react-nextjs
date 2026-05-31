@@ -1,10 +1,21 @@
 import { Store, BarChart3, Package, TrendingUp } from 'lucide-react';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 
-export default function AuthLayout({
-  children,
-}: {
+interface AuthLayoutProps {
   children: React.ReactNode;
-}) {
+  params: Promise<{ locale: string }>;
+}
+
+export default async function AuthLayout({
+  children,
+  params,
+}: AuthLayoutProps) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+
+  const t = await getTranslations('auth');
+  const tCommon = await getTranslations('common');
+
   return (
     <div className="min-h-screen flex items-center justify-center p-6 grid-pattern bg-surface">
       {/* Main Container - Stitch design card */}
@@ -22,7 +33,7 @@ export default function AuthLayout({
               </div>
               <div>
                 <h1 className="text-lg font-semibold text-on-surface tracking-tight">
-                  SmartRetail Pro
+                  {tCommon('appName')}
                 </h1>
                 <p className="text-xs text-on-surface-variant">Retail Management</p>
               </div>
@@ -31,10 +42,10 @@ export default function AuthLayout({
             {/* Tagline */}
             <div className="space-y-4">
               <h2 className="text-3xl font-bold text-on-surface tracking-tight">
-                Precision commerce for modern teams.
+                {t('tagline')}
               </h2>
               <p className="text-base text-on-surface-variant leading-relaxed">
-                Manage inventory, track sales performance, and gain actionable insights in one unified dashboard.
+                {t('description')}
               </p>
             </div>
 
@@ -45,7 +56,7 @@ export default function AuthLayout({
                   <BarChart3 className="h-5 w-5" />
                 </div>
                 <span className="text-base font-medium text-on-surface-variant">
-                  Real-time Analytics
+                  {t('feature1')}
                 </span>
               </div>
               <div className="flex items-center gap-4 group">
@@ -53,7 +64,7 @@ export default function AuthLayout({
                   <Package className="h-5 w-5" />
                 </div>
                 <span className="text-base font-medium text-on-surface-variant">
-                  Inventory Management
+                  {t('feature2')}
                 </span>
               </div>
               <div className="flex items-center gap-4 group">
@@ -61,7 +72,7 @@ export default function AuthLayout({
                   <TrendingUp className="h-5 w-5" />
                 </div>
                 <span className="text-base font-medium text-on-surface-variant">
-                  Sales Insights
+                  {t('feature3')}
                 </span>
               </div>
             </div>

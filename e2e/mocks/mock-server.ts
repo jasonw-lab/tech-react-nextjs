@@ -239,6 +239,13 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // Stores: List all (for select boxes)
+    if (path === '/retail/stores/list' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse(mockStores));
+      return;
+    }
+
     // Devices (supports both /retail/devices and /retail/devices/page)
     if ((path === '/retail/devices' || path === '/retail/devices/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
