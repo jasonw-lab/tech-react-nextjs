@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { DeviceTableClient } from '@/features/devices/components/device-table-client';
 import { deviceApiServer } from '@/features/devices/lib/device-api.server';
+import { isRedirectError } from '@/lib/api/server';
 import type { DeviceQuery, DevicePageResult, DeviceTypeType, DeviceStatusType } from '@/features/devices/types/device';
 
 interface SearchParams {
@@ -14,7 +15,10 @@ interface SearchParams {
 async function getDevices(params: DeviceQuery): Promise<DevicePageResult> {
   try {
     return await deviceApiServer.getPage(params);
-  } catch {
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
     // API未実装時の空データフォールバック
     return { list: [], total: 0 };
   }

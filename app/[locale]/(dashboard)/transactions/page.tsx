@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { TransactionTableClient } from '@/features/transactions/components/transaction-table-client';
 import { transactionApiServer } from '@/features/transactions/lib/transaction-api.server';
+import { isRedirectError } from '@/lib/api/server';
 import type { TransactionQuery, TransactionPageResult, PaymentMethodType } from '@/features/transactions/types/transaction';
 
 interface SearchParams {
@@ -14,7 +15,10 @@ interface SearchParams {
 async function getTransactions(params: TransactionQuery): Promise<TransactionPageResult> {
   try {
     return await transactionApiServer.getPage(params);
-  } catch {
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
     // API未実装時の空データフォールバック
     return { list: [], total: 0 };
   }

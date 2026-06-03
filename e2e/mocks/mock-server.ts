@@ -16,7 +16,7 @@ import {
   mockLogs,
 } from './handlers';
 
-const PORT = Number(process.env.PORT || 8091);
+const PORT = Number(process.env.MOCK_PORT || process.env.PORT || 8091);
 
 /**
  * Helper to wrap response in API format
@@ -143,6 +143,24 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // Auth: Refresh Token (backend endpoint format)
+    if (path === '/auth/refresh-token' && method === 'POST') {
+      const refreshToken = url.searchParams.get('refreshToken');
+      if (!refreshToken || !refreshToken.startsWith('mock_refresh_')) {
+        res.writeHead(401);
+        res.end(JSON.stringify({ code: 'A0003', msg: 'Invalid refresh token', data: null }));
+        return;
+      }
+      res.writeHead(200);
+      res.end(apiResponse({
+        accessToken: `mock_token_admin_${Date.now()}`,
+        refreshToken: `mock_refresh_admin`,
+        tokenType: 'Bearer',
+        expiresIn: 3600,
+      }));
+      return;
+    }
+
     if (path === '/retail/dashboard/stats' && method === 'GET') {
       res.writeHead(200);
       res.end(apiResponse(mockDashboardStats));
@@ -239,6 +257,46 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // Stores: Single store by ID
+    const storeMatch = path.match(/^\/retail\/stores\/(\d+)$/);
+    if (storeMatch) {
+      const id = Number(storeMatch[1]);
+      const store = mockStores.find((s) => s.id === id);
+
+      if (method === 'GET') {
+        if (!store) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Store not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse(store));
+        return;
+      }
+
+      if (method === 'PUT') {
+        if (!store) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Store not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse({ ...store, ...body, updateTime: new Date().toISOString() }));
+        return;
+      }
+
+      if (method === 'DELETE') {
+        if (!store) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Store not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse(null));
+        return;
+      }
+    }
+
     // Stores: List all (for select boxes)
     if (path === '/retail/stores/list' && method === 'GET') {
       res.writeHead(200);
@@ -257,6 +315,46 @@ const server = createServer(async (req, res) => {
       res.writeHead(200);
       res.end(apiResponse({ list, total: mockDevices.length }));
       return;
+    }
+
+    // Devices: Single device by ID
+    const deviceMatch = path.match(/^\/retail\/devices\/(\d+)$/);
+    if (deviceMatch) {
+      const id = Number(deviceMatch[1]);
+      const device = mockDevices.find((d) => d.id === id);
+
+      if (method === 'GET') {
+        if (!device) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Device not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse(device));
+        return;
+      }
+
+      if (method === 'PUT') {
+        if (!device) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Device not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse({ ...device, ...body, updateTime: new Date().toISOString() }));
+        return;
+      }
+
+      if (method === 'DELETE') {
+        if (!device) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Device not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse(null));
+        return;
+      }
     }
 
     // Inventory (supports both /retail/inventories and /retail/inventory/page)

@@ -1,33 +1,7 @@
 import { notFound } from 'next/navigation';
 import { StoreForm } from '@/features/stores/components/store-form';
-import type { Store } from '@/features/stores/types/store';
-
-// Mock data for development (replace with actual API call)
-async function getStore(id: number): Promise<Store | null> {
-  // TODO: Replace with actual server-side API call
-  const mockStores: Store[] = [
-    {
-      id: 1,
-      storeCode: 'STORE-001',
-      storeName: '東京本店',
-      address: '東京都千代田区丸の内1-1-1',
-      phone: '03-1234-5678',
-      email: 'tokyo@example.com',
-      status: 'ACTIVE',
-    },
-    {
-      id: 2,
-      storeCode: 'STORE-002',
-      storeName: '横浜駅前店',
-      address: '神奈川県横浜市西区高島2-1-1',
-      phone: '045-123-4567',
-      email: 'yokohama@example.com',
-      status: 'ACTIVE',
-    },
-  ];
-
-  return mockStores.find(s => s.id === id) || null;
-}
+import { storeApiServer } from '@/features/stores/lib/store-api.server';
+import { isRedirectError } from '@/lib/api/server';
 
 export default async function EditStorePage({
   params,
@@ -41,7 +15,16 @@ export default async function EditStorePage({
     notFound();
   }
 
-  const store = await getStore(id);
+  let store;
+  try {
+    store = await storeApiServer.getById(id);
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
+    // ID不存在時のみ404
+    notFound();
+  }
 
   if (!store) {
     notFound();

@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { fetchFromBackend } from '@/lib/api/server';
+import { fetchFromBackend, isRedirectError } from '@/lib/api/server';
 import {
   WelcomeMessage,
   KPICards,
@@ -29,7 +29,11 @@ async function getDashboardKPI(): Promise<KPIData> {
   try {
     const data = await fetchFromBackend<KPIData>('retail/dashboard/kpi');
     return data;
-  } catch {
+  } catch (error) {
+    // 認証エラーは再throw（ログインへリダイレクト）
+    if (isRedirectError(error)) {
+      throw error;
+    }
     // ダッシュボードKPI APIがない場合はモックデータ
     return getMockKPIData();
   }
@@ -41,7 +45,11 @@ async function getDashboardAlerts(): Promise<AlertItem[]> {
       'retail/dashboard/alerts'
     );
     return data;
-  } catch {
+  } catch (error) {
+    // 認証エラーは再throw（ログインへリダイレクト）
+    if (isRedirectError(error)) {
+      throw error;
+    }
     // ダッシュボードアラートAPIがない場合はモックデータ
     return getMockAlerts();
   }
@@ -51,7 +59,11 @@ async function getUserInfo(): Promise<UserInfo | null> {
   try {
     const data = await fetchFromBackend<UserInfo>('users/me');
     return data;
-  } catch {
+  } catch (error) {
+    // 認証エラーは再throw（ログインへリダイレクト）
+    if (isRedirectError(error)) {
+      throw error;
+    }
     return null;
   }
 }

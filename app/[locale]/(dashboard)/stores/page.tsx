@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { StoreTableClient } from '@/features/stores/components/store-table-client';
 import { storeApiServer } from '@/features/stores/lib/store-api.server';
+import { isRedirectError } from '@/lib/api/server';
 import type { StoreQuery, StorePageResult, StoreStatusType } from '@/features/stores/types/store';
 
 interface SearchParams {
@@ -12,7 +13,10 @@ interface SearchParams {
 async function getStores(params: StoreQuery): Promise<StorePageResult> {
   try {
     return await storeApiServer.getPage(params);
-  } catch {
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
     // API未実装時の空データフォールバック
     return { list: [], total: 0 };
   }

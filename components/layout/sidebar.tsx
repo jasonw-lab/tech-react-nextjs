@@ -7,9 +7,7 @@ import {
   LayoutDashboard,
   Package,
   Store,
-  Monitor,
   Boxes,
-  CreditCard,
   Bell,
   ChevronLeft,
   ChevronRight,
@@ -22,7 +20,6 @@ import {
   FileText,
   ChevronDown,
   LogOut,
-  HelpCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {

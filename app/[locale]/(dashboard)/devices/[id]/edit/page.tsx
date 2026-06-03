@@ -1,35 +1,7 @@
 import { notFound } from 'next/navigation';
 import { DeviceForm } from '@/features/devices/components/device-form';
-import type { Device } from '@/features/devices/types/device';
-
-// Mock data for development (replace with actual API call)
-async function getDevice(id: number): Promise<Device | null> {
-  // TODO: Replace with actual server-side API call
-  const mockDevices: Device[] = [
-    {
-      id: 1,
-      deviceCode: 'DEV-1-POS-01',
-      deviceName: '決済端末1',
-      storeId: 1,
-      storeName: '東京本店',
-      deviceType: 'PAYMENT_TERMINAL',
-      status: 'ONLINE',
-      lastHeartbeat: new Date().toISOString(),
-    },
-    {
-      id: 2,
-      deviceCode: 'DEV-1-CAM-01',
-      deviceName: 'AIカメラ1',
-      storeId: 1,
-      storeName: '東京本店',
-      deviceType: 'CAMERA',
-      status: 'ONLINE',
-      lastHeartbeat: new Date().toISOString(),
-    },
-  ];
-
-  return mockDevices.find(d => d.id === id) || null;
-}
+import { deviceApiServer } from '@/features/devices/lib/device-api.server';
+import { isRedirectError } from '@/lib/api/server';
 
 export default async function EditDevicePage({
   params,
@@ -43,7 +15,16 @@ export default async function EditDevicePage({
     notFound();
   }
 
-  const device = await getDevice(id);
+  let device;
+  try {
+    device = await deviceApiServer.getById(id);
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
+    // ID不存在時のみ404
+    notFound();
+  }
 
   if (!device) {
     notFound();

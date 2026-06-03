@@ -225,6 +225,7 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
+                        {/* TODO: 辞書項目ページ実装後に有効化
                         <Button
                           variant="link"
                           size="sm"
@@ -234,6 +235,7 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
                           <List className="mr-1 h-3 w-3" />
                           Items
                         </Button>
+                        */}
                         <Button
                           variant="link"
                           size="sm"

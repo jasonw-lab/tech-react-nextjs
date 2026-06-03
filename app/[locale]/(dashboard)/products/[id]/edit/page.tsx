@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { productApiServer } from '@/features/products/lib/product-api.server';
 import { ProductForm } from '@/features/products/components/product-form';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { isRedirectError } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: '商品編集',
@@ -23,7 +24,11 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   let product;
   try {
     product = await productApiServer.getById(productId);
-  } catch {
+  } catch (error) {
+    if (isRedirectError(error)) {
+      throw error;
+    }
+    // ID不存在時のみ404
     notFound();
   }
 

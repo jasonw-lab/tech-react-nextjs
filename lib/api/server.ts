@@ -10,6 +10,19 @@ interface ApiResponse<T> {
 }
 
 /**
+ * redirect()が投げるエラーかどうかを判定
+ * Next.jsのredirect()はNEXT_REDIRECTというdigestを持つエラーを投げる
+ */
+export function isRedirectError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    'digest' in error &&
+    typeof (error as { digest?: string }).digest === 'string' &&
+    (error as { digest: string }).digest.startsWith('NEXT_REDIRECT')
+  );
+}
+
+/**
  * Server Component用のBackend直接fetch
  * httpOnly CookieからJWTを取得してBackendに転送
  * Result<T>のunwrapを内部で行い、dataのみを返す
