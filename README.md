@@ -41,6 +41,10 @@ Next.js 15 App Router ベースの小売DXフロントエンド
                                                 └─────────────────┘
 ```
 
+### イメージ図
+
+![SmartRetail Pro イメージ図](_docs/png/image.png)
+
 ### Vue版との関係
 
 本プロジェクトは、既存Vue3版フロントエンドのNext.js移行版として開発。
