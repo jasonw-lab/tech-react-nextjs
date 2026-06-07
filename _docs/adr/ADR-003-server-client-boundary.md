@@ -1,7 +1,7 @@
 # ADR-003: Server/Client Componentの境界設計
 
 ## ステータス
-承認済み (2025-05) / 改訂 (2026-05)
+承認待ち (2025-05) / 改訂 (2026-05)
 
 ## 背景
 App RouterではデフォルトでReact Server Components（RSC）として動作する。認証必須のダッシュボード画面において、Server Componentsをどこまで活用するかを決定する必要がある。

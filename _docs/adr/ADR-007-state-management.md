@@ -1,7 +1,7 @@
 # ADR-007: 状態管理方針
 
 ## ステータス
-承認済み (2025-05)
+承認待ち (2025-05)
 
 ## 背景
 既存のVue3版フロントエンドではPiniaで全ての状態を一元管理している。Next.js App Router版では、Server ComponentsとClient Componentsの境界が存在し、状態管理の方針を再設計する必要がある。

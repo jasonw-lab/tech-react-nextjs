@@ -1,7 +1,7 @@
 # ADR-002: JWT認証をApp Routerでどう扱うか
 
 ## ステータス
-承認済み (2025-05) / 改訂 (2026-05)
+承認待ち (2025-05) / 改訂 (2026-05)
 
 ## 背景
 既存のVue3版フロントエンドでは、JWTトークン（accessToken / refreshToken）をlocalStorageに保存し、axiosインターセプターで自動付与している。バックエンドはSpring Boot + Spring Securityで、JWT認証を提供。

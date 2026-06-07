@@ -1,7 +1,7 @@
 # ADR-004: UIライブラリ選定（shadcn/ui + Radix UI + Tailwind CSS）
 
 ## ステータス
-承認済み (2025-05)
+承認待ち (2025-05)
 
 ## 背景
 既存のVue3版フロントエンドはElement Plusを採用している。Next.js版では、App Router（React Server Components）との相性を重視してUIライブラリを選定する必要がある。

@@ -1,7 +1,7 @@
 # ADR-001: App Router採用とディレクトリ方針
 
 ## ステータス
-承認済み (2025-05)
+承認待ち (2025-05)
 
 ## 背景
 SmartRetail ProのNext.js版フロントエンドを `apps/frontend-next/` として新規構築する。既存のVue3版（`apps/frontend/`）と並行運用しつつ、同一のSpring Boot バックエンドAPIに接続する。
