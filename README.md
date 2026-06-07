@@ -73,93 +73,93 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 
 ### アーキテクチャ設計
 
-| カテゴリ | 設計ポイント | 状態 | 備考 |
-|---------|-------------|:----:|------|
-| フレームワーク | Next.js App Router 採用 | ✅ | RSC, Streaming対応 |
-| ディレクトリ構成 | Feature-based (Vertical Slice) | ✅ | `features/` で凝集度向上 |
-| ルーティング | Route Groups による認証分離 | ✅ | `(auth)` / `(dashboard)` |
-| レイアウト | Nested Layouts | ✅ | 共通UI効率化 |
-| Server/Client境界 | 明確な責務分離 | ✅ | ADR-003 で定義 |
-| 状態管理 | Server: TanStack Query / Client: Zustand | ✅ | 用途別に最適化 |
-| ADR | アーキテクチャ決定記録 | ✅ | 8件作成済み |
+| カテゴリ | 設計ポイント | 状態 | 備考 | clear |
+|---------|-------------|:----:|------|-------|
+| フレームワーク | Next.js App Router 採用 | ✅ | RSC, Streaming対応 | |
+| ディレクトリ構成 | Feature-based (Vertical Slice) | ✅ | `features/` で凝集度向上 | |
+| ルーティング | Route Groups による認証分離 | ✅ | `(auth)` / `(dashboard)` | |
+| レイアウト | Nested Layouts | ✅ | 共通UI効率化 | |
+| Server/Client境界 | 明確な責務分離 | ✅ | ADR-003 で定義 | |
+| 状態管理 | Server: TanStack Query / Client: Zustand | ✅ | 用途別に最適化 | |
+| ADR | アーキテクチャ決定記録 | ✅ | 8件作成済み | |
 
 ### 認証
 
-| カテゴリ | 設計ポイント | 状態 | 備考 |
-|---------|-------------|:----:|------|
-| JWT認証 | httpOnly Cookie + 自動リフレッシュ | ✅ | XSS対策 |
-| WebSocket認証 | 短TTLチケット方式 | ✅ | トークン露出防止 |
-| API Proxy | Route Handler経由 | ✅ | CORS回避、トークン隠蔽 |
-| セッション管理 | Server-side Cookie検証 | ✅ | Middleware で実装 |
-| 認可 | ロールベースアクセ���制御 | ✅ | Backend連携 |
+| カテゴリ | 設計ポイント | 状態 | 備考 | clear |
+|---------|-------------|:----:|------|-------|
+| JWT認証 | httpOnly Cookie + 自動リフレッシュ | ✅ | XSS対策 | |
+| WebSocket認証 | 短TTLチケット方式 | ✅ | トークン露出防止 | |
+| API Proxy | Route Handler経由 | ✅ | CORS回避、トークン隠蔽 | |
+| セッション管理 | Server-side Cookie検証 | ✅ | Middleware で実装 | |
+| 認可 | ロールベースアクセ���制御 | ✅ | Backend連携 | |
 
 ### セキュリティ
 
-| カテゴリ | 設計ポイント | 状態 | 備考 |
-|---------|-------------|:----:|------|
-| XSS対策 | httpOnly Cookie | ✅ | トークン窃取防止 |
-| CSRF対策 | SameSite Cookie | ✅ | Lax設定 |
-| 入力バリデーション | Zod スキーマ | ✅ | クライアント/サーバー共通 |
-| 出力エスケープ | React自動エスケープ | ✅ | JSX標準機能 |
-| CSP設定 | Content Security Policy | ❌ | 未実装 |
-| セキュリティヘッダー | X-Frame-Options等 | ❌ | 未実装 |
-| 依存関係脆弱性 | npm audit / Snyk | ❌ | 未導入 |
-| 機密情報管理 | 環境変数分離 | ✅ | `.env.local` |
-| HTTPS強制 | 本番環境設定 | ✅ | Next.js設定 |
+| カテゴリ | 設計ポイント | 状態 | 備考 | clear |
+|---------|-------------|:----:|------|-------|
+| XSS対策 | httpOnly Cookie | ✅ | トークン窃取防止 | |
+| CSRF対策 | SameSite Cookie | ✅ | Lax設定 | |
+| 入力バリデーション | Zod スキーマ | ✅ | クライアント/サーバー共通 | |
+| 出力エスケープ | React自動エスケープ | ✅ | JSX標準機能 | |
+| CSP設定 | Content Security Policy | ❌ | 未実装 | |
+| セキュリティヘッダー | X-Frame-Options等 | ❌ | 未実装 | |
+| 依存関係脆弱性 | npm audit / Snyk | ❌ | 未導入 | |
+| 機密情報管理 | 環境変数分離 | ✅ | `.env.local` | |
+| HTTPS強制 | 本番環境設定 | ✅ | Next.js設定 | |
 
 ### コード品質
 
-| カテゴリ | 設計ポイント | 状態 | 備考 |
-|---------|-------------|:----:|------|
-| 型安全性 | TypeScript strict mode | ✅ | `strict: true` |
-| Linter | ESLint (Next.js recommended) | ✅ | `npm run lint` |
-| Formatter | Prettier | ❌ | 未導入 |
-| pre-commit hooks | husky + lint-staged | ❌ | 未導入 |
-| commit規約 | Conventional Commits | ❌ | commitlint未導入 |
+| カテゴリ | 設計ポイント | 状態 | 備考 | clear |
+|---------|-------------|:----:|------|-------|
+| 型安全性 | TypeScript strict mode | ✅ | `strict: true` | |
+| Linter | ESLint (Next.js recommended) | ✅ | `npm run lint` | |
+| Formatter | Prettier | ❌ | 未導入 | |
+| pre-commit hooks | husky + lint-staged | ❌ | 未導入 | |
+| commit規約 | Conventional Commits | ❌ | commitlint未導入 | |
 
 ### テスト戦略
 
-| カテゴリ | 設計ポイント | 状態 | 備考 |
-|---------|-------------|:----:|------|
-| E2Eテスト | Playwright | ✅ | 4 spec |
-| APIモック | MSW (Mock Service Worker) | ✅ | `e2e/mocks/` |
-| テストポリシー | E2Eテスト方針文書 | ✅ | `_docs/e2e-test-policy.md` |
-| ユニットテスト | Vitest | ❌ | 未導入 |
-| コンポーネントテスト | Testing Library | ❌ | 未導入 |
-| カバレッジ計測 | coverage threshold | ❌ | 未設定 |
-| VRT | Visual Regression Test | ❌ | 未導入 |
+| カテゴリ | 設計ポイント | 状態 | 備考 | clear |
+|---------|-------------|:----:|------|-------|
+| E2Eテスト | Playwright | ✅ | 4 spec | |
+| APIモック | MSW (Mock Service Worker) | ✅ | `e2e/mocks/` | |
+| テストポリシー | E2Eテスト方針文書 | ✅ | `_docs/e2e-test-policy.md` | |
+| ユニットテスト | Vitest | ❌ | 未導入 | |
+| コンポーネントテスト | Testing Library | ❌ | 未導入 | |
+| カバレッジ計測 | coverage threshold | ❌ | 未設定 | |
+| VRT | Visual Regression Test | ❌ | 未導入 | |
 
 ### CI/CD・DevOps
 
-| カテゴリ | 設計ポイント | 状態 | 備考 |
-|---------|-------------|:----:|------|
-| CI Pipeline | GitHub Actions | ❌ | 未導入 |
-| PR自動チェック | lint / typecheck / test / build | ❌ | 未導入 |
-| 依存関係更新 | Renovate / Dependabot | ❌ | 未導入 |
-| Bundle分析 | @next/bundle-analyzer | ❌ | 未導入 |
+| カテゴリ | 設計ポイント | 状態 | 備考 | clear |
+|---------|-------------|:----:|------|-------|
+| CI Pipeline | GitHub Actions | ❌ | 未導入 | |
+| PR自動チェック | lint / typecheck / test / build | ❌ | 未導入 | |
+| 依存関係更新 | Renovate / Dependabot | ❌ | 未導入 | |
+| Bundle分析 | @next/bundle-analyzer | ❌ | 未導入 | |
 
 ### UX・パフォーマンス
 
-| カテゴリ | 設計ポイント | 状態 | 備考 |
-|---------|-------------|:----:|------|
-| ローディングUI | `loading.tsx` + Suspense | ✅ | 標準化 |
-| エラーハンドリング | `error.tsx` + Error Boundary | ✅ | 階層別エラー |
-| 国際化 | next-intl (ja/en) | ✅ | locale routing |
-| ダークモード | next-themes | ✅ | システム連動 |
-| Web Vitals計測 | Core Web Vitals | ❌ | 未導入 |
-| エラー監視 | Sentry等 | ❌ | 未導入 |
+| カテゴリ | 設計ポイント | 状態 | 備考 | clear |
+|---------|-------------|:----:|------|-------|
+| ローディングUI | `loading.tsx` + Suspense | ✅ | 標準化 | |
+| エラーハンドリング | `error.tsx` + Error Boundary | ✅ | 階層別エラー | |
+| 国際化 | next-intl (ja/en) | ✅ | locale routing | |
+| ダークモード | next-themes | ✅ | システム連動 | |
+| Web Vitals計測 | Core Web Vitals | ❌ | 未導入 | |
+| エラー監視 | Sentry等 | ❌ | 未導入 | |
 
 ### ドキュメント
 
-| カテゴリ | 設計ポイント | 状態 | 備考 |
-|---------|-------------|:----:|------|
-| README | プロジェクト概要 | ✅ | 本ファイル |
-| CLAUDE.md | AI開発ルール | ✅ | 関連リソース参照 |
-| ADR | Architecture Decision Records | ✅ | `_docs/adr/` (8件) |
-| アーキテクチャ図 | システム構成図 | ✅ | `_docs/architecture.drawio` |
-| CONTRIBUTING.md | 開発者ガイド | ❌ | 未作成 |
-| Storybook | コンポーネントカタログ | ❌ | 未導入 |
-| API仕様連携 | OpenAPI自動型生成 | ❌ | 未導入 |
+| カテゴリ | 設計ポイント | 状態 | 備考 | clear |
+|---------|-------------|:----:|------|-------|
+| README | プロジェクト概要 | ✅ | 本ファイル | |
+| CLAUDE.md | AI開発ルール | ✅ | 関連リソース参照 | |
+| ADR | Architecture Decision Records | ✅ | `_docs/adr/` (8件) | |
+| アーキテクチャ図 | システム構成図 | ✅ | `_docs/architecture.drawio` | |
+| CONTRIBUTING.md | 開発者ガイド | ❌ | 未作成 | |
+| Storybook | コンポーネントカタログ | ❌ | 未導入 | |
+| API仕様連携 | OpenAPI自動型生成 | ❌ | 未導入 | |
 
 ### 完了サマリー
 
