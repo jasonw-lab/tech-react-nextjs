@@ -261,7 +261,7 @@ lib/
 
 ## 関連ドキュメント
 
-- [ADR一覧](./_docs/adr/)
+<!-- - [ADR一覧](./_docs/adr/) todo -->
 - [E2Eテストポリシー](./_docs/e2e-test-policy.md)
 - [アーキテクチャ図](./_docs/architecture.drawio)
 
