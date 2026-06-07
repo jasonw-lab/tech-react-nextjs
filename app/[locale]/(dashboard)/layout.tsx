@@ -3,6 +3,7 @@ import { redirect } from '@/i18n/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Sidebar } from '@/components/layout/sidebar';
 import { MainContent } from '@/components/layout/main-content';
+import { getLocalMockUserFromToken } from '@/lib/auth/mock-auth';
 
 async function getUser() {
   const cookieStore = await cookies();
@@ -10,6 +11,11 @@ async function getUser() {
 
   if (!accessToken) {
     return null;
+  }
+
+  const mockUser = getLocalMockUserFromToken(accessToken);
+  if (mockUser) {
+    return mockUser;
   }
 
   try {

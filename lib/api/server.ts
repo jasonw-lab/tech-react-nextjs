@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { getLocalMockUserFromToken } from '@/lib/auth/mock-auth';
 
 const BACKEND_URL = process.env.BACKEND_URL;
 
@@ -36,6 +37,11 @@ export async function fetchFromBackend<T>(
 
   if (!accessToken) {
     redirect('/login');
+  }
+
+  const mockUser = getLocalMockUserFromToken(accessToken);
+  if (mockUser && path === 'users/me') {
+    return mockUser as T;
   }
 
   const url = `${BACKEND_URL}/${path}`;
