@@ -2,7 +2,11 @@ import { Suspense } from 'react';
 import { TransactionTableClient } from '@/features/transactions/components/transaction-table-client';
 import { transactionApiServer } from '@/features/transactions/lib/transaction-api.server';
 import { isRedirectError } from '@/lib/api/server';
-import type { TransactionQuery, TransactionPageResult, PaymentMethodType } from '@/features/transactions/types/transaction';
+import type {
+  TransactionQuery,
+  TransactionPageResult,
+  PaymentMethodType,
+} from '@/features/transactions/types/transaction';
 
 interface SearchParams {
   page?: string;
@@ -12,7 +16,9 @@ interface SearchParams {
   period?: string;
 }
 
-async function getTransactions(params: TransactionQuery): Promise<TransactionPageResult> {
+async function getTransactions(
+  params: TransactionQuery
+): Promise<TransactionPageResult> {
   try {
     return await transactionApiServer.getPage(params);
   } catch (error) {
@@ -34,7 +40,9 @@ export default async function TransactionsPage({
     pageNum: parseInt(resolvedSearchParams.page || '1', 10),
     pageSize: 20,
     orderNumber: resolvedSearchParams.order,
-    storeId: resolvedSearchParams.storeId ? parseInt(resolvedSearchParams.storeId, 10) : undefined,
+    storeId: resolvedSearchParams.storeId
+      ? parseInt(resolvedSearchParams.storeId, 10)
+      : undefined,
     paymentMethod: resolvedSearchParams.method as PaymentMethodType | undefined,
     period: resolvedSearchParams.period || 'today',
   };

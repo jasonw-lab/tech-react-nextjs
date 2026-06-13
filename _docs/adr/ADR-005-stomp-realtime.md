@@ -1,10 +1,13 @@
 # ADR-005: STOMPリアルタイムをReactでどう扱うか
 
 ## ステータス
+
 承認待ち (2025-05)
 
 ## 背景
+
 既存のVue3版フロントエンドでは、@stomp/stompjsを使用してWebSocket経由のリアルタイム通信を実装している。用途は以下:
+
 - 在庫アラート（在庫切れ、期限切れ間近、在庫過多）
 - 辞書データの同期
 - 通知プッシュ
@@ -14,25 +17,30 @@
 App Router環境では、Server ComponentsとClient Componentsの境界が存在するため、WebSocket接続をどこで管理するかを決定する必要がある。
 
 ### セキュリティ上の考慮事項
+
 ADR-002ではhttpOnly Cookieを採用してXSS対策を強化したが、WebSocket/STOMP接続時にはJWTトークンをヘッダーに付与する必要がある。この経路ではJavaScriptからトークンにアクセスせざるを得ない。
 
 ## 検討した選択肢
 
 ### 選択肢1: 短TTL接続チケット方式（採用）
+
 - Route Handlerが短寿命・ワンタイムの接続チケットを発行
 - Client ComponentはチケットでSTOMP接続
 - 生のaccessTokenをJavaScriptに露出しない
 
 ### 選択肢2: accessTokenを直接返す方式
+
 - `/api/auth/ws-token`がaccessTokenをJSONで返す
 - Client Componentがそれを使ってSTOMP接続
 - XSS時にトークン漏洩リスクあり
 
 ### 選択肢3: Cookie認証対応をバックエンドに要求
+
 - WebSocket handshake時にCookieで認証
 - バックエンド変更が必要
 
 ## 決定
+
 **短TTL接続チケット方式（選択肢1）を採用する。**
 
 ### 採用理由
@@ -61,7 +69,10 @@ import { randomUUID } from 'crypto';
 const BACKEND_URL = process.env.BACKEND_URL;
 
 // 短寿命チケットストア（本番ではRedis等を使用）
-const ticketStore = new Map<string, { accessToken: string; expiresAt: number }>();
+const ticketStore = new Map<
+  string,
+  { accessToken: string; expiresAt: number }
+>();
 
 export async function GET() {
   const cookieStore = await cookies();
@@ -138,7 +149,10 @@ export async function POST(request: Request) {
 
   const accessToken = validateAndConsumeTicket(ticket);
   if (!accessToken) {
-    return NextResponse.json({ error: 'Invalid or expired ticket' }, { status: 401 });
+    return NextResponse.json(
+      { error: 'Invalid or expired ticket' },
+      { status: 401 }
+    );
   }
 
   // accessTokenを返す（この呼び出しは短寿命チケット検証後のみ）
@@ -174,17 +188,28 @@ interface SubscriptionRequest {
 export function useStomp(options: UseStompOptions) {
   const clientRef = useRef<Client | null>(null);
   const pendingSubscriptionsRef = useRef<SubscriptionRequest[]>([]);
-  const activeSubscriptionsRef = useRef<Map<string, StompSubscription>>(new Map());
+  const activeSubscriptionsRef = useRef<Map<string, StompSubscription>>(
+    new Map()
+  );
 
-  const { setConnected, setReconnectCount, incrementReconnectCount } = useConnectionStore();
+  const { setConnected, setReconnectCount, incrementReconnectCount } =
+    useConnectionStore();
 
   // optionsをメモ化（依存配列の安定化）
-  const stableOptions = useMemo(() => ({
-    brokerURL: options.brokerURL,
-    reconnectDelay: options.reconnectDelay ?? 15000,
-    maxReconnectAttempts: options.maxReconnectAttempts ?? 3,
-    debug: options.debug ?? false,
-  }), [options.brokerURL, options.reconnectDelay, options.maxReconnectAttempts, options.debug]);
+  const stableOptions = useMemo(
+    () => ({
+      brokerURL: options.brokerURL,
+      reconnectDelay: options.reconnectDelay ?? 15000,
+      maxReconnectAttempts: options.maxReconnectAttempts ?? 3,
+      debug: options.debug ?? false,
+    }),
+    [
+      options.brokerURL,
+      options.reconnectDelay,
+      options.maxReconnectAttempts,
+      options.debug,
+    ]
+  );
 
   // 接続チケットを取得してaccessTokenに交換
   const getConnectionToken = useCallback(async (): Promise<string | null> => {
@@ -278,7 +303,9 @@ export function useStomp(options: UseStompOptions) {
       const reconnectCount = useConnectionStore.getState().reconnectCount;
       if (reconnectCount < stableOptions.maxReconnectAttempts) {
         incrementReconnectCount();
-        console.log(`再接続試行 (${reconnectCount + 1}/${stableOptions.maxReconnectAttempts})`);
+        console.log(
+          `再接続試行 (${reconnectCount + 1}/${stableOptions.maxReconnectAttempts})`
+        );
 
         setTimeout(async () => {
           // 再接続時は新しいトークンを取得
@@ -322,28 +349,34 @@ export function useStomp(options: UseStompOptions) {
   }, [setConnected, setReconnectCount]);
 
   // 購読登録（接続前でも呼び出し可能）
-  const subscribe = useCallback((destination: string, callback: (message: IMessage) => void) => {
-    // 既に購読済みの場合はスキップ
-    if (activeSubscriptionsRef.current.has(destination)) {
-      console.log(`既に購読中: ${destination}`);
-      return;
-    }
-
-    if (clientRef.current?.connected) {
-      // 接続済みなら即座に購読
-      try {
-        const subscription = clientRef.current.subscribe(destination, callback);
-        activeSubscriptionsRef.current.set(destination, subscription);
-        console.log(`購読成功: ${destination}`);
-      } catch (error) {
-        console.error(`購読失敗(${destination}):`, error);
+  const subscribe = useCallback(
+    (destination: string, callback: (message: IMessage) => void) => {
+      // 既に購読済みの場合はスキップ
+      if (activeSubscriptionsRef.current.has(destination)) {
+        console.log(`既に購読中: ${destination}`);
+        return;
       }
-    } else {
-      // 未接続なら保留リストに追加
-      pendingSubscriptionsRef.current.push({ destination, callback });
-      console.log(`購読保留: ${destination}`);
-    }
-  }, []);
+
+      if (clientRef.current?.connected) {
+        // 接続済みなら即座に購読
+        try {
+          const subscription = clientRef.current.subscribe(
+            destination,
+            callback
+          );
+          activeSubscriptionsRef.current.set(destination, subscription);
+          console.log(`購読成功: ${destination}`);
+        } catch (error) {
+          console.error(`購読失敗(${destination}):`, error);
+        }
+      } else {
+        // 未接続なら保留リストに追加
+        pendingSubscriptionsRef.current.push({ destination, callback });
+        console.log(`購読保留: ${destination}`);
+      }
+    },
+    []
+  );
 
   const unsubscribe = useCallback((destination: string) => {
     const subscription = activeSubscriptionsRef.current.get(destination);
@@ -442,7 +475,8 @@ export const useConnectionStore = create<ConnectionState>((set) => ({
   reconnectCount: 0,
   setConnected: (connected) => set({ isConnected: connected }),
   setReconnectCount: (count) => set({ reconnectCount: count }),
-  incrementReconnectCount: () => set((state) => ({ reconnectCount: state.reconnectCount + 1 })),
+  incrementReconnectCount: () =>
+    set((state) => ({ reconnectCount: state.reconnectCount + 1 })),
 }));
 ```
 
@@ -522,11 +556,13 @@ export function AlertListClient({ initialAlerts }: Props) {
 ## 却下した選択肢の理由
 
 ### accessTokenを直接返す方式を却下した理由
+
 - **XSSリスク**: accessTokenがJavaScriptから取得可能になり、httpOnly Cookie採用の効果が減少
 - **ADR-002との矛盾**: 「XSS耐性向上」を採用理由にしながら、STOMP経路でトークン露出は一貫性がない
 - **トークン漏洩時の影響**: accessTokenの有効期限全体でセッションハイジャックのリスク
 
 ### Cookie認証対応を却下した理由
+
 - **バックエンド変更必要**: 既存バックエンド変更不要の方針に反する
 - **WebSocket + Cookieの複雑性**: SameSite、CORS設定が複雑になる
 - **将来的な選択肢として残す**: バックエンド改修の機会があれば検討
@@ -534,42 +570,46 @@ export function AlertListClient({ initialAlerts }: Props) {
 ## トレードオフ
 
 ### 受け入れるリスク
+
 - 接続チケット方式でも、短時間（30秒以内）のXSS攻撃では漏洩リスクがある
 - チケットストアの永続化が必要（本番ではRedis等）
 - 接続ごとにチケット取得のオーバーヘッド
 
 ### 軽減策
+
 - チケットTTLを30秒に設定し、ワンタイム使用で即時無効化
 - CSP（Content Security Policy）の適切な設定
 - 重要な操作はWebSocketではなくHTTPS経由（REST API）で実行
 
 ### セキュリティ上の制限事項
+
 - WebSocket経路では完全なXSS耐性は実現できない
 - 短TTLチケット方式はリスク軽減であり、リスク排除ではない
 - 機密性の高い操作はSTOMPではなくREST API経由を推奨
 
 ## 影響範囲
 
-| カテゴリ | 影響 |
-|---------|------|
-| チケット発行 | Route Handler `/api/auth/ws-ticket` |
-| トークン交換 | Route Handler `/api/ws/connect` |
-| STOMP接続 | features/alerts/hooks/use-stomp.ts |
-| アラート購読 | features/alerts/hooks/use-alert-subscription.ts |
-| 接続状態管理 | features/alerts/store/connection-store.ts |
-| 受信データ管理 | features/alerts/store/alert-store.ts |
-| 利用コンポーネント | Client Componentのみ |
+| カテゴリ           | 影響                                            |
+| ------------------ | ----------------------------------------------- |
+| チケット発行       | Route Handler `/api/auth/ws-ticket`             |
+| トークン交換       | Route Handler `/api/ws/connect`                 |
+| STOMP接続          | features/alerts/hooks/use-stomp.ts              |
+| アラート購読       | features/alerts/hooks/use-alert-subscription.ts |
+| 接続状態管理       | features/alerts/store/connection-store.ts       |
+| 受信データ管理     | features/alerts/store/alert-store.ts            |
+| 利用コンポーネント | Client Componentのみ                            |
 
 ## アラート種別
 
-| 種別 | 説明 | 購読先 |
-|------|------|-------|
-| 在庫切れ | 在庫が補充点を下回った | /topic/alerts |
-| 期限切れ間近 | 賞味期限が近い商品 | /topic/alerts |
-| 在庫過多 | 在庫が最大在庫を超過 | /topic/alerts |
-| 通信断 | デバイス接続エラー | /topic/alerts |
-| 決済端末異常 | 決済端末のエラー | /topic/alerts |
+| 種別         | 説明                   | 購読先        |
+| ------------ | ---------------------- | ------------- |
+| 在庫切れ     | 在庫が補充点を下回った | /topic/alerts |
+| 期限切れ間近 | 賞味期限が近い商品     | /topic/alerts |
+| 在庫過多     | 在庫が最大在庫を超過   | /topic/alerts |
+| 通信断       | デバイス接続エラー     | /topic/alerts |
+| 決済端末異常 | 決済端末のエラー       | /topic/alerts |
 
 ## 関連ADR
+
 - ADR-002: JWT認証（httpOnly Cookie方針、セキュリティ考慮事項）
 - ADR-003: Server/Client境界（STOMP利用コンポーネントはClient）

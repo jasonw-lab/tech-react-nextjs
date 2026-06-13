@@ -112,7 +112,9 @@ export function getLocalMockUserFromToken(token: string): MockUserInfo | null {
   return user ? toUserInfo(user) : null;
 }
 
-export function refreshLocalMockToken(refreshToken: string): MockAuthToken | null {
+export function refreshLocalMockToken(
+  refreshToken: string
+): MockAuthToken | null {
   if (!isLocalMockAuthEnabled() || !refreshToken.startsWith('mock_refresh_')) {
     return null;
   }

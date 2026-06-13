@@ -34,9 +34,7 @@ export default async function EditStorePage({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">店舗編集</h1>
-        <p className="text-muted-foreground">
-          店舗情報を編集します
-        </p>
+        <p className="text-muted-foreground">店舗情報を編集します</p>
       </div>
 
       <StoreForm store={store} mode="edit" />

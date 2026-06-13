@@ -1,12 +1,15 @@
 # ADR-004: UIライブラリ選定（shadcn/ui + Radix UI + Tailwind CSS）
 
 ## ステータス
+
 承認待ち (2025-05)
 
 ## 背景
+
 既存のVue3版フロントエンドはElement Plusを採用している。Next.js版では、App Router（React Server Components）との相性を重視してUIライブラリを選定する必要がある。
 
 業務システム（管理画面）として以下の要件がある:
+
 - テーブル、フォーム、モーダル、ドロワー等のコンポーネント
 - 国際化（i18n）対応
 - アクセシビリティ対応
@@ -15,23 +18,28 @@
 ## 検討した選択肢
 
 ### 選択肢1: shadcn/ui + Radix UI + Tailwind CSS（採用）
+
 - Radix UIプリミティブベースのコピー&ペースト型コンポーネント
 - Tailwind CSSによるユーティリティファーストスタイリング
 - コード所有型（ライブラリ依存ではなくソースコードを所有）
 
 ### 選択肢2: Ant Design
+
 - Alibaba製、業務システム向けコンポーネントが充実
 - Element Plusと同じ設計思想（Alibaba系）
 
 ### 選択肢3: MUI (Material-UI)
+
 - Google Material Designベース
 - React UIライブラリとして最も普及
 
 ### 選択肢4: Mantine
+
 - モダンなReact UIライブラリ
 - フル機能のコンポーネントセット
 
 ## 決定
+
 **shadcn/ui + Radix UI + Tailwind CSSを採用する。**
 
 ### 採用理由
@@ -63,16 +71,16 @@
 
 ### コンポーネント分類（Server/Client）
 
-| コンポーネント | Server Component | Client Component | 備考 |
-|---------------|-----------------|------------------|------|
-| Button | ○ | ○ | インタラクションなしならServer可 |
-| Badge, Card | ○ | ○ | 表示のみならServer可 |
-| Table (静的) | ○ | - | データ表示のみ |
-| Dialog, Sheet | - | ○ | 開閉状態管理が必要 |
-| Select, Dropdown | - | ○ | インタラクション必須 |
-| Form, Input | - | ○ | 入力状態管理が必要 |
-| Tabs | - | ○ | 選択状態管理が必要 |
-| Toast, Sonner | - | ○ | トリガーが必要 |
+| コンポーネント   | Server Component | Client Component | 備考                             |
+| ---------------- | ---------------- | ---------------- | -------------------------------- |
+| Button           | ○                | ○                | インタラクションなしならServer可 |
+| Badge, Card      | ○                | ○                | 表示のみならServer可             |
+| Table (静的)     | ○                | -                | データ表示のみ                   |
+| Dialog, Sheet    | -                | ○                | 開閉状態管理が必要               |
+| Select, Dropdown | -                | ○                | インタラクション必須             |
+| Form, Input      | -                | ○                | 入力状態管理が必要               |
+| Tabs             | -                | ○                | 選択状態管理が必要               |
+| Toast, Sonner    | -                | ○                | トリガーが必要                   |
 
 ### ディレクトリ構成
 
@@ -119,39 +127,44 @@ components/
 
 shadcn/uiには高機能なデータテーブル等が標準では含まれないため、以下で補完:
 
-| 機能 | 実装方法 |
-|------|----------|
-| データテーブル | TanStack Table + shadcn/ui Table |
-| フォームバリデーション | React Hook Form + Zod + shadcn/ui Form |
-| チャート | Recharts |
-| 日付ピッカー | shadcn/ui DatePicker (react-day-picker) |
-| リッチテキスト | 必要に応じてTiptap等 |
+| 機能                   | 実装方法                                |
+| ---------------------- | --------------------------------------- |
+| データテーブル         | TanStack Table + shadcn/ui Table        |
+| フォームバリデーション | React Hook Form + Zod + shadcn/ui Form  |
+| チャート               | Recharts                                |
+| 日付ピッカー           | shadcn/ui DatePicker (react-day-picker) |
+| リッチテキスト         | 必要に応じてTiptap等                    |
 
 ## 却下した選択肢の理由
 
 ### Ant Designを却下した理由
+
 - **RSC制約**: Server Componentからドットコンポーネント（`Select.Option`、`Form.Item`）アクセスでエラー
 - **`"use client"`の強制**: 多くのコンポーネントがClient Component必須
 - **スタイリング複雑性**: `@ant-design/cssinjs`とApp Routerの統合に追加設定が必要
 - **バンドルサイズ**: Tree-shakingしても比較的大きい
 
 ### MUI (Material-UI)を却下した理由
+
 - **RSC対応の制約**: Emotionベースのスタイリングがサーバーコンポーネントと相性が悪い
 - **バンドルサイズ**: 大きい
 - **カスタマイズコスト**: Material Designから離れたデザインにするコストが高い
 
 ### Mantineを却下した理由
+
 - **RSC対応が発展途上**: App Router対応は進行中だが完全ではない
 - **エコシステム規模**: shadcn/uiと比較してコミュニティが小さい
 
 ## トレードオフ
 
 ### 受け入れるリスク
+
 - 業務システム向けの複雑なコンポーネント（高機能テーブル等）は自前構築が必要
 - shadcn/uiのコンポーネント数はAnt Design/MUIより少ない
 - Tailwind CSS習熟が必要
 
 ### 軽減策
+
 - TanStack Table + shadcn/ui Tableで高機能テーブルを構築
 - React Hook Form + Zod + shadcn/ui Formで型安全なフォーム
 - 必要に応じてRadix UIプリミティブから自作
@@ -159,17 +172,17 @@ shadcn/uiには高機能なデータテーブル等が標準では含まれな�
 
 ## 技術スタック
 
-| ライブラリ | 役割 | バージョン |
-|-----------|------|-----------|
-| shadcn/ui | UIコンポーネント | 最新（Tailwind v4対応） |
-| Tailwind CSS | スタイリング | v4 |
-| Radix UI | プリミティブ | 最新 |
-| TanStack Table | テーブル | 8.x |
-| React Hook Form | フォーム | 7.x |
-| Zod | バリデーション | 3.x |
-| Recharts | チャート | 2.x |
-| Lucide React | アイコン | 最新 |
-| next-themes | テーマ切り替え | 最新 |
+| ライブラリ      | 役割             | バージョン              |
+| --------------- | ---------------- | ----------------------- |
+| shadcn/ui       | UIコンポーネント | 最新（Tailwind v4対応） |
+| Tailwind CSS    | スタイリング     | v4                      |
+| Radix UI        | プリミティブ     | 最新                    |
+| TanStack Table  | テーブル         | 8.x                     |
+| React Hook Form | フォーム         | 7.x                     |
+| Zod             | バリデーション   | 3.x                     |
+| Recharts        | チャート         | 2.x                     |
+| Lucide React    | アイコン         | 最新                    |
+| next-themes     | テーマ切り替え   | 最新                    |
 
 ### Tailwind CSS v4 設定
 
@@ -200,7 +213,7 @@ pnpm add tailwindcss @tailwindcss/postcss
   "$schema": "https://ui.shadcn.com/schema.json",
   "style": "new-york",
   "tailwind": {
-    "config": "",  // v4ではconfigファイル不要
+    "config": "", // v4ではconfigファイル不要
     "css": "app/globals.css",
     "baseColor": "neutral",
     "cssVariables": true
@@ -218,22 +231,22 @@ pnpm add tailwindcss @tailwindcss/postcss
 
 ## Vue版（Element Plus）との比較
 
-| 観点 | Element Plus (Vue) | shadcn/ui (React) |
-|------|-------------------|-------------------|
-| コンポーネント数 | ◎ 豊富 | ○ 必要十分 |
-| RSC対応 | - (Vue) | ◎ |
-| カスタマイズ性 | ○ | ◎ |
-| バンドルサイズ | △ | ◎ |
-| 学習コスト | ○ | ○ |
-| デザイン統一 | 自動 | Tailwind設定で制御 |
+| 観点             | Element Plus (Vue) | shadcn/ui (React)  |
+| ---------------- | ------------------ | ------------------ |
+| コンポーネント数 | ◎ 豊富             | ○ 必要十分         |
+| RSC対応          | - (Vue)            | ◎                  |
+| カスタマイズ性   | ○                  | ◎                  |
+| バンドルサイズ   | △                  | ◎                  |
+| 学習コスト       | ○                  | ○                  |
+| デザイン統一     | 自動               | Tailwind設定で制御 |
 
 ## 影響範囲
 
-| カテゴリ | 影響 |
-|---------|------|
-| スタイリング | Tailwind CSS（ユーティリティクラス） |
-| テーマ | CSS変数 (`@theme`ディレクティブ、v4ではconfig不要) |
-| コンポーネント配置 | components/ui/ |
-| フォーム | React Hook Form + Zod + shadcn/ui Form |
-| テーブル | TanStack Table + shadcn/ui Table |
-| アイコン | Lucide React |
+| カテゴリ           | 影響                                               |
+| ------------------ | -------------------------------------------------- |
+| スタイリング       | Tailwind CSS（ユーティリティクラス）               |
+| テーマ             | CSS変数 (`@theme`ディレクティブ、v4ではconfig不要) |
+| コンポーネント配置 | components/ui/                                     |
+| フォーム           | React Hook Form + Zod + shadcn/ui Form             |
+| テーブル           | TanStack Table + shadcn/ui Table                   |
+| アイコン           | Lucide React                                       |

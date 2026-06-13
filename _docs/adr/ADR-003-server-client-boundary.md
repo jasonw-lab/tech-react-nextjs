@@ -1,12 +1,15 @@
 # ADR-003: Server/Client Componentの境界設計
 
 ## ステータス
+
 承認待ち (2025-05) / 改訂 (2026-05)
 
 ## 背景
+
 App RouterではデフォルトでReact Server Components（RSC）として動作する。認証必須のダッシュボード画面において、Server Componentsをどこまで活用するかを決定する必要がある。
 
 SmartRetail Proは業務システムであり、以下の特性を持つ:
+
 - 認証必須のダッシュボード画面が主
 - テーブル操作（ソート、フィルタ、ページネーション）が多い
 - フォーム入力・バリデーションが必要
@@ -15,18 +18,22 @@ SmartRetail Proは業務システムであり、以下の特性を持つ:
 ## 検討した選択肢
 
 ### 選択肢1: 最大限Server Component活用（採用）
+
 - ページ（page.tsx）はServer Componentとしてデータ取得
 - インタラクティブな部分のみClient Componentに切り出し
 - `"use client"`の配置を最小限に
 
 ### 選択肢2: ページ単位でClient Component
+
 - 各page.tsxに`"use client"`を配置
 - Vue版と同様のメンタルモデル
 
 ### 選択肢3: 全てClient Component
+
 - RSCを使わない従来のSPA方式
 
 ## 決定
+
 **最大限Server Component活用（選択肢1）を採用する。**
 
 ### 採用理由
@@ -62,21 +69,22 @@ Server Component（デフォルト）
 
 ### コンポーネント分類基準
 
-| 種別 | Server Component | Client Component |
-|------|-----------------|------------------|
-| 静的表示 | ○ | - |
-| データ取得（初期） | ○ | - |
-| イベントハンドラ | - | ○ |
-| useState/useReducer | - | ○ |
-| useEffect | - | ○ |
-| ブラウザAPI | - | ○ |
-| フォーム入力 | - | ○ |
-| テーブル操作 | - | ○ |
-| WebSocket/STOMP | - | ○ |
+| 種別                | Server Component | Client Component |
+| ------------------- | ---------------- | ---------------- |
+| 静的表示            | ○                | -                |
+| データ取得（初期）  | ○                | -                |
+| イベントハンドラ    | -                | ○                |
+| useState/useReducer | -                | ○                |
+| useEffect           | -                | ○                |
+| ブラウザAPI         | -                | ○                |
+| フォーム入力        | -                | ○                |
+| テーブル操作        | -                | ○                |
+| WebSocket/STOMP     | -                | ○                |
 
 ### 具体的なコンポーネント設計
 
 #### 商品一覧ページ
+
 ```
 app/(dashboard)/products/page.tsx [Server]
 ├── 初期データをfetchFromBackend()で取得（Backend直接）
@@ -90,6 +98,7 @@ app/(dashboard)/products/page.tsx [Server]
 ```
 
 #### ダッシュボードページ
+
 ```
 app/(dashboard)/page.tsx [Server]
 ├── KPIデータをfetchFromBackend()で取得（Backend直接）
@@ -175,15 +184,20 @@ export const productApiServer = {
       `retail/products/page?pageNum=${params.pageNum}&pageSize=${params.pageSize}`
     ),
 
-  getById: (id: number) =>
-    fetchFromBackend<Product>(`retail/products/${id}`),
+  getById: (id: number) => fetchFromBackend<Product>(`retail/products/${id}`),
 };
 ```
 
 ```typescript
 // features/products/lib/product-api.client.ts
 // Client Component専用（Route Handler経由、相対URL）
-import type { Product, ProductQuery, PageResult, CreateProductDto, UpdateProductDto } from '../types/product';
+import type {
+  Product,
+  ProductQuery,
+  PageResult,
+  CreateProductDto,
+  UpdateProductDto,
+} from '../types/product';
 
 const BASE_URL = '/api/proxy/retail/products';
 
@@ -265,11 +279,13 @@ export function useProducts(
 ## 却下した選択肢の理由
 
 ### ページ単位でClient Componentを却下した理由
+
 - 全ページがClient Componentになり、RSCのメリット（バンドル削減、初期ロード高速化）を失う
 - Server Componentでのデータ取得が使えず、useEffectでのfetchに逆戻り
 - App Router採用の意味が薄れる
 
 ### 全てClient Componentを却下した理由
+
 - App Routerを採用する意義がない
 - バンドルサイズがVue版と同等以上になる可能性
 - SEO、初回表示速度の改善が見込めない
@@ -277,11 +293,13 @@ export function useProducts(
 ## トレードオフ
 
 ### 受け入れるリスク
+
 - Server/Client境界を跨ぐデータはシリアライズ可能でなければならない（関数、Date等に注意）
 - API関数をServer用とClient用に分離する必要がある
 - Server Componentで401発生時はログインへリダイレクト（自動リフレッシュなし）
 
 ### 軽減策
+
 - 型定義で`Serializable`な型を明確にする
 - `*.server.ts` / `*.client.ts` のサフィックスで明確に分離
 - 初期データはServer Component、後続のインタラクションはClient Componentの二層構成
@@ -290,14 +308,14 @@ export function useProducts(
 
 ## 影響範囲
 
-| カテゴリ | 影響 |
-|---------|------|
-| page.tsx | Server Component（fetchFromBackendでBackend直接fetch） |
-| インタラクティブUI | Client Component（features/*/components/） |
-| レイアウト | Server Component（layout.tsx） |
-| API関数 | `*.server.ts` / `*.client.ts` に分離 |
-| データフェッチ | Server: fetchFromBackend / Client: TanStack Query + Route Handler |
-| 状態管理 | Client Component内でZustand（グローバル状態最小化） |
+| カテゴリ           | 影響                                                              |
+| ------------------ | ----------------------------------------------------------------- |
+| page.tsx           | Server Component（fetchFromBackendでBackend直接fetch）            |
+| インタラクティブUI | Client Component（features/\*/components/）                       |
+| レイアウト         | Server Component（layout.tsx）                                    |
+| API関数            | `*.server.ts` / `*.client.ts` に分離                              |
+| データフェッチ     | Server: fetchFromBackend / Client: TanStack Query + Route Handler |
+| 状態管理           | Client Component内でZustand（グローバル状態最小化）               |
 
 ## フォルダ規約
 
@@ -319,6 +337,7 @@ features/products/
 **ルール**: Server Componentから `*.client.ts` / `hooks/` をimportしない
 
 ## 関連ADR
+
 - ADR-002: JWT認証（ハイブリッドアプローチ）
 - ADR-005: STOMPリアルタイム（Client Componentに閉じ込め）
 - ADR-007: 状態管理（TanStack Query + Zustand）

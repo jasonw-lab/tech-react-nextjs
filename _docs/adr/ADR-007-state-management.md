@@ -1,12 +1,15 @@
 # ADR-007: 状態管理方針
 
 ## ステータス
+
 承認待ち (2025-05)
 
 ## 背景
+
 既存のVue3版フロントエンドではPiniaで全ての状態を一元管理している。Next.js App Router版では、Server ComponentsとClient Componentsの境界が存在し、状態管理の方針を再設計する必要がある。
 
 状態は以下の種類に分類される:
+
 1. **サーバー状態**: APIから取得するデータ（商品一覧、ユーザー情報等）
 2. **クライアント状態（グローバル）**: アプリ全体で共有するUI状態（サイドバー開閉、テーマ等）
 3. **クライアント状態（ローカル）**: コンポーネント内で完結するUI状態（モーダル開閉等）
@@ -16,24 +19,30 @@
 ## 検討した選択肢
 
 ### 選択肢1: 状態種別ごとに最適なライブラリを選択（採用）
+
 - サーバー状態: TanStack Query
 - クライアント状態: Zustand
 - フォーム状態: React Hook Form
 - URL状態: nuqs or useSearchParams
 
 ### 選択肢2: 統一的な状態管理（Redux Toolkit）
+
 - RTK Query + Redux Slicesで全状態を管理
 
 ### 選択肢3: React標準のみ
+
 - useState, useReducer, useContext
 
 ### 選択肢4: Jotai（アトミック状態管理）
+
 - アトム単位で状態を分割
 
 ## 決定
+
 **状態種別ごとに最適なライブラリを選択（選択肢1）を採用する。**
 
 具体的には:
+
 - **サーバー状態**: TanStack Query v5
 - **クライアント状態**: Zustand v4
 - **フォーム状態**: React Hook Form v7 + Zod
@@ -60,14 +69,14 @@
 
 ### 状態分類と管理方法
 
-| 状態種別 | 管理方法 | 配置場所 | 例 |
-|---------|---------|---------|-----|
-| サーバー状態 | TanStack Query | `features/*/hooks/` | 商品一覧、ユーザー情報 |
-| グローバルUI状態 | Zustand | `store/` | サイドバー開閉、テーマ |
-| 機能固有状態 | Zustand | `features/*/store/` | 受信アラート（STOMP） |
-| ローカルUI状態 | useState | コンポーネント内 | モーダル開閉、タブ選択 |
-| フォーム状態 | React Hook Form | コンポーネント内 | 入力値、バリデーション |
-| URL状態 | useSearchParams | ページコンポーネント | 検索条件、ページ番号 |
+| 状態種別         | 管理方法        | 配置場所             | 例                     |
+| ---------------- | --------------- | -------------------- | ---------------------- |
+| サーバー状態     | TanStack Query  | `features/*/hooks/`  | 商品一覧、ユーザー情報 |
+| グローバルUI状態 | Zustand         | `store/`             | サイドバー開閉、テーマ |
+| 機能固有状態     | Zustand         | `features/*/store/`  | 受信アラート（STOMP）  |
+| ローカルUI状態   | useState        | コンポーネント内     | モーダル開閉、タブ選択 |
+| フォーム状態     | React Hook Form | コンポーネント内     | 入力値、バリデーション |
+| URL状態          | useSearchParams | ページコンポーネント | 検索条件、ページ番号   |
 
 ### TanStack Query の設計
 
@@ -162,8 +171,7 @@ export const productApiServer = {
       `retail/products/page?pageNum=${params.pageNum}&pageSize=${params.pageSize}`
     ),
 
-  getById: (id: number) =>
-    fetchFromBackend<Product>(`retail/products/${id}`),
+  getById: (id: number) => fetchFromBackend<Product>(`retail/products/${id}`),
 };
 ```
 
@@ -234,6 +242,7 @@ export default async function ProductsPage({
 ```
 
 **ルール**:
+
 - Server Componentから `*.client.ts` / `hooks/` をimportしない
 - Server ComponentはBackend直接fetch（ハイブリッドアプローチ、ADR-002参照）
 
@@ -260,7 +269,8 @@ export const useAppStore = create<AppState>()(
     (set) => ({
       sidebarOpen: true,
       sidebarCollapsed: false,
-      toggleSidebar: () => set((state) => ({ sidebarOpen: !state.sidebarOpen })),
+      toggleSidebar: () =>
+        set((state) => ({ sidebarOpen: !state.sidebarOpen })),
       toggleSidebarCollapse: () =>
         set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
     }),
@@ -297,9 +307,7 @@ export const useAlertStore = create<AlertState>((set) => ({
     })),
   markAsRead: (id) =>
     set((state) => ({
-      alerts: state.alerts.map((a) =>
-        a.id === id ? { ...a, read: true } : a
-      ),
+      alerts: state.alerts.map((a) => (a.id === id ? { ...a, read: true } : a)),
       unreadCount: Math.max(0, state.unreadCount - 1),
     })),
   clearAll: () => set({ alerts: [], unreadCount: 0 }),
@@ -406,7 +414,9 @@ export function useProductFilters() {
 
   const page = Number(searchParams.get('page')) || 1;
   const search = searchParams.get('search') || '';
-  const categoryId = searchParams.get('categoryId') ? Number(searchParams.get('categoryId')) : undefined;
+  const categoryId = searchParams.get('categoryId')
+    ? Number(searchParams.get('categoryId'))
+    : undefined;
 
   const setFilters = useCallback(
     (filters: { page?: number; search?: string; categoryId?: number }) => {
@@ -447,17 +457,20 @@ export function useProductFilters() {
 ## 却下した選択肢の理由
 
 ### Redux Toolkit + RTK Queryを却下した理由
+
 - **ボイラープレートが多い**: action、reducer、slice、selectorの定義が必要
 - **バンドルサイズ**: TanStack Query + Zustandの合計より大きい
 - **過剰な設計**: 小〜中規模の管理画面にはオーバーヘッドが大きい
 - **App Routerとの相性**: Server ComponentでのprefetchパターンがTanStack Queryの方が成熟
 
 ### React標準のみを却下した理由
+
 - **キャッシュ管理の欠如**: サーバー状態のキャッシュ・再検証を自前実装する必要
 - **Context地獄**: useContextはリレンダリングの最適化が困難
 - **スケーラビリティ**: 規模拡大時にスケールしにくい
 
 ### Jotaiを却下した理由
+
 - **学習コスト**: アトミック設計は強力だが習熟が必要
 - **Zustandとの比較**: 管理画面のUI状態にはZustandのシンプルさが適している
 - **エコシステム**: TanStack Query + Zustandの組み合わせの方が事例が多い
@@ -465,32 +478,34 @@ export function useProductFilters() {
 ## トレードオフ
 
 ### 受け入れるリスク
+
 - 複数のライブラリを併用するため、どれを使うかの判断が必要
 - TanStack QueryとZustandの責務境界をチーム全員が理解する必要
 
 ### 軽減策
+
 - 明確な判断基準を本ADRでドキュメント化
 - Query Keysの命名規則を統一
 - features/配下に関連ファイルをコロケーション
 
 ## 影響範囲
 
-| カテゴリ | 影響 |
-|---------|------|
-| Provider設定 | `components/providers/query-provider.tsx` |
-| サーバー状態 | `features/*/hooks/use-*.ts` (TanStack Query) |
-| グローバル状態 | `store/app-store.ts` (Zustand) |
-| 機能固有状態 | `features/*/store/*.ts` (Zustand) |
-| フォーム | `features/*/components/*-form.tsx` (React Hook Form) |
-| URL状態 | `features/*/hooks/use-*-filters.ts` (useSearchParams) |
+| カテゴリ       | 影響                                                  |
+| -------------- | ----------------------------------------------------- |
+| Provider設定   | `components/providers/query-provider.tsx`             |
+| サーバー状態   | `features/*/hooks/use-*.ts` (TanStack Query)          |
+| グローバル状態 | `store/app-store.ts` (Zustand)                        |
+| 機能固有状態   | `features/*/store/*.ts` (Zustand)                     |
+| フォーム       | `features/*/components/*-form.tsx` (React Hook Form)  |
+| URL状態        | `features/*/hooks/use-*-filters.ts` (useSearchParams) |
 
 ## Vue版（Pinia）との比較
 
-| 観点 | Pinia (Vue) | TanStack Query + Zustand (React) |
-|------|-------------|----------------------------------|
-| 一元管理 | ○ 全てPinia | × 種別ごとに分離 |
-| サーバー状態キャッシュ | △ 手動実装 | ◎ 自動 |
-| DevTools | ○ | ◎ TQ DevTools + Zustand DevTools |
-| 学習コスト | ○ | △ 複数ライブラリ |
-| バンドルサイズ | ○ | ◎ |
-| RSC対応 | - | ◎ |
+| 観点                   | Pinia (Vue) | TanStack Query + Zustand (React) |
+| ---------------------- | ----------- | -------------------------------- |
+| 一元管理               | ○ 全てPinia | × 種別ごとに分離                 |
+| サーバー状態キャッシュ | △ 手動実装  | ◎ 自動                           |
+| DevTools               | ○           | ◎ TQ DevTools + Zustand DevTools |
+| 学習コスト             | ○           | △ 複数ライブラリ                 |
+| バンドルサイズ         | ○           | ◎                                |
+| RSC対応                | -           | ◎                                |

@@ -14,7 +14,9 @@ interface ProductsPageProps {
   }>;
 }
 
-export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+export default async function ProductsPage({
+  searchParams,
+}: ProductsPageProps) {
   const params = await searchParams;
   const pageNum = Number(params.page) || 1;
   const productName = params.search || undefined;
@@ -41,7 +43,10 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">商品管理</h1>
-      <ProductTableClient initialData={initialData} initialParams={queryParams} />
+      <ProductTableClient
+        initialData={initialData}
+        initialParams={queryParams}
+      />
     </div>
   );
 }

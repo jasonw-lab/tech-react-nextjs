@@ -23,10 +23,7 @@ export async function POST() {
     const refreshToken = cookieStore.get('refresh_token')?.value;
 
     if (!refreshToken) {
-      return NextResponse.json(
-        { error: 'No refresh token' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'No refresh token' }, { status: 401 });
     }
 
     const mockToken = refreshLocalMockToken(refreshToken);
@@ -52,7 +49,10 @@ export async function POST() {
         maxAge: 7 * 24 * 60 * 60,
       });
 
-      return NextResponse.json({ success: true, expiresIn: mockToken.expiresIn });
+      return NextResponse.json({
+        success: true,
+        expiresIn: mockToken.expiresIn,
+      });
     }
 
     // Backend refresh API呼び出し (refreshToken をクエリパラメータで送信)
@@ -88,7 +88,11 @@ export async function POST() {
       );
     }
 
-    const { accessToken, refreshToken: newRefreshToken, expiresIn } = result.data;
+    const {
+      accessToken,
+      refreshToken: newRefreshToken,
+      expiresIn,
+    } = result.data;
 
     // localhost ではSecureを無効化（開発・テスト環境対応）
     const isSecure =

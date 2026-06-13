@@ -1,12 +1,15 @@
 # ADR-008: E2Eテスト戦略（UIのみ）
 
 ## ステータス
+
 検討中 (2026-05)
 
 ## 背景
+
 frontend-nextの品質保証として、E2Eテストの導入を検討する。バックエンドAPIは別リポジトリで管理されているため、フロントエンドUIのみを対象としたテスト戦略が必要。
 
 ### 要件
+
 - UIコンポーネントの動作検証
 - ユーザーフロー（ログイン→操作→ログアウト）の検証
 - バックエンド非依存でCI実行可能
@@ -15,39 +18,44 @@ frontend-nextの品質保証として、E2Eテストの導入を検討する。�
 ## 検討した選択肢
 
 ### 選択肢1: Playwright + MSW（採用候補）
+
 - Playwrightでブラウザ操作
 - MSW (Mock Service Worker) でAPIモック
 - Next.js App Routerとの統合が良好
 
 ### 選択肢2: Cypress + MSW
+
 - Cypressでブラウザ操作
 - MSWでAPIモック
 - 豊富なエコシステム
 
 ### 選択肢3: Playwright + Route Handler モック
+
 - PlaywrightでE2E
 - Next.js Route Handlerレベルでモック
 - MSW不要
 
 ### 選択肢4: Storybook + Chromatic
+
 - コンポーネント単位のVisual Regression
 - インタラクションテスト
 - E2Eフローは対象外
 
 ## 評価基準
 
-| 基準 | Playwright+MSW | Cypress+MSW | Playwright+RH | Storybook |
-|------|---------------|-------------|---------------|-----------|
-| App Router対応 | ◎ | ○ | ◎ | ○ |
-| セットアップ容易性 | ○ | ○ | ◎ | ◎ |
-| CI実行速度 | ◎ | △ | ◎ | ○ |
-| デバッグ体験 | ◎ | ◎ | ○ | ◎ |
-| APIモック柔軟性 | ◎ | ◎ | ○ | △ |
-| ユーザーフロー検証 | ◎ | ◎ | ◎ | △ |
-| バンドルサイズ影響 | なし | なし | なし | なし |
-| 学習コスト | ○ | ○ | ◎ | ○ |
+| 基準               | Playwright+MSW | Cypress+MSW | Playwright+RH | Storybook |
+| ------------------ | -------------- | ----------- | ------------- | --------- |
+| App Router対応     | ◎              | ○           | ◎             | ○         |
+| セットアップ容易性 | ○              | ○           | ◎             | ◎         |
+| CI実行速度         | ◎              | △           | ◎             | ○         |
+| デバッグ体験       | ◎              | ◎           | ○             | ◎         |
+| APIモック柔軟性    | ◎              | ◎           | ○             | △         |
+| ユーザーフロー検証 | ◎              | ◎           | ◎             | △         |
+| バンドルサイズ影響 | なし           | なし        | なし          | なし      |
+| 学習コスト         | ○              | ○           | ◎             | ○         |
 
 ## 決定
+
 **Playwright + MSW（選択肢1）を採用候補とする。**
 
 ### 採用理由
@@ -74,6 +82,7 @@ frontend-nextの品質保証として、E2Eテストの導入を検討する。�
 ## テスト構成
 
 ### ディレクトリ構成
+
 ```
 apps/frontend-next/
 ├── e2e/
@@ -97,25 +106,28 @@ apps/frontend-next/
 ### テストシナリオ（優先度順）
 
 #### 優先度: 高
-| シナリオ | 内容 |
-|---------|------|
-| ログインフロー | 正常ログイン、バリデーションエラー、認証エラー |
-| 認証リダイレクト | 未認証時のログインページリダイレクト |
-| ログアウト | セッション終了、リダイレクト |
+
+| シナリオ         | 内容                                           |
+| ---------------- | ---------------------------------------------- |
+| ログインフロー   | 正常ログイン、バリデーションエラー、認証エラー |
+| 認証リダイレクト | 未認証時のログインページリダイレクト           |
+| ログアウト       | セッション終了、リダイレクト                   |
 
 #### 優先度: 中
-| シナリオ | 内容 |
-|---------|------|
-| 商品一覧表示 | データ表示、ページネーション、検索 |
-| 商品CRUD | 新規作成、編集、削除 |
-| ダッシュボード | KPI表示、レイアウト |
+
+| シナリオ       | 内容                               |
+| -------------- | ---------------------------------- |
+| 商品一覧表示   | データ表示、ページネーション、検索 |
+| 商品CRUD       | 新規作成、編集、削除               |
+| ダッシュボード | KPI表示、レイアウト                |
 
 #### 優先度: 低
-| シナリオ | 内容 |
-|---------|------|
-| アラート受信 | WebSocketモック、リアルタイム表示 |
-| テーマ切り替え | ダークモード/ライトモード |
-| レスポンシブ | モバイル/デスクトップ表示 |
+
+| シナリオ       | 内容                              |
+| -------------- | --------------------------------- |
+| アラート受信   | WebSocketモック、リアルタイム表示 |
+| テーマ切り替え | ダークモード/ライトモード         |
+| レスポンシブ   | モバイル/デスクトップ表示         |
 
 ### MSWモック設計
 
@@ -130,10 +142,7 @@ export const authHandlers = [
     if (body.username === 'admin' && body.password === 'password') {
       return HttpResponse.json({ success: true });
     }
-    return HttpResponse.json(
-      { error: 'Invalid credentials' },
-      { status: 401 }
-    );
+    return HttpResponse.json({ error: 'Invalid credentials' }, { status: 401 });
   }),
 
   // ユーザー情報取得
@@ -158,8 +167,20 @@ export const authHandlers = [
 import { http, HttpResponse } from 'msw';
 
 const mockProducts = [
-  { id: 1, productCode: 'P001', productName: 'テスト商品1', unitPrice: 1000, status: 1 },
-  { id: 2, productCode: 'P002', productName: 'テスト商品2', unitPrice: 2000, status: 1 },
+  {
+    id: 1,
+    productCode: 'P001',
+    productName: 'テスト商品1',
+    unitPrice: 1000,
+    status: 1,
+  },
+  {
+    id: 2,
+    productCode: 'P002',
+    productName: 'テスト商品2',
+    unitPrice: 2000,
+    status: 1,
+  },
 ];
 
 export const productHandlers = [
@@ -170,9 +191,7 @@ export const productHandlers = [
     const pageSize = Number(url.searchParams.get('pageSize')) || 10;
     const search = url.searchParams.get('productName') || '';
 
-    const filtered = mockProducts.filter(p =>
-      p.productName.includes(search)
-    );
+    const filtered = mockProducts.filter((p) => p.productName.includes(search));
 
     return HttpResponse.json({
       list: filtered.slice((pageNum - 1) * pageSize, pageNum * pageSize),
@@ -182,7 +201,7 @@ export const productHandlers = [
 
   // 商品詳細
   http.get('/api/proxy/retail/products/:id', ({ params }) => {
-    const product = mockProducts.find(p => p.id === Number(params.id));
+    const product = mockProducts.find((p) => p.id === Number(params.id));
     if (!product) {
       return HttpResponse.json({ error: 'Not found' }, { status: 404 });
     }
@@ -267,8 +286,12 @@ test.describe('認証フロー', () => {
 
     await page.click('button[type="submit"]');
 
-    await expect(page.locator('text=ユーザー名を入力してください')).toBeVisible();
-    await expect(page.locator('text=パスワードを入力してください')).toBeVisible();
+    await expect(
+      page.locator('text=ユーザー名を入力してください')
+    ).toBeVisible();
+    await expect(
+      page.locator('text=パスワードを入力してください')
+    ).toBeVisible();
   });
 
   test('認証エラー', async ({ page }) => {
@@ -342,16 +365,19 @@ test.describe('商品管理', () => {
 ## 却下した選択肢の理由
 
 ### Cypress + MSWを却下した理由
+
 - CI実行速度がPlaywrightより遅い
 - Next.js App Router対応がPlaywrightほど成熟していない
 - Playwrightが公式推奨
 
 ### Route Handlerモックを却下した理由
+
 - テストごとにモック切り替えが煩雑
 - MSWの方がリクエストレベルで柔軟
 - 本番コードへの変更が必要になる可能性
 
 ### Storybookのみを却下した理由
+
 - ユーザーフロー（画面遷移）のテストに不向き
 - 認証フロー検証ができない
 - 補完として併用は検討
@@ -359,11 +385,13 @@ test.describe('商品管理', () => {
 ## トレードオフ
 
 ### 受け入れるリスク
+
 - MSWのセットアップ・メンテナンスコスト
 - モックと実APIの乖離リスク
 - WebSocketモックの複雑性
 
 ### 軽減策
+
 - 型定義をAPIモックにも適用
 - CI以外でのAPI結合テスト（手動/ステージング）
 - モックデータの一元管理
@@ -381,19 +409,19 @@ test.describe('商品管理', () => {
 
 ## 実装フェーズ
 
-| フェーズ | 内容 | 見積 |
-|---------|------|------|
-| Phase 1 | Playwright + MSW セットアップ | - |
-| Phase 2 | 認証フローテスト | - |
-| Phase 3 | 商品CRUDテスト | - |
-| Phase 4 | CI統合 (GitHub Actions) | - |
-| Phase 5 | その他ページテスト追加 | - |
+| フェーズ | 内容                          | 見積 |
+| -------- | ----------------------------- | ---- |
+| Phase 1  | Playwright + MSW セットアップ | -    |
+| Phase 2  | 認証フローテスト              | -    |
+| Phase 3  | 商品CRUDテスト                | -    |
+| Phase 4  | CI統合 (GitHub Actions)       | -    |
+| Phase 5  | その他ページテスト追加        | -    |
 
 ## 影響範囲
 
-| カテゴリ | 影響 |
-|---------|------|
-| 開発依存 | @playwright/test, msw |
-| CI | GitHub Actions workflow 追加 |
-| ディレクトリ | e2e/ 追加 |
-| package.json | test:e2e スクリプト追加 |
+| カテゴリ     | 影響                         |
+| ------------ | ---------------------------- |
+| 開発依存     | @playwright/test, msw        |
+| CI           | GitHub Actions workflow 追加 |
+| ディレクトリ | e2e/ 追加                    |
+| package.json | test:e2e スクリプト追加      |

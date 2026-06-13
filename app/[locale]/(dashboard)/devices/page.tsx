@@ -2,7 +2,12 @@ import { Suspense } from 'react';
 import { DeviceTableClient } from '@/features/devices/components/device-table-client';
 import { deviceApiServer } from '@/features/devices/lib/device-api.server';
 import { isRedirectError } from '@/lib/api/server';
-import type { DeviceQuery, DevicePageResult, DeviceTypeType, DeviceStatusType } from '@/features/devices/types/device';
+import type {
+  DeviceQuery,
+  DevicePageResult,
+  DeviceTypeType,
+  DeviceStatusType,
+} from '@/features/devices/types/device';
 
 interface SearchParams {
   page?: string;
@@ -34,7 +39,9 @@ export default async function DevicesPage({
     pageNum: parseInt(resolvedSearchParams.page || '1', 10),
     pageSize: 10,
     deviceName: resolvedSearchParams.name,
-    storeId: resolvedSearchParams.storeId ? parseInt(resolvedSearchParams.storeId, 10) : undefined,
+    storeId: resolvedSearchParams.storeId
+      ? parseInt(resolvedSearchParams.storeId, 10)
+      : undefined,
     deviceType: resolvedSearchParams.type as DeviceTypeType | undefined,
     status: resolvedSearchParams.status as DeviceStatusType | undefined,
   };

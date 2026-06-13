@@ -22,8 +22,12 @@ export default async function UserPage({
     pageNum: parseInt(resolvedSearchParams.page || '1', 10),
     pageSize: 10,
     keywords: resolvedSearchParams.keywords,
-    status: resolvedSearchParams.status ? parseInt(resolvedSearchParams.status) : undefined,
-    deptId: resolvedSearchParams.deptId ? parseInt(resolvedSearchParams.deptId) : undefined,
+    status: resolvedSearchParams.status
+      ? parseInt(resolvedSearchParams.status)
+      : undefined,
+    deptId: resolvedSearchParams.deptId
+      ? parseInt(resolvedSearchParams.deptId)
+      : undefined,
     startTime: resolvedSearchParams.startTime,
     endTime: resolvedSearchParams.endTime,
   };

@@ -41,9 +41,7 @@ async function getDashboardKPI(): Promise<KPIData> {
 
 async function getDashboardAlerts(): Promise<AlertItem[]> {
   try {
-    const data = await fetchFromBackend<AlertItem[]>(
-      'retail/dashboard/alerts'
-    );
+    const data = await fetchFromBackend<AlertItem[]>('retail/dashboard/alerts');
     return data;
   } catch (error) {
     // 認証エラーは再throw（ログインへリダイレクト）

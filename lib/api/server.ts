@@ -65,7 +65,9 @@ export async function fetchFromBackend<T>(
   }
 
   if (!response.ok) {
-    throw new Error(`Backend API error: ${response.status} ${response.statusText}`);
+    throw new Error(
+      `Backend API error: ${response.status} ${response.statusText}`
+    );
   }
 
   const result: ApiResponse<T> = await response.json();
@@ -94,7 +96,9 @@ export async function fetchFromBackendPublic<T>(
   });
 
   if (!response.ok) {
-    throw new Error(`Backend API error: ${response.status} ${response.statusText}`);
+    throw new Error(
+      `Backend API error: ${response.status} ${response.statusText}`
+    );
   }
 
   const result: ApiResponse<T> = await response.json();

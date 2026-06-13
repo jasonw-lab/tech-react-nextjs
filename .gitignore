@@ -56,3 +56,6 @@ e2e/.auth/
 *.sw?
 blog
 _review
+
+# personal learning notes
+_docs/*-roadmap.md

@@ -1,6 +1,9 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { authenticateLocalMockUser, isLocalMockAuthEnabled } from '@/lib/auth/mock-auth';
+import {
+  authenticateLocalMockUser,
+  isLocalMockAuthEnabled,
+} from '@/lib/auth/mock-auth';
 
 const BACKEND_URL = process.env.BACKEND_URL;
 

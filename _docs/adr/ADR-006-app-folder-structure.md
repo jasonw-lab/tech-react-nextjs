@@ -1,9 +1,11 @@
 # ADR-006: Next.js App Routerフォルダ構成
 
 ## ステータス
+
 承認待ち (2025-05)
 
 ## 背景
+
 Next.js App Routerでは、`app/`ディレクトリ配下のファイル・フォルダ構成がルーティングに直結する。SmartRetail Proは業務システム（管理画面）であり、以下の要件を満たすフォルダ構成が必要:
 
 - 認証有無によるレイアウト分離
@@ -14,19 +16,23 @@ Next.js App Routerでは、`app/`ディレクトリ配下のファイル・フ�
 ## 検討した選択肢
 
 ### 選択肢1: Route Groups + features/コロケーション（採用）
+
 - `app/`はルーティングのみ
 - ビジネスロジック・コンポーネントは`features/`に配置
 - Route Groupsで認証有無を分離
 
 ### 選択肢2: app/内にすべて配置
+
 - page.tsx、components、hooks等をすべて`app/`配下に配置
 - Next.js公式のコロケーション推奨に準拠
 
 ### 選択肢3: pages/的なフラット構造
+
 - `app/`直下にすべてのページを配置
 - グルーピングなし
 
 ## 決定
+
 **Route Groups + features/コロケーション（選択肢1）を採用する。**
 
 ### 採用理由
@@ -226,6 +232,7 @@ apps/frontend-next/
 ### Middleware配置について
 
 **重要**: Next.jsのMiddlewareは以下の場所に配置する必要がある:
+
 - プロジェクトルート: `middleware.ts`
 - `src`ディレクトリ使用時: `src/middleware.ts`
 
@@ -233,14 +240,14 @@ apps/frontend-next/
 
 ### Middleware vs Layout の認証責務
 
-| 責務 | Middleware | (dashboard)/layout.tsx |
-|-----|------------|----------------------|
-| Cookie有無チェック | ○ | - |
-| 未認証リダイレクト | ○ | - |
-| 認証済みでのloginリダイレクト | ○ | - |
-| AuthGuardコンポーネント | - | ○ |
-| ユーザー情報取得 | - | ○ |
-| レイアウト構造 | - | ○ |
+| 責務                          | Middleware | (dashboard)/layout.tsx |
+| ----------------------------- | ---------- | ---------------------- |
+| Cookie有無チェック            | ○          | -                      |
+| 未認証リダイレクト            | ○          | -                      |
+| 認証済みでのloginリダイレクト | ○          | -                      |
+| AuthGuardコンポーネント       | -          | ○                      |
+| ユーザー情報取得              | -          | ○                      |
+| レイアウト構造                | -          | ○                      |
 
 ```typescript
 // middleware.ts（プロジェクトルート）
@@ -253,7 +260,7 @@ export function middleware(request: NextRequest) {
 
   // 認証不要パス
   const publicPaths = ['/login', '/forgot-password', '/api/auth'];
-  const isPublicPath = publicPaths.some(path => pathname.startsWith(path));
+  const isPublicPath = publicPaths.some((path) => pathname.startsWith(path));
 
   if (!isPublicPath && !accessToken) {
     // 未認証 → ログインへリダイレクト
@@ -275,33 +282,35 @@ export const config = {
 
 ### Route Groups詳細
 
-| グループ | パス | レイアウト | 認証 |
-|---------|------|-----------|------|
-| `(auth)` | `/login`, `/forgot-password` | センタリング、ロゴのみ | 不要 |
-| `(dashboard)` | `/`, `/products`, `/inventory`, ... | Sidebar + Header | 必須 |
+| グループ      | パス                                | レイアウト             | 認証 |
+| ------------- | ----------------------------------- | ---------------------- | ---- |
+| `(auth)`      | `/login`, `/forgot-password`        | センタリング、ロゴのみ | 不要 |
+| `(dashboard)` | `/`, `/products`, `/inventory`, ... | Sidebar + Header       | 必須 |
 
 ### ファイル命名規則
 
-| 種別 | 命名規則 | 例 |
-|------|---------|-----|
-| ページ | `page.tsx` | `app/(dashboard)/products/page.tsx` |
-| レイアウト | `layout.tsx` | `app/(dashboard)/layout.tsx` |
-| ローディング | `loading.tsx` | `app/(dashboard)/products/loading.tsx` |
-| エラー | `error.tsx` | `app/(dashboard)/products/error.tsx` |
-| コンポーネント | kebab-case | `product-table.tsx` |
-| フック | `use-*.ts` | `use-products.ts` |
-| 型定義 | 単数形 | `product.ts` |
-| API関数 | `*-api.ts` | `product-api.ts` |
-| Zodスキーマ | `*-schema.ts` | `product-schema.ts` |
+| 種別           | 命名規則      | 例                                     |
+| -------------- | ------------- | -------------------------------------- |
+| ページ         | `page.tsx`    | `app/(dashboard)/products/page.tsx`    |
+| レイアウト     | `layout.tsx`  | `app/(dashboard)/layout.tsx`           |
+| ローディング   | `loading.tsx` | `app/(dashboard)/products/loading.tsx` |
+| エラー         | `error.tsx`   | `app/(dashboard)/products/error.tsx`   |
+| コンポーネント | kebab-case    | `product-table.tsx`                    |
+| フック         | `use-*.ts`    | `use-products.ts`                      |
+| 型定義         | 単数形        | `product.ts`                           |
+| API関数        | `*-api.ts`    | `product-api.ts`                       |
+| Zodスキーマ    | `*-schema.ts` | `product-schema.ts`                    |
 
 ## 却下した選択肢の理由
 
 ### app/内にすべて配置を却下した理由
+
 - ページ数が増えると`app/`配下が肥大化
 - 機能間の依存関係が見えにくい
 - テストファイルの配置が煩雑
 
 ### フラット構造を却下した理由
+
 - 認証有無のレイアウト分離が困難
 - 関連ページのグルーピングができない
 - 大規模アプリでスケールしない
@@ -309,11 +318,13 @@ export const config = {
 ## トレードオフ
 
 ### 受け入れるリスク
+
 - `app/`と`features/`の間でimportが発生
 - ファイル数が多くなる
 - 初期学習コスト
 
 ### 軽減策
+
 - パスエイリアス（`@/features/products`）で可読性確保
 - 明確な命名規則でファイル検索を容易に
 - READMEに構成方針を記載
@@ -342,7 +353,8 @@ export default [
               target: './features/products',
               from: './features/!(products)/**/*',
               except: ['**/types/**', '**/public/**'],
-              message: 'Feature間の直接importは禁止。types/またはpublic/のみ許可。',
+              message:
+                'Feature間の直接importは禁止。types/またはpublic/のみ許可。',
             },
             {
               target: './features/alerts',
@@ -372,20 +384,20 @@ export default [
 
 **Feature間import許可範囲:**
 
-| importソース | 許可 | 備考 |
-|-------------|-----|------|
-| `features/*/types/` | ○ | 型定義は共有可能 |
-| `features/*/public/` | ○ | 公開APIとして明示的にexport |
-| `features/*/components/` | × | 内部実装として保護 |
-| `features/*/hooks/` | × | 内部実装として保護 |
-| `features/*/lib/` | × | 内部実装として保護 |
+| importソース             | 許可 | 備考                        |
+| ------------------------ | ---- | --------------------------- |
+| `features/*/types/`      | ○    | 型定義は共有可能            |
+| `features/*/public/`     | ○    | 公開APIとして明示的にexport |
+| `features/*/components/` | ×    | 内部実装として保護          |
+| `features/*/hooks/`      | ×    | 内部実装として保護          |
+| `features/*/lib/`        | ×    | 内部実装として保護          |
 
 ## 影響範囲
 
-| カテゴリ | 影響 |
-|---------|------|
-| ルーティング | `app/`配下のpage.tsx |
-| レイアウト | Route Groups + layout.tsx |
+| カテゴリ       | 影響                                     |
+| -------------- | ---------------------------------------- |
+| ルーティング   | `app/`配下のpage.tsx                     |
+| レイアウト     | Route Groups + layout.tsx                |
 | コンポーネント | `features/*/components/` + `components/` |
-| データ取得 | `features/*/lib/` + `lib/api/` |
-| 状態管理 | `features/*/store/` + `store/` |
+| データ取得     | `features/*/lib/` + `lib/api/`           |
+| 状態管理       | `features/*/store/` + `store/`           |

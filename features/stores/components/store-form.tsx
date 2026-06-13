@@ -70,7 +70,9 @@ export function StoreForm({ store, mode }: StoreFormProps) {
       }
       router.push('/stores');
     } catch (error) {
-      toast.error(mode === 'create' ? '登録に失敗しました' : '更新に失敗しました');
+      toast.error(
+        mode === 'create' ? '登録に失敗しました' : '更新に失敗しました'
+      );
     }
   };
 

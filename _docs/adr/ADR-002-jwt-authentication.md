@@ -1,22 +1,26 @@
 # ADR-002: JWT認証をApp Routerでどう扱うか
 
 ## ステータス
+
 承認待ち (2025-05) / 改訂 (2026-05)
 
 ## 背景
+
 既存のVue3版フロントエンドでは、JWTトークン（accessToken / refreshToken）をlocalStorageに保存し、axiosインターセプターで自動付与している。バックエンドはSpring Boot + Spring Securityで、JWT認証を提供。
 
 App Router環境では、Server ComponentsとClient Componentsが混在するため、トークンの保管場所とリクエストへの付与方法を再設計する必要がある。
 
 ### 既存バックエンドAPI仕様
-| API | メソッド | パス | リクエスト形式 |
-|-----|---------|------|---------------|
-| ログイン | POST | `/api/v1/auth/login` | `multipart/form-data` (username, password, captchaKey, captchaCode) |
-| キャプチャ取得 | GET | `/api/v1/auth/captcha` | - |
-| トークンリフレッシュ | POST | `/api/v1/auth/refresh-token?refreshToken=xxx` | query param |
-| ログアウト | DELETE | `/api/v1/auth/logout` | Authorization header |
+
+| API                  | メソッド | パス                                          | リクエスト形式                                                      |
+| -------------------- | -------- | --------------------------------------------- | ------------------------------------------------------------------- |
+| ログイン             | POST     | `/api/v1/auth/login`                          | `multipart/form-data` (username, password, captchaKey, captchaCode) |
+| キャプチャ取得       | GET      | `/api/v1/auth/captcha`                        | -                                                                   |
+| トークンリフレッシュ | POST     | `/api/v1/auth/refresh-token?refreshToken=xxx` | query param                                                         |
+| ログアウト           | DELETE   | `/api/v1/auth/logout`                         | Authorization header                                                |
 
 ### 既存Vue版の認証フロー
+
 1. `/api/v1/auth/captcha` でキャプチャ取得
 2. `/api/v1/auth/login` でログイン → accessToken / refreshToken を取得
 3. localStorageに保存
@@ -27,21 +31,25 @@ App Router環境では、Server ComponentsとClient Componentsが混在するた
 ## 検討した選択肢
 
 ### 選択肢1: クライアント保持（localStorage）+ Client Component fetch
+
 - Vue版と同様の方式
 - トークンをlocalStorageに保存
 - Client ComponentからAPIを直接呼び出し
 
 ### 選択肢2: Route Handler BFF経由（全経路統一）
+
 - トークンをhttpOnly Cookieに保存
 - Server Component / Client Component共にRoute Handler経由
 
 ### 選択肢3: ハイブリッドアプローチ（採用）
+
 - トークンをhttpOnly Cookieに保存
 - **Server Component → Backend直接fetch**
 - **Client Component → Route Handler経由**
 - 事前トークンリフレッシュでServer Componentの401を最小化
 
 ## 決定
+
 **ハイブリッドアプローチ（選択肢3）を採用する。**
 
 ### 採用理由
@@ -178,7 +186,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true });
   }
 
-  return NextResponse.json({ success: false, message: result.msg }, { status: 401 });
+  return NextResponse.json(
+    { success: false, message: result.msg },
+    { status: 401 }
+  );
 }
 ```
 
@@ -255,7 +266,10 @@ async function handleRequest(
     const origin = request.headers.get('origin');
     const allowedOrigins = [process.env.NEXT_PUBLIC_APP_URL];
     if (origin && !allowedOrigins.includes(origin)) {
-      return NextResponse.json({ error: 'CSRF validation failed' }, { status: 403 });
+      return NextResponse.json(
+        { error: 'CSRF validation failed' },
+        { status: 403 }
+      );
     }
   }
 
@@ -280,13 +294,17 @@ async function handleRequest(
         path: '/',
       });
 
-      cookieStore.set('token_expires_at', String(Date.now() + refreshResult.expiresIn * 1000), {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: refreshResult.expiresIn,
-        path: '/',
-      });
+      cookieStore.set(
+        'token_expires_at',
+        String(Date.now() + refreshResult.expiresIn * 1000),
+        {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+          maxAge: refreshResult.expiresIn,
+          path: '/',
+        }
+      );
 
       if (refreshResult.refreshToken) {
         cookieStore.set('refresh_token', refreshResult.refreshToken, {
@@ -299,7 +317,11 @@ async function handleRequest(
       }
 
       // リトライ
-      response = await fetchWithAuth(backendUrl, request, refreshResult.accessToken);
+      response = await fetchWithAuth(
+        backendUrl,
+        request,
+        refreshResult.accessToken
+      );
     } else {
       return NextResponse.json(
         { code: 'AUTH_EXPIRED', message: 'Session expired' },
@@ -318,7 +340,11 @@ async function handleRequest(
   return NextResponse.json(data, { status: response.status });
 }
 
-async function fetchWithAuth(url: string, request: NextRequest, token?: string) {
+async function fetchWithAuth(
+  url: string,
+  request: NextRequest,
+  token?: string
+) {
   const headers: Record<string, string> = {
     'Content-Type': request.headers.get('Content-Type') || 'application/json',
   };
@@ -376,7 +402,10 @@ export async function GET() {
     return NextResponse.json({ expiresIn: 0 });
   }
 
-  const expiresIn = Math.max(0, Math.floor((Number(expiresAt) - Date.now()) / 1000));
+  const expiresIn = Math.max(
+    0,
+    Math.floor((Number(expiresAt) - Date.now()) / 1000)
+  );
   return NextResponse.json({ expiresIn });
 }
 ```
@@ -404,7 +433,11 @@ export async function POST() {
   const result = await response.json();
 
   if (result.code === '00000') {
-    const { accessToken, refreshToken: newRefreshToken, expiresIn } = result.data;
+    const {
+      accessToken,
+      refreshToken: newRefreshToken,
+      expiresIn,
+    } = result.data;
 
     cookieStore.set('access_token', accessToken, {
       httpOnly: true,
@@ -503,11 +536,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 ## 却下した選択肢の理由
 
 ### クライアント保持（localStorage）を却下した理由
+
 - **XSS脆弱性**: localStorageはJavaScriptから直接アクセス可能
 - **Server Componentsとの不整合**: Server ComponentからはlocalStorageにアクセス不可
 - **SSR時のhydrationミスマッチリスク**: サーバーとクライアントで認証状態が異なる可能性
 
 ### Route Handler BFF経由（全経路統一）を却下した理由
+
 - **アンチパターン**: Server ComponentからRoute Handlerへの内部fetchはNext.js公式で非推奨
 - **Docker/K8s問題**: localhost解決が環境依存で不安定
 - **パフォーマンス**: 不要なネットワークホップが発生
@@ -515,11 +550,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 ## トレードオフ
 
 ### 受け入れるリスク
+
 - Server Componentで401発生時はログインへリダイレクト（自動リフレッシュなし）
 - 事前リフレッシュの間隔（4分）を超えて離席した場合は再ログイン必要
 - Server/Client間でAPI呼び出しパターンが異なる
 
 ### 軽減策
+
 - 事前リフレッシュにより、アクティブユーザーは401をほぼ経験しない
 - accessToken有効期限30分、残り5分でリフレッシュ → 25分以上離席時のみ再ログイン
 - API関数を`*.server.ts`/`*.client.ts`で明確に分離
@@ -528,25 +565,26 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
 httpOnly Cookie + SameSite=Lax を採用するため、追加のCSRF対策が必要:
 
-| 対策 | 実装場所 | 目的 |
-|-----|---------|------|
-| SameSite=Lax | Cookie設定 | 他サイトからのCookie送信を制限 |
-| Origin検証 | Route Handler | 許可されたオリジンからのリクエストのみ受付 |
+| 対策         | 実装場所      | 目的                                       |
+| ------------ | ------------- | ------------------------------------------ |
+| SameSite=Lax | Cookie設定    | 他サイトからのCookie送信を制限             |
+| Origin検証   | Route Handler | 許可されたオリジンからのリクエストのみ受付 |
 
 ## 影響範囲
 
-| カテゴリ | 影響 |
-|---------|------|
-| トークン保管 | httpOnly Cookie（access_token, refresh_token, token_expires_at） |
-| ログイン | Route Handler `/api/auth/login` (FormData変換) |
-| キャプチャ | Route Handler `/api/auth/captcha` |
-| ログアウト | Route Handler `/api/auth/logout` (DELETE) |
-| Server Component API | `lib/api/server.ts` → Backend直接 |
-| Client Component API | Route Handler `/api/proxy/*` → 自動リフレッシュ |
-| 事前リフレッシュ | `/api/auth/check-expiry` + `/api/auth/refresh` |
-| Middleware | 認証チェック、未認証時のリダイレクト |
+| カテゴリ             | 影響                                                             |
+| -------------------- | ---------------------------------------------------------------- |
+| トークン保管         | httpOnly Cookie（access_token, refresh_token, token_expires_at） |
+| ログイン             | Route Handler `/api/auth/login` (FormData変換)                   |
+| キャプチャ           | Route Handler `/api/auth/captcha`                                |
+| ログアウト           | Route Handler `/api/auth/logout` (DELETE)                        |
+| Server Component API | `lib/api/server.ts` → Backend直接                                |
+| Client Component API | Route Handler `/api/proxy/*` → 自動リフレッシュ                  |
+| 事前リフレッシュ     | `/api/auth/check-expiry` + `/api/auth/refresh`                   |
+| Middleware           | 認証チェック、未認証時のリダイレクト                             |
 
 ## 関連ADR
+
 - ADR-003: Server/Client Componentの境界設計
 - ADR-005: STOMPリアルタイム通信
 - ADR-007: 状態管理（TanStack Queryとの連携）

@@ -5,9 +5,7 @@ export default function NewStorePage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">店舗登録</h1>
-        <p className="text-muted-foreground">
-          新しい店舗を登録します
-        </p>
+        <p className="text-muted-foreground">新しい店舗を登録します</p>
       </div>
 
       <StoreForm mode="create" />

@@ -11,7 +11,9 @@ export default function LoginPage() {
     <div className="max-w-md mx-auto w-full space-y-8">
       {/* Header */}
       <div className="text-center md:text-left">
-        <h3 className="text-3xl font-bold text-on-surface mb-2">Welcome Back</h3>
+        <h3 className="text-3xl font-bold text-on-surface mb-2">
+          Welcome Back
+        </h3>
         <p className="text-sm text-on-surface-variant">
           Please enter your details to access the dashboard.
         </p>
@@ -24,7 +26,10 @@ export default function LoginPage() {
       <div className="pt-6 text-center">
         <p className="text-sm text-on-surface-variant">
           {"Don't have an account? "}
-          <Link href="/register" className="text-primary font-semibold hover:underline">
+          <Link
+            href="/register"
+            className="text-primary font-semibold hover:underline"
+          >
             Register
           </Link>
         </p>
