@@ -1,0 +1,269 @@
+# SmartRetail Pro - Frontend Agent Guide
+
+このファイルは、AIコーディングエージェントが本プロジェクトを安全かつ効率的に作業するためのガイドです。人間の開発者が既知とする前提で記載しています。
+
+## プロジェクト概要
+
+SmartRetail Pro は小売店舗向けDXソリューションの管理画面フロントエンドです。既存の Vue3 + Vite 版から Next.js 15 App Router への移行版として開発されています。
+
+- **対象ユーザー**: 店舗管理者、本部スタッフ、システム管理者
+- **主要機能**: ダッシュボード、商品管理、店舗管理、端末管理、在庫管理、取引履歴、アラート（WebSocket）、システム管理（ユーザー/ロール/メニュー/部門/辞書/ログ）
+- **設計方針**: Feature-based Vertical Slice、Server/Client の明確な境界分離、httpOnly Cookie による認証
+
+## 技術スタック
+
+| カテゴリ          | 技術                                           |
+| ----------------- | ---------------------------------------------- |
+| フレームワーク    | Next.js 15 (App Router), React 19              |
+| 言語              | TypeScript 5 (strict mode)                     |
+| スタイル          | Tailwind CSS v4 (`@import 'tailwindcss'` 方式) |
+| UI コンポーネント | shadcn/ui + Radix UI + lucide-react            |
+| フォーム          | React Hook Form + Zod                          |
+| サーバー状態      | TanStack Query v5                              |
+| クライアント状態  | Zustand v5                                     |
+| 国際化            | next-intl (ja/en)                              |
+| リアルタイム通信  | @stomp/stompjs (STOMP over WebSocket)          |
+| E2E テスト        | Playwright + MSW (Standalone Mock Server)      |
+| 品質              | ESLint + Prettier + husky + commitlint         |
+| 監視              | Sentry + /api/health                           |
+| ビルドツール      | Next.js 内蔵 (Turbopack/dev)                   |
+
+## ディレクトリ構成
+
+```
+app/
+├── [locale]/                  # 国際化ルート
+│   ├── (auth)/                # 認証不要グループ (login)
+│   └── (dashboard)/           # 認証必須グループ
+│       ├── page.tsx           # ダッシュボード
+│       ├── products/
+│       ├── stores/
+│       ├── devices/
+│       ├── inventory/
+│       ├── transactions/
+│       ├── alerts/
+│       └── system/            # user, role, menu, dept, dict, log
+└── api/                       # Route Handlers
+    ├── auth/                  # login, logout, refresh, me, captcha, ws-ticket, csrf
+    ├── proxy/[...path]/       # Client Component 用 Backend Proxy
+    ├── ws/connect/            # WebSocket チケット交換
+    ├── health/                # ヘルスチェック
+    └── report/                # CSP 違反レポート受信
+
+features/                      # 機能モジュール (Vertical Slice)
+├── auth/                      # ログインフォーム
+├── products/
+├── stores/
+├── devices/
+├── inventory/
+├── transactions/
+├── alerts/                    # WebSocket アラート
+└── system/                    # システム管理全般
+    ├── components/
+    ├── hooks/
+    ├── lib/*-api.client.ts
+    ├── lib/*-api.server.ts
+    ├── schemas/
+    └── types/
+
+components/
+├── ui/                        # shadcn/ui プリミティブ
+├── layout/                    # Header, Sidebar, MainContent
+├── providers/                 # QueryProvider, ThemeProvider など
+└── language-switcher.tsx
+
+lib/
+├── api/client.ts              # Client Component 用 fetch ラッパー（timeout / retry / 401 リフレッシュ / locale 対応リダイレクト）
+├── api/server.ts              # Server Component 用 Backend 直接 fetch
+├── auth/mock-auth.ts          # ローカルモック認証フォールバック
+├── env/server.ts              # サーバー環境変数検証（Zod）
+├── env/client.ts              # クライアント環境変数検証（Zod）
+├── security/                  # レート制限・CSRF 等のセキュリティユーティリティ
+├── ws/ticket-store.ts         # WebSocket 短寿命チケットストア
+├── format.ts                  # 共通フォーマット関数
+└── utils.ts                   # cn などのユーティリティ
+
+store/
+└── app-store.ts               # Zustand: サイドバー状態など
+
+messages/
+├── ja.json
+└── en.json
+
+e2e/
+├── specs/                     # Playwright テスト (5 spec)
+├── mocks/                     # MSW Standalone Mock Server
+│   ├── mock-server.ts
+│   └── handlers/
+├── fixtures/auth.ts           # ログインヘルパー
+├── testids.ts                 # data-testid 定数
+└── playwright.config.ts       # 注意: ルートの playwright.config.ts が実際に使用される
+
+_docs/
+├── adr/                       # Architecture Decision Records (8件)
+├── e2e-test-policy.md         # E2E テスト方針書
+├── architecture.drawio
+└── security.drawio
+```
+
+## ビルド・テスト・開発コマンド
+
+パッケージマネージャは `pnpm` を使用します（Playwright 設定内でも pnpm コマンドを呼び出します）。
+
+```bash
+# 開発サーバー (port 3001)
+pnpm dev
+
+# 本番ビルド
+pnpm build
+
+# 本番サーバー起動 (port 3001)
+pnpm start
+
+# テスト用本番サーバー (mock backend 向け)
+pnpm start:test
+
+# ESLint
+pnpm lint
+pnpm lint:fix
+
+# E2E 用モックサーバー (port 8091)
+pnpm mock:server
+
+# E2E テスト
+pnpm test:e2e          # ヘッドレス
+pnpm test:e2e:ui       # UI モード
+pnpm test:e2e:headed   #  headed モード
+```
+
+**注意**:
+
+- `pnpm test:e2e` はルートの `playwright.config.ts` を使用します。`e2e/playwright.config.ts` も存在しますが、現在有効ではありません。
+- E2E 実行時は `webServer` によりモックサーバー（`MOCK_PORT`、既定 8091）と Next.js 本番サーバー（`E2E_PORT`、既定 3002）が自動起動されます。
+- `workers: 1` に設定されており、ログイン状態の競合を避けるため逐次実行されます。
+
+## 実行時アーキテクチャとデータフロー
+
+```
+Browser (React 19)
+    │
+    ├─ Server Component ──► lib/api/server.ts ──► Spring Boot Backend API
+    │                         (httpOnly Cookie から access_token を取得)
+    │
+    ├─ Client Component ──► lib/api/client.ts ──► /api/proxy/[...path] ──► Backend API
+    │                         (401時に /api/auth/refresh で自動リフレッシュ)
+    │
+    └─ WebSocket (STOMP) ──► /api/auth/ws-ticket ──► /api/ws/connect ──► STOMP Broker
+                              (短寿命チケットで accessToken を隠蔽)
+```
+
+### Server/Client 境界
+
+| 場所                    | 種別             | データ取得                                    |
+| ----------------------- | ---------------- | --------------------------------------------- |
+| `page.tsx`              | Server Component | `fetchFromBackend` で Backend 直接 fetch      |
+| `*TableClient`, `*Form` | Client Component | TanStack Query + `/api/proxy/*` Route Handler |
+| `AlertListClient`       | Client Component | `useStomp` + WebSocket                        |
+
+### 可観測性
+
+- **ヘルスチェック**: `GET /api/health` でバックエンド接続状態と応答時間を返却します。
+- **エラー監視**: Sentry で React レンダリングエラーと API エラーを収集します。
+- **Web Vitals**: `useReportWebVitals` で開発時に Core Web Vitals をログ出力します。
+
+### 認証フロー
+
+1. ログイン: `POST /api/auth/login` → `access_token` / `refresh_token` を httpOnly Cookie に設定
+2. Server Component: `cookies().get('access_token')` → Backend 直接 fetch
+3. Client Component: `/api/proxy/*` → Route Handler 経由で Backend へ転送（自動リフレッシュ付き）
+4. WebSocket: 短寿命チケット方式でトークンを隠蔽
+
+### ミドルウェア
+
+`middleware.ts` で以下を処理します:
+
+- `next-intl` による locale ルーティング（`ja` / `en`、default: `ja`、prefix: `as-needed`）
+- 静的アセット・API Route のスキップ
+- `access_token` Cookie の存在チェック。未認証時は `/{locale}/login?redirect=...` へリダイレクト
+
+## コーディング規約
+
+- **TypeScript**: `strict: true`。`any` の使用は警告対象（`@typescript-eslint/no-explicit-any: warn`）。未使用変数は警告（アンダースコア始まりは許可）。
+- **パスエイリアス**: `@/*` を使用します。
+- **インデント・引用符**: 2 スペース、シングルクォート、セミコロン付き。
+- **コンポーネント**: 名前付き function export。ファイル名はケバブケース（例: `device-form.tsx`）、コンポーネント名は PascalCase。
+- **Server/Client**: `page.tsx` は原則 Server Component。`'use client'` は state/effects/forms/ブラウザ API/TanStack Query 使用時のみ付与します。
+- **API クライアント**: Server 用と Client 用を分離します。
+  - Server: `features/<domain>/lib/*-api.server.ts` → `fetchFromBackend`
+  - Client: `features/<domain>/lib/*-api.client.ts` → `fetchApi`
+- **バリデーション**: Zod スキーマは `features/<domain>/schemas/` に配置します。
+- **フォーマット**: Prettier は現状導入されていません。`pnpm lint` で ESLint のみ確認できます。
+
+## テスト戦略
+
+- **E2E のみ**: ユニットテスト・コンポーネントテストは未導入です。
+- **テストファイル**: `e2e/specs/*.spec.ts`（auth, dashboard, navigation, products, security-headers, accessibility）。
+- **モック**: `e2e/mocks/mock-server.ts` で Standalone HTTP Server を起動し、Backend API を模倣します。
+- **ログイン**: `e2e/fixtures/auth.ts` の `login(page)` ヘルパーを使用します。
+- **セレクタ方針**: `e2e/testids.ts` に data-testid 定数を一元管理し、コンポーネントとテストで共有します。
+- **VRT**: ダッシュボード・商品一覧ページでスクリーンショット比較を実施しています。モックデータは決定論的に生成し、快照の安定性を保っています。
+- **アクセシビリティ**: `e2e/specs/accessibility.spec.ts` で `@axe-core/playwright` により WCAG 2 AA 違反を検証しています。
+- **カバレッジ**: Playwright 実行時に V8 カバレッジを収集し、閾値を設定しています。
+- **レポート**: `e2e/playwright-report/`、`e2e/results.json`、`coverage/`、`test-results/`（トレース・スクリーンショット）が生成されます。これらは `.gitignore` 対象です。
+
+## セキュリティ考慮事項
+
+- **Cookie**: `access_token` / `refresh_token` は `httpOnly`、`sameSite: 'lax'`、本番のみ `secure`。localhost では `secure` を無効化しています。
+- **CSP/セキュリティヘッダー**: `next.config.ts` で `Content-Security-Policy`（`report-to` / `report-uri` 付き）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy`、`Permissions-Policy`、`Strict-Transport-Security` を設定しています。
+- **API Proxy**: ブラウザ JavaScript から Backend トークンを隠蔽するため、Client 向け API は `/api/proxy/*` 経由とします。
+- **CSRF 対策**: `/api/auth/csrf` による Double Submit Cookie 方式。状態変更リクエストは `x-csrf-token` ヘッダーで検証します。
+- **レート制限**: `/api/auth/login` 等に簡易的な IP ベースのレート制限を適用しています（本番スケールでは Redis 等への置き換えを検討）。
+- **WebSocket 認証**: `accessToken` を直接ブラウザに返さず、30 秒 TTL の短寿命チケットを介して交換します。
+- **入力検証**: Zod スキーマでクライアント・サーバー双方を検証します。
+- **機密情報**: 秘密情報は `.env.local` に保持し、コミットしないでください。
+
+## 環境変数
+
+`.env.example` をコピーして `.env.local` を作成します。アプリケーション起動時に `lib/env/server.ts` / `lib/env/client.ts` で Zod スキーマにより検証されます。必須項目が欠けている場合は起動失敗します。
+
+```env
+# Backend API URL (Server-side only)
+BACKEND_URL=http://localhost:8080/api/v1
+
+# WebSocket エンドポイント (ブラウザに公開)
+NEXT_PUBLIC_WS_ENDPOINT=ws://localhost:8091/ws
+
+# モック API モード (true で有効化)
+NEXT_PUBLIC_MOCK_API=false
+
+# ローカルモック認証を強制 (任意)
+ENABLE_LOCAL_AUTH_MOCK=true
+
+# 本番チケットストア用 Redis URL (任意)
+REDIS_URL=redis://localhost:6379
+```
+
+E2E 実行時は `E2E_PORT` / `MOCK_PORT` でポートを上書き可能です（既定: 3002 / 8091）。
+
+## コミット・PR ガイドライン
+
+- **コミットメッセージ**: Conventional Commits スタイルを推奨（例: `feat:`, `refactor:`, `docs:`, `chore:`）。
+- **コミット内容**: 1 コミット 1 関心事。命令形で記述します。
+- **PR**: 変更内容、影響するルート・機能、関連する Issue/ADR を記載。UI 変更はスクリーンショットを添付。
+- **必須確認**: `pnpm lint` と `pnpm build` はパスさせてください。E2E に影響する変更は `pnpm test:e2e` も確認してください。
+
+## 既知の課題と注意点
+
+- **Prettier / Husky**: Prettier・husky・commitlint は導入済みです。pre-commit 時に `eslint --fix` と `prettier --write` が実行されます。
+- **data-testid**: `e2e/testids.ts` に定義し、ログイン・サイドバー等の主要コンポーネントに実装済みです。今後の画面追加時も継続的に付与してください。
+- **Playwright 設定**: ルートの `playwright.config.ts` が有効です。`e2e/playwright.config.ts` は現在使用されていません。
+- **CI/CD**: GitHub Actions 等の CI パイプラインは未構築です。
+- **脆弱性スキャン**: `npm audit` / Snyk 等の自動化は未導入です。
+- **next.config.ts**: `reactCompiler: false` を明示設定しています（Next.js 16 移行時は `next lint` の廃止に注意）。
+
+## 関連ドキュメント
+
+- `README.md`: プロジェクト概要、技術スタック比較（Vue 版との差分）
+- `CLAUDE.md`: 関連リソース（Backend パス等）
+- `_docs/adr/ADR-*.md`: アーキテクチャ決定記録（8件）
+- `_docs/e2e-test-policy.md`: E2E テスト方針書

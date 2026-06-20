@@ -68,3 +68,6 @@ pnpm generate:api-types # OpenAPI 型生成
 - 状態管理は Server 側は TanStack Query、Client 側は Zustand を基本とする
 - 機密情報は `.env.local` に保持し、コミットしない
 - E2E テストに影響する変更はテストを追加・更新する
+- 新規 UI コンポーネントには `e2e/testids.ts` で定義された `data-testid` を付与する
+- 状態を変更する Route Handler (`POST`/`PUT`/`PATCH`/`DELETE`) には CSRF トークン検証を入れる
+- 新規ページは `pnpm exec playwright test e2e/specs/accessibility.spec.ts` でアクセシビリティ違反がないことを確認する

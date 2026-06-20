@@ -192,16 +192,18 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 
 ## 技術スタック
 
-| カテゴリ     | 技術                                   |
-| ------------ | -------------------------------------- |
-| Framework    | Next.js 15 (App Router, React 19)      |
-| UI           | shadcn/ui + Radix UI + Tailwind CSS v4 |
-| Server State | TanStack Query v5                      |
-| Client State | Zustand v5                             |
-| Form         | React Hook Form + Zod                  |
-| i18n         | next-intl (ja/en)                      |
-| Realtime     | @stomp/stompjs                         |
-| E2E Test     | Playwright + MSW                       |
+| カテゴリ      | 技術                                   |
+| ------------- | -------------------------------------- |
+| Framework     | Next.js 15 (App Router, React 19)      |
+| UI            | shadcn/ui + Radix UI + Tailwind CSS v4 |
+| Server State  | TanStack Query v5                      |
+| Client State  | Zustand v5                             |
+| Form          | React Hook Form + Zod                  |
+| i18n          | next-intl (ja/en)                      |
+| Realtime      | @stomp/stompjs                         |
+| E2E Test      | Playwright + MSW                       |
+| Monitoring    | Sentry + /api/health                   |
+| Accessibility | @axe-core/playwright                   |
 
 ## セットアップ
 
@@ -213,10 +215,16 @@ cp .env.example .env.local
 ## 開発コマンド
 
 ```bash
-npm run dev          # 開発サーバー (port 3001)
-npm run build        # ビルド
-npm run lint         # ESLint
-npm run test:e2e     # E2Eテスト
+npm run dev              # 開発サーバー (port 3001)
+npm run build            # ビルド
+npm run lint             # ESLint
+npm run typecheck        # TypeScript 型チェック
+npm run format:check     # Prettier フォーマット確認
+npm run test:e2e         # E2Eテスト
+npm run test:e2e:coverage # E2Eテスト＋カバレッジ
+npm run analyze          # Bundle 分析
+npm run storybook        # Storybook 起動
+npm run generate:api-types # OpenAPI 型生成
 ```
 
 ## ディレクトリ構成
@@ -274,14 +282,15 @@ lib/
 
 ## 変更履歴
 
-| 日付       | 変更内容                                                                                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-06-16 | CSP設定・セキュリティヘッダー実装（`next.config.ts`）、E2Eテスト追加                                                                                                |
-| 2026-06-13 | Tech Leadノート（設計解説記事）をblogリポジトリに移管、関連ドキュメントセクション更新                                                                               |
-| 2026-06-01 | 再レビュー指摘対応（ESLint lint error修正、全ページisRedirectError対応、mockサーバーMOCK_PORT対応、refresh-tokenエンドポイント追加、stores/devices detail API追加） |
-| 2026-06-01 | レビュー指摘対応（編集画面API修正、認証エラー処理、リフレッシュトークン実装、i18nルーティング統一、ESLint設定追加、E2Eポート設定改善）                              |
-| 2025-05-31 | セキュリティカテゴリを独立追加、完了サマリー更新                                                                                                                    |
-| 2025-05-31 | Vue版との関係セクション追加                                                                                                                                         |
-| 2025-05-31 | プロジェクト概要セクション追加                                                                                                                                      |
-| 2025-05-31 | Tech Lead設計ポイント一覧追加（7カテゴリ）                                                                                                                          |
-| 2025-05-31 | README.md / CLAUDE.md 初版作成                                                                                                                                      |
+| 日付       | 変更内容                                                                                                                                                                                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-06-20 | Tech Lead 追加改善: 環境変数検証、`/api/health`、API クライアント強化（timeout/retry/locale リダイレクト）、CSP report-to + CSRF トークン + レート制限、アクセシビリティテスト、data-testid ベース E2E セレクタ移行、VRT 安定化、Storybook ストーリー追加 |
+| 2026-06-16 | CSP設定・セキュリティヘッダー実装（`next.config.ts`）、E2Eテスト追加                                                                                                                                                                                      |
+| 2026-06-13 | Tech Leadノート（設計解説記事）をblogリポジトリに移管、関連ドキュメントセクション更新                                                                                                                                                                     |
+| 2026-06-01 | 再レビュー指摘対応（ESLint lint error修正、全ページisRedirectError対応、mockサーバーMOCK_PORT対応、refresh-tokenエンドポイント追加、stores/devices detail API追加）                                                                                       |
+| 2026-06-01 | レビュー指摘対応（編集画面API修正、認証エラー処理、リフレッシュトークン実装、i18nルーティング統一、ESLint設定追加、E2Eポート設定改善）                                                                                                                    |
+| 2025-05-31 | セキュリティカテゴリを独立追加、完了サマリー更新                                                                                                                                                                                                          |
+| 2025-05-31 | Vue版との関係セクション追加                                                                                                                                                                                                                               |
+| 2025-05-31 | プロジェクト概要セクション追加                                                                                                                                                                                                                            |
+| 2025-05-31 | Tech Lead設計ポイント一覧追加（7カテゴリ）                                                                                                                                                                                                                |
+| 2025-05-31 | README.md / CLAUDE.md 初版作成                                                                                                                                                                                                                            |
