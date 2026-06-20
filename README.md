@@ -111,7 +111,7 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | 出力エスケープ       | React自動エスケープ     |  ✅  | JSX標準機能                                   |       |
 | CSP設定              | Content Security Policy |  ✅  | `next.config.ts` で設定                       |       |
 | セキュリティヘッダー | X-Frame-Options等       |  ✅  | HSTS, Referrer-Policy, Permissions-Policy含む |       |
-| 依存関係脆弱性       | npm audit / Snyk        |  ❌  | 未導入                                        |       |
+| 依存関係脆弱性       | npm audit / Snyk        |  ✅  | `pnpm audit` / Dependabot 導入               |       |
 | 機密情報管理         | 環境変数分離            |  ✅  | `.env.local`                                  |       |
 | HTTPS強制            | 本番環境設定            |  ✅  | Next.js設定                                   |       |
 
@@ -121,9 +121,9 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | ---------------- | ---------------------------- | :--: | ---------------- | ----- |
 | 型安全性         | TypeScript strict mode       |  ✅  | `strict: true`   |       |
 | Linter           | ESLint (Next.js recommended) |  ✅  | `npm run lint`   |       |
-| Formatter        | Prettier                     |  ❌  | 未導入           |       |
-| pre-commit hooks | husky + lint-staged          |  ❌  | 未導入           |       |
-| commit規約       | Conventional Commits         |  ❌  | commitlint未導入 |       |
+| Formatter        | Prettier                     |  ✅  | `.prettierrc` / フォーマット済み |       |
+| pre-commit hooks | husky + lint-staged          |  ✅  | pre-commit で自動実行 |       |
+| commit規約       | Conventional Commits         |  ✅  | commitlint 導入 |       |
 
 ### テスト戦略
 
@@ -132,19 +132,19 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | E2Eテスト            | Playwright                |  ✅  | 4 spec                     |       |
 | APIモック            | MSW (Mock Service Worker) |  ✅  | `e2e/mocks/`               |       |
 | テストポリシー       | E2Eテスト方針文書         |  ✅  | `_docs/e2e-test-policy.md` |       |
-| ユニットテスト       | Vitest                    |  ❌  | 未導入                     |       |
-| コンポーネントテスト | Testing Library           |  ❌  | 未導入                     |       |
-| カバレッジ計測       | coverage threshold        |  ❌  | 未設定                     |       |
-| VRT                  | Visual Regression Test    |  ❌  | 未導入                     |       |
+| ユニットテスト       | Vitest                    |  ❌  | E2E のみ方針のため未導入   |       |
+| コンポーネントテスト | Testing Library           |  ❌  | E2E のみ方針のため未導入   |       |
+| カバレッジ計測       | coverage threshold        |  ✅  | Playwright coverage 導入   |       |
+| VRT                  | Visual Regression Test    |  ✅  | `toHaveScreenshot` 導入    |       |
 
 ### CI/CD・DevOps
 
 | カテゴリ       | 設計ポイント                    | 状態 | 備考   | clear |
 | -------------- | ------------------------------- | :--: | ------ | ----- |
-| CI Pipeline    | GitHub Actions                  |  ❌  | 未導入 |       |
-| PR自動チェック | lint / typecheck / test / build |  ❌  | 未導入 |       |
-| 依存関係更新   | Renovate / Dependabot           |  ❌  | 未導入 |       |
-| Bundle分析     | @next/bundle-analyzer           |  ❌  | 未導入 |       |
+| CI Pipeline    | GitHub Actions                  |  ✅  | `.github/workflows/ci.yml` |       |
+| PR自動チェック | lint / typecheck / test / build |  ✅  | `.github/workflows/pr-check.yml` |       |
+| 依存関係更新   | Renovate / Dependabot           |  ✅  | `.github/dependabot.yml` |       |
+| Bundle分析     | @next/bundle-analyzer           |  ✅  | `pnpm analyze` |       |
 
 ### UX・パフォーマンス
 
@@ -154,8 +154,8 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | エラーハンドリング | `error.tsx` + Error Boundary |  ✅  | 階層別エラー   |       |
 | 国際化             | next-intl (ja/en)            |  ✅  | locale routing |       |
 | ダークモード       | next-themes                  |  ✅  | システム連動   |       |
-| Web Vitals計測     | Core Web Vitals              |  ❌  | 未導入         |       |
-| エラー監視         | Sentry等                     |  ❌  | 未導入         |       |
+| Web Vitals計測     | Core Web Vitals              |  ✅  | `useReportWebVitals` 導入 |       |
+| エラー監視         | Sentry等                     |  ✅  | `@sentry/nextjs` 導入 |       |
 
 ### ドキュメント
 
@@ -165,28 +165,28 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | CLAUDE.md        | AI開発ルール                  |  ✅  | 関連リソース参照            |       |
 | ADR              | Architecture Decision Records |  ✅  | `_docs/adr/` (8件)          |       |
 | アーキテクチャ図 | システム構成図                |  ✅  | `_docs/architecture.drawio` |       |
-| CONTRIBUTING.md  | 開発者ガイド                  |  ❌  | 未作成                      |       |
-| Storybook        | コンポーネントカタログ        |  ❌  | 未導入                      |       |
-| API仕様連携      | OpenAPI自動型生成             |  ❌  | 未導入                      |       |
+| CONTRIBUTING.md  | 開発者ガイド                  |  ✅  | `CONTRIBUTING.md` 作成      |       |
+| Storybook        | コンポーネントカタログ        |  ✅  | Storybook 8 + サンプルストーリー |       |
+| API仕様連携      | OpenAPI自動型生成             |  ✅  | `openapi-typescript` 導入   |       |
 
 ### 完了サマリー
 
 | ステータス | 件数    |
 | ---------- | ------- |
-| ✅ 完了    | 33      |
-| ❌ 未完了  | 17      |
-| **完了率** | **66%** |
+| ✅ 完了    | 48      |
+| ❌ 未完了  | 2       |
+| **完了率** | **96%** |
 
 | カテゴリ           | 完了 | 未完了 |
 | ------------------ | :--: | :----: |
 | アーキテクチャ設計 |  7   |   0    |
 | 認証               |  5   |   0    |
-| セキュリティ       |  8   |   1    |
-| コード品質         |  2   |   3    |
-| テスト戦略         |  3   |   4    |
-| CI/CD・DevOps      |  0   |   4    |
-| UX・パフォーマンス |  4   |   2    |
-| ドキュメント       |  4   |   3    |
+| セキュリティ       |  9   |   0    |
+| コード品質         |  5   |   0    |
+| テスト戦略         |  5   |   2    |
+| CI/CD・DevOps      |  4   |   0    |
+| UX・パフォーマンス |  6   |   0    |
+| ドキュメント       |  7   |   0    |
 
 ---
 
