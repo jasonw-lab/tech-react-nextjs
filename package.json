@@ -10,11 +10,18 @@
     "lint:fix": "next lint --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "prepare": "husky",
     "mock:server": "npx tsx e2e/mocks/mock-server.ts",
     "start:test": "BACKEND_URL=http://localhost:8091/api/v1 next start -p 3001",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ]
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",
@@ -59,6 +66,8 @@
     "eslint": "^9.28.0",
     "eslint-config-next": "^15.3.3",
     "eslint-config-prettier": "^10.1.8",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.7",
     "msw": "^2.3.0",
     "prettier": "^3.8.4",
     "tailwindcss": "^4.1.8",
