@@ -75,6 +75,13 @@ const server = createServer(async (req, res) => {
   const isAuthenticated = authHeader.startsWith('Bearer mock_token_');
 
   try {
+    // Health check (no /api/v1 prefix required)
+    if (path === '/health' && method === 'GET') {
+      res.writeHead(200);
+      res.end(JSON.stringify({ status: 'UP' }));
+      return;
+    }
+
     // Routes
 
     // Auth: Captcha (GET)

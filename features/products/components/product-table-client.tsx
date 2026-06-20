@@ -13,6 +13,16 @@ import { formatCurrency } from '@/lib/format';
 import { useProducts, useDeleteProduct } from '../hooks/use-products';
 import type { Product, ProductQuery, ProductPageResult } from '../types/product';
 
+/**
+ * Deterministic pseudo-random integer for stable VRT.
+ * Same seed always produces the same value in [0, max).
+ */
+function deterministicInt(seed: number, max: number): number {
+  const x = Math.sin(seed * 9999) * 10000;
+  const frac = x - Math.floor(x);
+  return Math.floor(frac * max);
+}
+
 interface ProductTableClientProps {
   initialData: ProductPageResult;
   initialParams: ProductQuery;
@@ -171,8 +181,8 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
       width: '80px',
       align: 'right',
       render: (_, row) => {
-        // Mock stock quantity (would come from API in real app)
-        const stockQty = Math.floor(Math.random() * 200);
+        // Deterministic mock stock quantity for stable rendering and VRT
+        const stockQty = deterministicInt(row.id, 200);
         const isLowStock = stockQty < 20;
         return <span className={isLowStock ? 'text-destructive font-medium' : ''}>{stockQty}</span>;
       },
@@ -183,8 +193,8 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
       width: '80px',
       align: 'right',
       render: (_, row) => {
-        // Mock sales count (would come from API in real app)
-        const salesCount = Math.floor(Math.random() * 500) + 50;
+        // Deterministic mock sales count for stable rendering and VRT
+        const salesCount = deterministicInt(row.id + 1000, 500) + 50;
         return <span>{salesCount}</span>;
       },
     },

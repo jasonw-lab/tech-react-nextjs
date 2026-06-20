@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { login } from '../fixtures/auth';
+import { TESTIDS } from '../testids';
 
 /**
  * Navigation E2E Tests
@@ -22,7 +23,9 @@ test.describe('サイドバーナビゲーション', () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
     await page.waitForLoadState('domcontentloaded');
-    await expect(page.locator('aside')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)).toBeVisible({
+      timeout: 10000,
+    });
   });
 
   test.describe('メインメニュー', () => {
@@ -33,7 +36,9 @@ test.describe('サイドバーナビゲーション', () => {
     });
 
     test('Stores (/stores) にアクセスできる', async ({ page }) => {
-      const storeLink = page.locator('aside').getByRole('link', { name: 'Stores' });
+      const storeLink = page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Stores' });
       await expect(storeLink).toBeVisible({ timeout: 5000 });
       await storeLink.click();
 
@@ -44,7 +49,9 @@ test.describe('サイドバーナビゲーション', () => {
     });
 
     test('Inventory (/inventory) にアクセスできる', async ({ page }) => {
-      const inventoryLink = page.locator('aside').getByRole('link', { name: 'Inventory' });
+      const inventoryLink = page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Inventory' });
       await expect(inventoryLink).toBeVisible({ timeout: 5000 });
       await inventoryLink.click();
 
@@ -55,7 +62,9 @@ test.describe('サイドバーナビゲーション', () => {
     });
 
     test('Alerts (/alerts) にアクセスできる', async ({ page }) => {
-      const alertsLink = page.locator('aside').getByRole('link', { name: 'Alerts' });
+      const alertsLink = page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Alerts' });
       await expect(alertsLink).toBeVisible({ timeout: 5000 });
       await alertsLink.click();
 
@@ -68,11 +77,15 @@ test.describe('サイドバーナビゲーション', () => {
 
   test.describe('System (展開式メニュー)', () => {
     async function expandSystemMenu(page: import('@playwright/test').Page) {
-      const systemMenuButton = page.locator('aside').getByRole('button', { name: /System/i });
+      const systemMenuButton = page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('button', { name: /System/i });
       await expect(systemMenuButton).toBeVisible({ timeout: 5000 });
 
       // Check if already expanded by looking for a submenu link
-      const userMgmtLink = page.locator('aside').getByRole('link', { name: 'Users' });
+      const userMgmtLink = page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Users' });
       const isExpanded = await userMgmtLink.isVisible().catch(() => false);
 
       if (!isExpanded) {
@@ -92,7 +105,10 @@ test.describe('サイドバーナビゲーション', () => {
 
     test('Users (/system/user) にアクセスできる', async ({ page }) => {
       await expandSystemMenu(page);
-      await page.locator('aside').getByRole('link', { name: 'Users' }).click();
+      await page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Users' })
+        .click();
 
       await expect(page).toHaveURL(/\/system\/user$/, { timeout: 15000 });
       await expectPageLoaded(page);
@@ -100,7 +116,10 @@ test.describe('サイドバーナビゲーション', () => {
 
     test('Roles (/system/role) にアクセスできる', async ({ page }) => {
       await expandSystemMenu(page);
-      await page.locator('aside').getByRole('link', { name: 'Roles' }).click();
+      await page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Roles' })
+        .click();
 
       await expect(page).toHaveURL(/\/system\/role$/, { timeout: 15000 });
       await expectPageLoaded(page);
@@ -108,7 +127,10 @@ test.describe('サイドバーナビゲーション', () => {
 
     test('Menus (/system/menu) にアクセスできる', async ({ page }) => {
       await expandSystemMenu(page);
-      await page.locator('aside').getByRole('link', { name: 'Menus' }).click();
+      await page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Menus' })
+        .click();
 
       await expect(page).toHaveURL(/\/system\/menu$/, { timeout: 15000 });
       await expectPageLoaded(page);
@@ -116,7 +138,10 @@ test.describe('サイドバーナビゲーション', () => {
 
     test('Departments (/system/dept) にアクセスできる', async ({ page }) => {
       await expandSystemMenu(page);
-      await page.locator('aside').getByRole('link', { name: 'Departments' }).click();
+      await page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Departments' })
+        .click();
 
       await expect(page).toHaveURL(/\/system\/dept$/, { timeout: 15000 });
       await expectPageLoaded(page);
@@ -124,7 +149,10 @@ test.describe('サイドバーナビゲーション', () => {
 
     test('Dictionary (/system/dict) にアクセスできる', async ({ page }) => {
       await expandSystemMenu(page);
-      await page.locator('aside').getByRole('link', { name: 'Dictionary' }).click();
+      await page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Dictionary' })
+        .click();
 
       await expect(page).toHaveURL(/\/system\/dict$/, { timeout: 15000 });
       await expectPageLoaded(page);
@@ -132,7 +160,10 @@ test.describe('サイドバーナビゲーション', () => {
 
     test('Logs (/system/log) にアクセスできる', async ({ page }) => {
       await expandSystemMenu(page);
-      await page.locator('aside').getByRole('link', { name: 'Logs' }).click();
+      await page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Logs' })
+        .click();
 
       await expect(page).toHaveURL(/\/system\/log$/, { timeout: 15000 });
       await expectPageLoaded(page);
@@ -141,7 +172,9 @@ test.describe('サイドバーナビゲーション', () => {
 
   test.describe('フッターセクション', () => {
     test('Logout ボタンが表示される', async ({ page }) => {
-      const logoutButton = page.locator('aside').getByRole('button', { name: /Logout/i });
+      const logoutButton = page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('button', { name: /Logout/i });
       await expect(logoutButton).toBeVisible({ timeout: 5000 });
     });
   });
@@ -172,17 +205,17 @@ test.describe('レスポンシブデザイン', () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto('/login');
 
-    await expect(page.locator('input[id="username"]')).toBeVisible();
-    await expect(page.locator('input[id="password"]')).toBeVisible();
-    await expect(page.locator('button[type="submit"]')).toBeVisible();
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_USERNAME}"]`)).toBeVisible();
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_PASSWORD}"]`)).toBeVisible();
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_SUBMIT}"]`)).toBeVisible();
   });
 
   test('ログインページがデスクトップで表示される', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto('/login');
 
-    await expect(page.locator('input[id="username"]')).toBeVisible();
-    await expect(page.locator('input[id="password"]')).toBeVisible();
-    await expect(page.locator('button[type="submit"]')).toBeVisible();
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_USERNAME}"]`)).toBeVisible();
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_PASSWORD}"]`)).toBeVisible();
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_SUBMIT}"]`)).toBeVisible();
   });
 });

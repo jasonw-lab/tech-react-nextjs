@@ -24,6 +24,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { useAppStore } from '@/store/app-store';
+import { TESTIDS } from '@/e2e/testids';
 
 interface NavItem {
   titleKey: string;
@@ -105,7 +106,7 @@ function NavItemComponent({
         'flex h-10 items-center gap-3 rounded-md px-4 transition-all duration-200',
         isActive
           ? 'bg-primary-container text-on-primary-container border-l-4 border-primary font-medium'
-          : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white',
+          : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-white',
         isSubItem && 'text-sm'
       )}
     >
@@ -141,6 +142,7 @@ export function Sidebar() {
   return (
     <TooltipProvider delayDuration={0}>
       <aside
+        data-testid={TESTIDS.LAYOUT_SIDEBAR}
         className={cn(
           'fixed left-0 top-0 h-full flex flex-col bg-sidebar z-50 shadow-lg transition-all duration-300',
           sidebarCollapsed ? 'w-16' : 'w-64'
@@ -151,7 +153,7 @@ export function Sidebar() {
           {!sidebarCollapsed ? (
             <>
               <h1 className="text-lg font-bold text-sidebar-primary">{tCommon('appName')}</h1>
-              <p className="text-xs text-sidebar-muted/70">Admin Console</p>
+              <p className="text-xs text-sidebar-muted">Admin Console</p>
             </>
           ) : (
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar-accent">
@@ -161,7 +163,7 @@ export function Sidebar() {
         </div>
 
         {/* Main Navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3 space-y-1" data-testid={TESTIDS.SIDEBAR_NAV}>
           {/* Main menu items */}
           {navSections[0].items.map((item) => (
             <NavItemComponent
@@ -179,6 +181,7 @@ export function Sidebar() {
               <>
                 <button
                   onClick={() => setSystemExpanded(!systemExpanded)}
+                  data-testid={TESTIDS.SIDEBAR_MENU_ITEM}
                   className={cn(
                     'flex w-full items-center gap-3 px-4 py-2 transition-colors',
                     isSystemActive ? 'text-sidebar-primary' : 'text-sidebar-primary/80'
@@ -217,7 +220,7 @@ export function Sidebar() {
                       'flex h-10 w-full items-center justify-center rounded-md transition-all duration-200',
                       isSystemActive
                         ? 'bg-primary-container text-on-primary-container'
-                        : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white'
+                        : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-white'
                     )}
                   >
                     <Settings className="h-5 w-5" />
@@ -235,7 +238,7 @@ export function Sidebar() {
           {!sidebarCollapsed ? (
             <button
               onClick={handleLogout}
-              className="flex h-10 w-full items-center gap-3 rounded-md px-4 text-sidebar-foreground/80 hover:text-white transition-all"
+              className="flex h-10 w-full items-center gap-3 rounded-md px-4 text-sidebar-foreground hover:text-white transition-all"
             >
               <LogOut className="h-5 w-5" />
               <span className="text-sm">{tAuth('logout')}</span>
@@ -245,6 +248,7 @@ export function Sidebar() {
               <TooltipTrigger asChild>
                 <button
                   onClick={handleLogout}
+                  aria-label={tAuth('logout')}
                   className="flex h-10 w-full items-center justify-center rounded-md text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white transition-all"
                 >
                   <LogOut className="h-5 w-5" />
@@ -257,7 +261,8 @@ export function Sidebar() {
           {/* Collapse Toggle */}
           <button
             onClick={toggleSidebarCollapse}
-            className="flex h-10 w-full items-center justify-center rounded-md text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-white transition-all mt-2"
+            aria-label="サイドバーを折りたたむ"
+            className="flex h-10 w-full items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-white transition-all mt-2"
           >
             {sidebarCollapsed ? (
               <ChevronRight className="h-5 w-5" />

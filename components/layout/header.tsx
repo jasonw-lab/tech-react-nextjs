@@ -87,6 +87,7 @@ export function Header({ user }: HeaderProps) {
       <div className="flex items-center gap-4">
         <button
           onClick={toggleSidebarCollapse}
+          aria-label="サイドバーを開閉"
           className="p-2 rounded-full text-outline hover:bg-surface-container-low transition-colors"
         >
           <Menu className="h-5 w-5" />
@@ -115,6 +116,7 @@ export function Header({ user }: HeaderProps) {
         {/* Fullscreen */}
         <button
           onClick={handleFullscreen}
+          aria-label="全画面表示"
           className="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low transition-colors"
         >
           <Maximize className="h-5 w-5" />
@@ -124,7 +126,10 @@ export function Header({ user }: HeaderProps) {
         <LanguageSwitcher />
 
         {/* Notifications */}
-        <button className="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low transition-colors relative">
+        <button
+          aria-label="通知"
+          className="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low transition-colors relative"
+        >
           <Bell className="h-5 w-5" />
           <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full border-2 border-white" />
         </button>
@@ -135,7 +140,10 @@ export function Header({ user }: HeaderProps) {
         {/* User Menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-3 pl-2 cursor-pointer group hover:bg-surface-container-low rounded-lg pr-2 py-1 transition-colors">
+            <button
+              aria-label="ユーザー メニュー"
+              className="flex items-center gap-3 pl-2 cursor-pointer group hover:bg-surface-container-low rounded-lg pr-2 py-1 transition-colors"
+            >
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary text-sm font-medium border border-outline-variant group-hover:border-primary transition-colors">
                 {(user?.nickname || user?.username || 'D').charAt(0).toUpperCase()}
               </div>
