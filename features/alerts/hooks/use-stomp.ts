@@ -4,6 +4,13 @@ import { useRef, useCallback, useEffect, useMemo } from 'react';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import { useConnectionStore } from '../store/connection-store';
 
+const logDebug = (...args: unknown[]) => {
+  if (process.env.NODE_ENV === 'development') {
+    // eslint-disable-next-line no-console
+    console.log(...args);
+  }
+};
+
 interface UseStompOptions {
   brokerURL: string;
   onConnect?: () => void;
@@ -77,7 +84,7 @@ export function useStomp(options: UseStompOptions) {
       try {
         const subscription = clientRef.current.subscribe(destination, callback);
         activeSubscriptionsRef.current.set(destination, subscription);
-        console.log(`購読成功: ${destination}`);
+        logDebug(`購読成功: ${destination}`);
       } catch (error) {
         console.error(`購読失敗(${destination}):`, error);
       }
@@ -87,7 +94,7 @@ export function useStomp(options: UseStompOptions) {
 
   const connect = useCallback(async () => {
     if (clientRef.current?.connected || clientRef.current?.active) {
-      console.log('既に接続中または接続処理中');
+      logDebug('既に接続中または接続処理中');
       return;
     }
 
@@ -105,13 +112,13 @@ export function useStomp(options: UseStompOptions) {
       reconnectDelay: 0, // 自前で制御
       heartbeatIncoming: 4000,
       heartbeatOutgoing: 4000,
-      debug: stableOptions.debug ? console.log : () => {},
+      debug: stableOptions.debug ? logDebug : () => {},
     });
 
     client.onConnect = () => {
       setConnected(true);
       setReconnectCount(0);
-      console.log('WebSocket接続確立');
+      logDebug('WebSocket接続確立');
       optionsRef.current.onConnect?.();
 
       // 接続確立後に保留中の購読を実行
@@ -120,19 +127,19 @@ export function useStomp(options: UseStompOptions) {
 
     client.onDisconnect = () => {
       setConnected(false);
-      console.log('WebSocket切断');
+      logDebug('WebSocket切断');
       optionsRef.current.onDisconnect?.();
     };
 
     client.onWebSocketClose = async (event) => {
       setConnected(false);
-      console.log(`WebSocket Close: ${event?.code}`);
+      logDebug(`WebSocket Close: ${event?.code}`);
 
       // 再接続処理
       const reconnectCount = useConnectionStore.getState().reconnectCount;
       if (reconnectCount < stableOptions.maxReconnectAttempts) {
         incrementReconnectCount();
-        console.log(`再接続試行 (${reconnectCount + 1}/${stableOptions.maxReconnectAttempts})`);
+        logDebug(`再接続試行 (${reconnectCount + 1}/${stableOptions.maxReconnectAttempts})`);
 
         setTimeout(async () => {
           // 再接続時は新しいトークンを取得
@@ -149,7 +156,6 @@ export function useStomp(options: UseStompOptions) {
 
     clientRef.current = client;
     client.activate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     getConnectionToken,
     stableOptions,
@@ -178,7 +184,7 @@ export function useStomp(options: UseStompOptions) {
   const subscribe = useCallback((destination: string, callback: (message: IMessage) => void) => {
     // 既に購読済みの場合はスキップ
     if (activeSubscriptionsRef.current.has(destination)) {
-      console.log(`既に購読中: ${destination}`);
+      logDebug(`既に購読中: ${destination}`);
       return;
     }
 
@@ -187,14 +193,14 @@ export function useStomp(options: UseStompOptions) {
       try {
         const subscription = clientRef.current.subscribe(destination, callback);
         activeSubscriptionsRef.current.set(destination, subscription);
-        console.log(`購読成功: ${destination}`);
+        logDebug(`購読成功: ${destination}`);
       } catch (error) {
         console.error(`購読失敗(${destination}):`, error);
       }
     } else {
       // 未接続なら保留リストに追加
       pendingSubscriptionsRef.current.push({ destination, callback });
-      console.log(`購読保留: ${destination}`);
+      logDebug(`購読保留: ${destination}`);
     }
   }, []);
 

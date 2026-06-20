@@ -4,11 +4,10 @@ import { useReportWebVitals } from 'next/web-vitals';
 
 export function WebVitalsProvider() {
   useReportWebVitals((metric) => {
-    if (process.env.NODE_ENV === 'production') {
-      // 本番環境では analytics サービスへ送信（例: Sentry, Datadog, Google Analytics 等）
+    if (process.env.NODE_ENV === 'development') {
+      // eslint-disable-next-line no-console
+      console.log('[WebVitals]', metric);
     }
-
-    console.log('[WebVitals]', metric);
   });
 
   return null;

@@ -10,8 +10,8 @@ function parseClientEnv() {
   const parsed = clientSchema.safeParse(process.env);
 
   if (!parsed.success) {
-    console.error('❌ Invalid client environment variables:', parsed.error.flatten().fieldErrors);
-    throw new Error('Invalid client environment variables');
+    const fields = parsed.error.flatten().fieldErrors;
+    throw new Error(`Invalid client environment variables: ${JSON.stringify(fields)}`);
   }
 
   return parsed.data;

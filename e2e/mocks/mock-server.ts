@@ -593,7 +593,9 @@ const server = createServer(async (req, res) => {
     res.writeHead(404);
     res.end(JSON.stringify({ code: 'B9999', msg: `Not found: ${path}`, data: null }));
   } catch (error) {
-    console.error('Mock server error:', error);
+    process.stderr.write(
+      `Mock server error: ${error instanceof Error ? error.message : String(error)}\n`
+    );
     res.writeHead(500);
     res.end(
       JSON.stringify({

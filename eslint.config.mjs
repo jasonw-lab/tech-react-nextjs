@@ -20,6 +20,8 @@ const eslintConfig = [
       ],
       // any型の使用を警告
       '@typescript-eslint/no-explicit-any': 'warn',
+      // 本番コードでの console 使用を警告（error.tsx / mock / 開発ツールは除く）
+      'no-console': ['warn', { allow: ['error'] }],
     },
   },
   {

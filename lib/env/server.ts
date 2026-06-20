@@ -14,8 +14,8 @@ function parseServerEnv() {
   const parsed = serverSchema.safeParse(process.env);
 
   if (!parsed.success) {
-    console.error('❌ Invalid server environment variables:', parsed.error.flatten().fieldErrors);
-    throw new Error('Invalid server environment variables');
+    const fields = parsed.error.flatten().fieldErrors;
+    throw new Error(`Invalid server environment variables: ${JSON.stringify(fields)}`);
   }
 
   return parsed.data;

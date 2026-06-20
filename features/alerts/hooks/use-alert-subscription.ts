@@ -11,7 +11,6 @@ export function useAlertSubscription() {
 
   const { connect, subscribe, disconnect, isConnected } = useStomp({
     brokerURL: clientEnv.NEXT_PUBLIC_WS_ENDPOINT,
-    onConnect: () => console.log('アラート購読準備完了'),
     onError: (error) => console.error('STOMP接続エラー:', error),
   });
 

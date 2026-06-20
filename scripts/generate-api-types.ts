@@ -8,14 +8,14 @@ const outputPath = 'types/api-generated.d.ts';
 async function main() {
   try {
     execSync(`npx openapi-typescript ${specUrl} -o ${outputPath}`, { stdio: 'inherit' });
-  } catch (error) {
-    console.warn('Failed to fetch live OpenAPI spec.');
+  } catch {
+    process.stderr.write('Failed to fetch live OpenAPI spec.\n');
 
     try {
       await fs.access(outputPath);
-      console.warn(`Existing ${outputPath} kept as fallback.`);
+      process.stderr.write(`Existing ${outputPath} kept as fallback.\n`);
     } catch {
-      console.error(`No fallback ${outputPath} found.`);
+      process.stderr.write(`No fallback ${outputPath} found.\n`);
       process.exit(1);
     }
   }
