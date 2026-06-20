@@ -7,7 +7,16 @@ const clientSchema = z.object({
 });
 
 function parseClientEnv() {
-  const parsed = clientSchema.safeParse(process.env);
+  // Next.js は process.env.<NAME> を個別に参照した場合にのみ
+  // ブラウザバンドルへインライン展開するため、オブジェクトを直接 parse せず
+  // 各変数を明示的に取り出す。
+  const input = {
+    NEXT_PUBLIC_WS_ENDPOINT: process.env.NEXT_PUBLIC_WS_ENDPOINT,
+    NEXT_PUBLIC_MOCK_API: process.env.NEXT_PUBLIC_MOCK_API,
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  };
+
+  const parsed = clientSchema.safeParse(input);
 
   if (!parsed.success) {
     const fields = parsed.error.flatten().fieldErrors;

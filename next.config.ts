@@ -20,10 +20,16 @@ const ContentSecurityPolicy = `
   frame-ancestors 'none';
   base-uri 'self';
   form-action 'self';
+  report-uri /api/report;
+  report-to csp-endpoint;
 `;
 
 // Security headers configuration
 const securityHeaders = [
+  {
+    key: 'Reporting-Endpoints',
+    value: 'csp-endpoint="/api/report"',
+  },
   {
     key: 'Content-Security-Policy',
     value: ContentSecurityPolicy.replace(/\s{2,}/g, ' ').trim(),

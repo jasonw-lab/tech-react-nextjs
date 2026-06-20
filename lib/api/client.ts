@@ -4,8 +4,44 @@
  * 401時に自動でトークンリフレッシュを試行
  */
 
+import { getUserLocale } from '@/i18n/locale';
+
 interface FetchOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
+  timeout?: number;
+}
+
+const DEFAULT_TIMEOUT_MS = 30000;
+const MAX_RETRIES = 1;
+
+let csrfPromise: Promise<string | null> | null = null;
+
+function readCsrfCookie(): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function fetchCsrfToken(): Promise<string | null> {
+  if (csrfPromise) return csrfPromise;
+  csrfPromise = (async () => {
+    const cookieToken = readCsrfCookie();
+    if (cookieToken) return cookieToken;
+    try {
+      const response = await fetch('/api/auth/csrf', { credentials: 'include' });
+      if (!response.ok) return null;
+      const data = (await response.json()) as { token?: string };
+      return data.token ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  return csrfPromise;
+}
+
+function isMutatingMethod(method?: string): boolean {
+  const m = method?.toUpperCase() ?? 'GET';
+  return m === 'POST' || m === 'PUT' || m === 'PATCH' || m === 'DELETE';
 }
 
 class ApiError extends Error {
@@ -17,6 +53,27 @@ class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+function createAbortSignal(timeoutMs: number): AbortSignal {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeoutMs);
+  // Node/Browser 互換: AbortSignal.any は Node 20+ で利用可能
+  const signal = (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any
+    ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([
+        controller.signal,
+      ])
+    : controller.signal;
+  signal.addEventListener?.('abort', () => clearTimeout(id));
+  return signal;
+}
+
+function redirectToLogin(redirectPath?: string) {
+  if (typeof window === 'undefined') return;
+  const locale = getUserLocale();
+  const base = locale === 'ja' ? '' : `/${locale}`;
+  const redirect = redirectPath ?? window.location.pathname;
+  window.location.href = `${base}/login?redirect=${encodeURIComponent(redirect)}`;
 }
 
 // リフレッシュ中かどうかのフラグ（重複リフレッシュ防止）
@@ -49,68 +106,93 @@ export async function fetchApi<T>(
   options?: FetchOptions,
   isRetry = false
 ): Promise<T> {
-  const response = await fetch(path, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...options?.headers,
-    },
-    body: options?.body ? JSON.stringify(options.body) : undefined,
-    credentials: 'include', // Cookie送信
-  });
+  const timeoutMs = typeof options?.timeout === 'number' ? options.timeout : DEFAULT_TIMEOUT_MS;
+  const signal = createAbortSignal(timeoutMs);
 
-  if (response.status === 401 && !isRetry) {
-    // 401かつ初回リクエストの場合、リフレッシュを試行
+  let lastError: Error | undefined;
 
-    // 既にリフレッシュ中なら待機
-    if (isRefreshing && refreshPromise) {
-      const refreshed = await refreshPromise;
-      if (refreshed) {
-        return fetchApi<T>(path, options, true);
-      }
-    } else {
-      // リフレッシュ開始
-      isRefreshing = true;
-      refreshPromise = refreshToken();
+  const csrfToken = isMutatingMethod(options?.method) ? await fetchCsrfToken() : null;
 
-      try {
-        const refreshed = await refreshPromise;
-        if (refreshed) {
-          // リフレッシュ成功 - 元のリクエストをリトライ
-          return fetchApi<T>(path, options, true);
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const response = await fetch(path, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
+          ...options?.headers,
+        },
+        body: options?.body ? JSON.stringify(options.body) : undefined,
+        credentials: 'include', // Cookie送信
+        signal,
+      });
+
+      if (response.status === 401 && !isRetry) {
+        // 401かつ初回リクエストの場合、リフレッシュを試行
+
+        // 既にリフレッシュ中なら待機
+        if (isRefreshing && refreshPromise) {
+          const refreshed = await refreshPromise;
+          if (refreshed) {
+            return fetchApi<T>(path, options, true);
+          }
+        } else {
+          // リフレッシュ開始
+          isRefreshing = true;
+          refreshPromise = refreshToken();
+
+          try {
+            const refreshed = await refreshPromise;
+            if (refreshed) {
+              // リフレッシュ成功 - 元のリクエストをリトライ
+              return fetchApi<T>(path, options, true);
+            }
+          } finally {
+            isRefreshing = false;
+            refreshPromise = null;
+          }
         }
-      } finally {
-        isRefreshing = false;
-        refreshPromise = null;
+
+        // リフレッシュ失敗 - ログインページへ
+        redirectToLogin(path);
+        throw new ApiError('Unauthorized', 401);
       }
+
+      if (response.status === 401) {
+        // リトライ後も401 - ログインページへ
+        redirectToLogin(path);
+        throw new ApiError('Unauthorized', 401);
+      }
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new ApiError(
+          errorData.message || `API error: ${response.status}`,
+          response.status,
+          errorData.code
+        );
+      }
+
+      // 204 No Content
+      if (response.status === 204) {
+        return undefined as T;
+      }
+
+      return response.json();
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      const isNetworkError =
+        lastError.name === 'TypeError' ||
+        lastError.message.includes('fetch') ||
+        lastError.name === 'AbortError';
+      if (!isNetworkError || attempt >= MAX_RETRIES) break;
+      // 簡易 exponential backoff (100ms, 200ms)
+      await new Promise((resolve) => setTimeout(resolve, 100 * 2 ** attempt));
     }
-
-    // リフレッシュ失敗 - ログインページへ
-    window.location.href = '/login';
-    throw new ApiError('Unauthorized', 401);
   }
 
-  if (response.status === 401) {
-    // リトライ後も401 - ログインページへ
-    window.location.href = '/login';
-    throw new ApiError('Unauthorized', 401);
-  }
-
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new ApiError(
-      errorData.message || `API error: ${response.status}`,
-      response.status,
-      errorData.code
-    );
-  }
-
-  // 204 No Content
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return response.json();
+  throw lastError ?? new ApiError('Unknown API error', 0);
 }
 
 export { ApiError };

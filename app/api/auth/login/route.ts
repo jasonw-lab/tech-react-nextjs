@@ -1,7 +1,8 @@
 import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { authenticateLocalMockUser, isLocalMockAuthEnabled } from '@/lib/auth/mock-auth';
 import { serverEnv } from '@/lib/env/server';
+import { getClientIp, isRateLimited } from '@/lib/security/rate-limit';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
 
@@ -50,7 +51,12 @@ async function setAuthCookies(token: AuthToken) {
   });
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const clientIp = getClientIp(request);
+  if (isRateLimited(`login:${clientIp}`, { limit: 30, windowMs: 60 * 1000 })) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
+
   try {
     const body: LoginRequest = await request.json();
     let result: ApiResponse<AuthToken> | null = null;

@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { serverEnv } from '@/lib/env/server';
+import { validateCsrfToken } from '@/lib/security/csrf';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
 
@@ -21,6 +22,15 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ pat
 
   if (!accessToken) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  // CSRF protection for state-changing requests
+  const method = request.method;
+  if (method !== 'GET' && method !== 'HEAD') {
+    const valid = await validateCsrfToken(request);
+    if (!valid) {
+      return NextResponse.json({ error: 'Invalid CSRF token' }, { status: 403 });
+    }
   }
 
   // path already includes 'api/v1/...' but BACKEND_URL already has /api/v1
