@@ -111,19 +111,19 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | 出力エスケープ       | React自動エスケープ     |  ✅  | JSX標準機能                                   |       |
 | CSP設定              | Content Security Policy |  ✅  | `next.config.ts` で設定                       |       |
 | セキュリティヘッダー | X-Frame-Options等       |  ✅  | HSTS, Referrer-Policy, Permissions-Policy含む |       |
-| 依存関係脆弱性       | npm audit / Snyk        |  ✅  | `pnpm audit` / Dependabot 導入               |       |
+| 依存関係脆弱性       | npm audit / Snyk        |  ✅  | `pnpm audit` / Dependabot 導入                |       |
 | 機密情報管理         | 環境変数分離            |  ✅  | `.env.local`                                  |       |
 | HTTPS強制            | 本番環境設定            |  ✅  | Next.js設定                                   |       |
 
 ### コード品質
 
-| カテゴリ         | 設計ポイント                 | 状態 | 備考             | clear |
-| ---------------- | ---------------------------- | :--: | ---------------- | ----- |
-| 型安全性         | TypeScript strict mode       |  ✅  | `strict: true`   |       |
-| Linter           | ESLint (Next.js recommended) |  ✅  | `npm run lint`   |       |
+| カテゴリ         | 設計ポイント                 | 状態 | 備考                             | clear |
+| ---------------- | ---------------------------- | :--: | -------------------------------- | ----- |
+| 型安全性         | TypeScript strict mode       |  ✅  | `strict: true`                   |       |
+| Linter           | ESLint (Next.js recommended) |  ✅  | `npm run lint`                   |       |
 | Formatter        | Prettier                     |  ✅  | `.prettierrc` / フォーマット済み |       |
-| pre-commit hooks | husky + lint-staged          |  ✅  | pre-commit で自動実行 |       |
-| commit規約       | Conventional Commits         |  ✅  | commitlint 導入 |       |
+| pre-commit hooks | husky + lint-staged          |  ✅  | pre-commit で自動実行            |       |
+| commit規約       | Conventional Commits         |  ✅  | commitlint 導入                  |       |
 
 ### テスト戦略
 
@@ -139,35 +139,35 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 
 ### CI/CD・DevOps
 
-| カテゴリ       | 設計ポイント                    | 状態 | 備考   | clear |
-| -------------- | ------------------------------- | :--: | ------ | ----- |
-| CI Pipeline    | GitHub Actions                  |  ✅  | `.github/workflows/ci.yml` |       |
+| カテゴリ       | 設計ポイント                    | 状態 | 備考                             | clear |
+| -------------- | ------------------------------- | :--: | -------------------------------- | ----- |
+| CI Pipeline    | GitHub Actions                  |  ✅  | `.github/workflows/ci.yml`       |       |
 | PR自動チェック | lint / typecheck / test / build |  ✅  | `.github/workflows/pr-check.yml` |       |
-| 依存関係更新   | Renovate / Dependabot           |  ✅  | `.github/dependabot.yml` |       |
-| Bundle分析     | @next/bundle-analyzer           |  ✅  | `pnpm analyze` |       |
+| 依存関係更新   | Renovate / Dependabot           |  ✅  | `.github/dependabot.yml`         |       |
+| Bundle分析     | @next/bundle-analyzer           |  ✅  | `pnpm analyze`                   |       |
 
 ### UX・パフォーマンス
 
-| カテゴリ           | 設計ポイント                 | 状態 | 備考           | clear |
-| ------------------ | ---------------------------- | :--: | -------------- | ----- |
-| ローディングUI     | `loading.tsx` + Suspense     |  ✅  | 標準化         |       |
-| エラーハンドリング | `error.tsx` + Error Boundary |  ✅  | 階層別エラー   |       |
-| 国際化             | next-intl (ja/en)            |  ✅  | locale routing |       |
-| ダークモード       | next-themes                  |  ✅  | システム連動   |       |
+| カテゴリ           | 設計ポイント                 | 状態 | 備考                      | clear |
+| ------------------ | ---------------------------- | :--: | ------------------------- | ----- |
+| ローディングUI     | `loading.tsx` + Suspense     |  ✅  | 標準化                    |       |
+| エラーハンドリング | `error.tsx` + Error Boundary |  ✅  | 階層別エラー              |       |
+| 国際化             | next-intl (ja/en)            |  ✅  | locale routing            |       |
+| ダークモード       | next-themes                  |  ✅  | システム連動              |       |
 | Web Vitals計測     | Core Web Vitals              |  ✅  | `useReportWebVitals` 導入 |       |
-| エラー監視         | Sentry等                     |  ✅  | `@sentry/nextjs` 導入 |       |
+| エラー監視         | Sentry等                     |  ✅  | `@sentry/nextjs` 導入     |       |
 
 ### ドキュメント
 
-| カテゴリ         | 設計ポイント                  | 状態 | 備考                        | clear |
-| ---------------- | ----------------------------- | :--: | --------------------------- | ----- |
-| README           | プロジェクト概要              |  ✅  | 本ファイル                  |       |
-| CLAUDE.md        | AI開発ルール                  |  ✅  | 関連リソース参照            |       |
-| ADR              | Architecture Decision Records |  ✅  | `_docs/adr/` (8件)          |       |
-| アーキテクチャ図 | システム構成図                |  ✅  | `_docs/architecture.drawio` |       |
-| CONTRIBUTING.md  | 開発者ガイド                  |  ✅  | `CONTRIBUTING.md` 作成      |       |
+| カテゴリ         | 設計ポイント                  | 状態 | 備考                             | clear |
+| ---------------- | ----------------------------- | :--: | -------------------------------- | ----- |
+| README           | プロジェクト概要              |  ✅  | 本ファイル                       |       |
+| CLAUDE.md        | AI開発ルール                  |  ✅  | 関連リソース参照                 |       |
+| ADR              | Architecture Decision Records |  ✅  | `_docs/adr/` (8件)               |       |
+| アーキテクチャ図 | システム構成図                |  ✅  | `_docs/architecture.drawio`      |       |
+| CONTRIBUTING.md  | 開発者ガイド                  |  ✅  | `CONTRIBUTING.md` 作成           |       |
 | Storybook        | コンポーネントカタログ        |  ✅  | Storybook 8 + サンプルストーリー |       |
-| API仕様連携      | OpenAPI自動型生成             |  ✅  | `openapi-typescript` 導入   |       |
+| API仕様連携      | OpenAPI自動型生成             |  ✅  | `openapi-typescript` 導入        |       |
 
 ### 完了サマリー
 
