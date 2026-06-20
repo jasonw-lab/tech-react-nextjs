@@ -20,6 +20,20 @@ export default defineConfig({
     ['html', { outputFolder: 'e2e/playwright-report' }],
     ['json', { outputFile: 'e2e/results.json' }],
     ['list'],
+    [
+      'monocart-coverage-reports',
+      {
+        name: 'SmartRetail Pro E2E Coverage',
+        outputDir: './coverage',
+        reports: ['v8', 'console-summary'],
+        thresholds: {
+          statements: 50,
+          branches: 40,
+          functions: 40,
+          lines: 50,
+        },
+      },
+    ],
   ],
   use: {
     baseURL: BASE_URL,
