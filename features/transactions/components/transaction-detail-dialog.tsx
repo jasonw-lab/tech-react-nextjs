@@ -19,11 +19,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatCurrency, formatDateTime } from '@/lib/format';
-import {
-  PaymentMethodLabel,
-  PaymentMethodIcon,
-  type Transaction,
-} from '../types/transaction';
+import { PaymentMethodLabel, PaymentMethodIcon, type Transaction } from '../types/transaction';
 
 interface TransactionDetailDialogProps {
   transaction: Transaction | null;
@@ -55,9 +51,7 @@ export function TransactionDetailDialog({
         <div className="space-y-4">
           {/* 決済情報 */}
           <section>
-            <h3 className="text-sm font-medium text-muted-foreground mb-2">
-              決済情報
-            </h3>
+            <h3 className="text-sm font-medium text-muted-foreground mb-2">決済情報</h3>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">注文番号</span>
@@ -114,9 +108,7 @@ export function TransactionDetailDialog({
           {/* 購入商品 */}
           {transaction.details && transaction.details.length > 0 && (
             <section>
-              <h3 className="text-sm font-medium text-muted-foreground mb-2">
-                購入商品
-              </h3>
+              <h3 className="text-sm font-medium text-muted-foreground mb-2">購入商品</h3>
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>
@@ -133,9 +125,7 @@ export function TransactionDetailDialog({
                         <TableCell className="truncate max-w-[150px]">
                           {detail.productName}
                         </TableCell>
-                        <TableCell className="text-center">
-                          {detail.quantity}
-                        </TableCell>
+                        <TableCell className="text-center">{detail.quantity}</TableCell>
                         <TableCell className="text-right font-mono">
                           {formatCurrency(detail.unitPrice)}
                         </TableCell>
@@ -148,12 +138,8 @@ export function TransactionDetailDialog({
                 </Table>
               </div>
               <div className="flex justify-end mt-2">
-                <span className="text-sm text-muted-foreground mr-2">
-                  合計:
-                </span>
-                <span className="font-semibold">
-                  {formatCurrency(transaction.totalAmount)}
-                </span>
+                <span className="text-sm text-muted-foreground mr-2">合計:</span>
+                <span className="font-semibold">{formatCurrency(transaction.totalAmount)}</span>
               </div>
             </section>
           )}

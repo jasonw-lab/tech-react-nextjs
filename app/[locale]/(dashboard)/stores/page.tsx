@@ -2,11 +2,7 @@ import { Suspense } from 'react';
 import { StoreTableClient } from '@/features/stores/components/store-table-client';
 import { storeApiServer } from '@/features/stores/lib/store-api.server';
 import { isRedirectError } from '@/lib/api/server';
-import type {
-  StoreQuery,
-  StorePageResult,
-  StoreStatusType,
-} from '@/features/stores/types/store';
+import type { StoreQuery, StorePageResult, StoreStatusType } from '@/features/stores/types/store';
 
 interface SearchParams {
   page?: string;

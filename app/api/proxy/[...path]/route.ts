@@ -13,10 +13,7 @@ interface ApiResponse<T> {
  * Client Component用のProxy Route Handler
  * /api/proxy/* へのリクエストをBackend APIに転送
  */
-async function handler(
-  request: NextRequest,
-  { params }: { params: Promise<{ path: string[] }> }
-) {
+async function handler(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
   const cookieStore = await cookies();
   const accessToken = cookieStore.get('access_token')?.value;
@@ -46,9 +43,7 @@ async function handler(
         Authorization: `Bearer ${accessToken}`,
       },
       body:
-        request.method !== 'GET' && request.method !== 'HEAD'
-          ? await request.text()
-          : undefined,
+        request.method !== 'GET' && request.method !== 'HEAD' ? await request.text() : undefined,
     });
 
     if (backendResponse.status === 401) {
@@ -73,10 +68,7 @@ async function handler(
     return NextResponse.json(result.data);
   } catch (error) {
     console.error('Proxy error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
 

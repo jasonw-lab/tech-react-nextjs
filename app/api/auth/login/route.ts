@@ -1,9 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import {
-  authenticateLocalMockUser,
-  isLocalMockAuthEnabled,
-} from '@/lib/auth/mock-auth';
+import { authenticateLocalMockUser, isLocalMockAuthEnabled } from '@/lib/auth/mock-auth';
 
 const BACKEND_URL = process.env.BACKEND_URL;
 
@@ -33,8 +30,7 @@ async function setAuthCookies(token: AuthToken) {
 
   // localhost ではSecureを無効化（開発・テスト環境対応）
   const isSecure =
-    process.env.NODE_ENV === 'production' &&
-    !process.env.BACKEND_URL?.includes('localhost');
+    process.env.NODE_ENV === 'production' && !process.env.BACKEND_URL?.includes('localhost');
 
   cookieStore.set('access_token', token.accessToken, {
     httpOnly: true,
@@ -61,10 +57,7 @@ export async function POST(request: Request) {
     if (!BACKEND_URL && isLocalMockAuthEnabled()) {
       const mockToken = authenticateLocalMockUser(body.username, body.password);
       if (!mockToken) {
-        return NextResponse.json(
-          { error: 'Invalid credentials' },
-          { status: 401 }
-        );
+        return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
       }
 
       await setAuthCookies(mockToken);
@@ -83,10 +76,7 @@ export async function POST(request: Request) {
       });
 
       if (!response.ok) {
-        return NextResponse.json(
-          { error: 'Authentication failed' },
-          { status: response.status }
-        );
+        return NextResponse.json({ error: 'Authentication failed' }, { status: response.status });
       }
 
       result = await response.json();
@@ -94,10 +84,7 @@ export async function POST(request: Request) {
       const mockToken = authenticateLocalMockUser(body.username, body.password);
       if (!mockToken) {
         if (isLocalMockAuthEnabled()) {
-          return NextResponse.json(
-            { error: 'Invalid credentials' },
-            { status: 401 }
-          );
+          return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
         }
 
         throw error;
@@ -108,17 +95,11 @@ export async function POST(request: Request) {
     }
 
     if (!result) {
-      return NextResponse.json(
-        { error: 'Authentication failed' },
-        { status: 500 }
-      );
+      return NextResponse.json({ error: 'Authentication failed' }, { status: 500 });
     }
 
     if (result.code !== '00000') {
-      return NextResponse.json(
-        { error: result.msg || 'Authentication failed' },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: result.msg || 'Authentication failed' }, { status: 401 });
     }
 
     await setAuthCookies(result.data);
@@ -126,9 +107,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Login error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

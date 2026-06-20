@@ -46,10 +46,7 @@ interface DashboardLayoutProps {
   params: Promise<{ locale: string }>;
 }
 
-export default async function DashboardLayout({
-  children,
-  params,
-}: DashboardLayoutProps) {
+export default async function DashboardLayout({ children, params }: DashboardLayoutProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 

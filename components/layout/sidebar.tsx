@@ -22,12 +22,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  TooltipProvider,
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { useAppStore } from '@/store/app-store';
 
 interface NavItem {
@@ -78,9 +73,7 @@ function NavItemComponent({
   isSubItem?: boolean;
   t: (key: string) => string;
 }) {
-  const isActive =
-    pathname === item.href ||
-    (item.href !== '/' && pathname.startsWith(item.href));
+  const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
   const Icon = item.icon;
   const title = t(item.titleKey);
 
@@ -154,17 +147,10 @@ export function Sidebar() {
         )}
       >
         {/* Logo Header */}
-        <div
-          className={cn(
-            'py-6 mb-2',
-            sidebarCollapsed ? 'px-3 flex justify-center' : 'px-6'
-          )}
-        >
+        <div className={cn('py-6 mb-2', sidebarCollapsed ? 'px-3 flex justify-center' : 'px-6')}>
           {!sidebarCollapsed ? (
             <>
-              <h1 className="text-lg font-bold text-sidebar-primary">
-                {tCommon('appName')}
-              </h1>
+              <h1 className="text-lg font-bold text-sidebar-primary">{tCommon('appName')}</h1>
               <p className="text-xs text-sidebar-muted/70">Admin Console</p>
             </>
           ) : (
@@ -195,9 +181,7 @@ export function Sidebar() {
                   onClick={() => setSystemExpanded(!systemExpanded)}
                   className={cn(
                     'flex w-full items-center gap-3 px-4 py-2 transition-colors',
-                    isSystemActive
-                      ? 'text-sidebar-primary'
-                      : 'text-sidebar-primary/80'
+                    isSystemActive ? 'text-sidebar-primary' : 'text-sidebar-primary/80'
                   )}
                 >
                   <Settings className="h-5 w-5" />

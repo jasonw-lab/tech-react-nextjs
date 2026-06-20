@@ -41,10 +41,7 @@ export async function GET() {
     });
 
     if (!response.ok) {
-      return NextResponse.json(
-        { error: 'Failed to fetch user info' },
-        { status: response.status }
-      );
+      return NextResponse.json({ error: 'Failed to fetch user info' }, { status: response.status });
     }
 
     const result: ApiResponse<UserInfo> = await response.json();
@@ -59,9 +56,6 @@ export async function GET() {
     return NextResponse.json(result.data);
   } catch (error) {
     console.error('Get user info error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

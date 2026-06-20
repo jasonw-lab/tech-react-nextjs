@@ -1,14 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import {
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-} from 'lucide-react';
+import { ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -114,13 +107,10 @@ export function DataTable<T>({
     onSelectionChange(newSet);
   };
 
-  const allSelected =
-    data.length > 0 && data.every((row) => selectedKeys.has(getRowKey(row)));
+  const allSelected = data.length > 0 && data.every((row) => selectedKeys.has(getRowKey(row)));
   const someSelected = data.some((row) => selectedKeys.has(getRowKey(row)));
 
-  const totalPages = pagination
-    ? Math.ceil(pagination.total / pagination.pageSize)
-    : 0;
+  const totalPages = pagination ? Math.ceil(pagination.total / pagination.pageSize) : 0;
 
   return (
     <div className="flex flex-col">
@@ -136,9 +126,7 @@ export function DataTable<T>({
                     onCheckedChange={handleSelectAll}
                     className="border-outline-variant text-primary"
                     aria-label="Select all"
-                    {...(someSelected && !allSelected
-                      ? { 'data-state': 'indeterminate' }
-                      : {})}
+                    {...(someSelected && !allSelected ? { 'data-state': 'indeterminate' } : {})}
                   />
                 </TableHead>
               )}
@@ -234,9 +222,7 @@ export function DataTable<T>({
                         )}
                         <Checkbox
                           checked={isSelected}
-                          onCheckedChange={(checked) =>
-                            handleSelectRow(rowKey, !!checked)
-                          }
+                          onCheckedChange={(checked) => handleSelectRow(rowKey, !!checked)}
                           onClick={(e) => e.stopPropagation()}
                           className="border-outline-variant text-primary"
                           aria-label="Select row"
@@ -252,9 +238,7 @@ export function DataTable<T>({
                       </td>
                     )}
                     {columns.map((column) => {
-                      const value = (row as Record<string, unknown>)[
-                        column.key
-                      ];
+                      const value = (row as Record<string, unknown>)[column.key];
                       return (
                         <TableCell
                           key={column.key}
@@ -282,28 +266,22 @@ export function DataTable<T>({
       {/* Pagination - Stitch style */}
       {pagination && totalPages > 0 && (
         <div className="p-4 bg-surface border-t border-outline-variant flex justify-between items-center text-xs">
-          <div className="text-on-surface-variant">
-            Total {pagination.total} items
-          </div>
+          <div className="text-on-surface-variant">Total {pagination.total} items</div>
           <div className="flex items-center gap-2">
             {pagination.onPageSizeChange && (
               <Select
                 value={String(pagination.pageSize)}
-                onValueChange={(value) =>
-                  pagination.onPageSizeChange?.(Number(value))
-                }
+                onValueChange={(value) => pagination.onPageSizeChange?.(Number(value))}
               >
                 <SelectTrigger className="h-8 w-24 text-xs bg-surface border-outline-variant">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(pagination.pageSizeOptions || [10, 20, 50, 100]).map(
-                    (size) => (
-                      <SelectItem key={size} value={String(size)}>
-                        {size}/page
-                      </SelectItem>
-                    )
-                  )}
+                  {(pagination.pageSizeOptions || [10, 20, 50, 100]).map((size) => (
+                    <SelectItem key={size} value={String(size)}>
+                      {size}/page
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             )}
@@ -317,10 +295,7 @@ export function DataTable<T>({
               >
                 <ChevronLeft className="h-5 w-5" />
               </Button>
-              <Button
-                size="sm"
-                className="h-8 px-3 bg-primary text-primary-foreground font-bold"
-              >
+              <Button size="sm" className="h-8 px-3 bg-primary text-primary-foreground font-bold">
                 {pagination.pageNum}
               </Button>
               <Button

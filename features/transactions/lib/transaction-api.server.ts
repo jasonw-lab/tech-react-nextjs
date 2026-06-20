@@ -1,9 +1,5 @@
 import { fetchFromBackend } from '@/lib/api/server';
-import type {
-  Transaction,
-  TransactionQuery,
-  TransactionPageResult,
-} from '../types/transaction';
+import type { Transaction, TransactionQuery, TransactionPageResult } from '../types/transaction';
 
 /**
  * Server Component専用のTransaction API
@@ -28,9 +24,7 @@ export const transactionApiServer = {
     if (params.endDate) {
       searchParams.set('endDate', params.endDate);
     }
-    return fetchFromBackend<TransactionPageResult>(
-      `retail/sales?${searchParams.toString()}`
-    );
+    return fetchFromBackend<TransactionPageResult>(`retail/sales?${searchParams.toString()}`);
   },
 
   /**

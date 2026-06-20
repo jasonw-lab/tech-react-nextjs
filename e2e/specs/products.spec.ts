@@ -67,11 +67,7 @@ test.describe('商品フォームバリデーション', () => {
     // バリデーションエラーが表示される（エラー要素の存在確認）
     // 具体的なテキストではなく、エラー表示の存在を確認
     await expect(
-      page
-        .locator(
-          '[class*="error"], [class*="Error"], .text-error, .text-destructive'
-        )
-        .first()
+      page.locator('[class*="error"], [class*="Error"], .text-error, .text-destructive').first()
     ).toBeVisible({ timeout: 5000 });
   });
 });

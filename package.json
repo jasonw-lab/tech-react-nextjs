@@ -8,6 +8,8 @@
     "start": "next start -p 3001",
     "lint": "next lint",
     "lint:fix": "next lint --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "mock:server": "npx tsx e2e/mocks/mock-server.ts",
     "start:test": "BACKEND_URL=http://localhost:8091/api/v1 next start -p 3001",
     "test:e2e": "playwright test",

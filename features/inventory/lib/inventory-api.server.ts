@@ -1,9 +1,5 @@
 import { fetchFromBackend } from '@/lib/api/server';
-import type {
-  Inventory,
-  InventoryQuery,
-  InventoryPageResult,
-} from '../types/inventory';
+import type { Inventory, InventoryQuery, InventoryPageResult } from '../types/inventory';
 
 /**
  * Server Component専用のInventory API
@@ -27,9 +23,7 @@ export const inventoryApiServer = {
     if (params.status) {
       searchParams.set('status', params.status);
     }
-    return fetchFromBackend<InventoryPageResult>(
-      `retail/inventories?${searchParams.toString()}`
-    );
+    return fetchFromBackend<InventoryPageResult>(`retail/inventories?${searchParams.toString()}`);
   },
 
   /**

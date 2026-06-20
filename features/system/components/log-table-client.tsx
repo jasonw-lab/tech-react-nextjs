@@ -51,10 +51,7 @@ const MODULE_COLORS: Record<string, string> = {
   Alert: '#ec4899',
 };
 
-export function LogTableClient({
-  initialData,
-  initialParams,
-}: LogTableClientProps) {
+export function LogTableClient({ initialData, initialParams }: LogTableClientProps) {
   const [params, setParams] = useState<LogQuery>(initialParams);
   const [keywords, setKeywords] = useState(initialParams.keywords || '');
   const [startTime, setStartTime] = useState(initialParams.startTime || '');
@@ -113,9 +110,7 @@ export function LogTableClient({
 
   const totalPages = Math.ceil((displayData.total || 0) / params.pageSize);
 
-  const getModuleBadgeVariant = (
-    module: string
-  ): 'warning' | 'success' | 'error' | 'info' => {
+  const getModuleBadgeVariant = (module: string): 'warning' | 'success' | 'error' | 'info' => {
     switch (module) {
       case 'DICTIONARY':
         return 'warning';
@@ -141,9 +136,7 @@ export function LogTableClient({
         <CardContent className="py-4">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">
-                Keyword
-              </span>
+              <span className="text-sm text-muted-foreground whitespace-nowrap">Keyword</span>
               <Input
                 value={keywords}
                 onChange={(e) => setKeywords(e.target.value)}
@@ -173,10 +166,7 @@ export function LogTableClient({
               />
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                onClick={handleSearch}
-                className="bg-teal-600 hover:bg-teal-700"
-              >
+              <Button onClick={handleSearch} className="bg-teal-600 hover:bg-teal-700">
                 <Search className="mr-1 h-4 w-4" />
                 Search
               </Button>
@@ -192,9 +182,7 @@ export function LogTableClient({
       {/* Table Header */}
       <Card>
         <CardHeader className="py-3 px-4 border-b">
-          <CardTitle className="text-base flex items-center gap-2">
-            System Log Records
-          </CardTitle>
+          <CardTitle className="text-base flex items-center gap-2">System Log Records</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -212,20 +200,14 @@ export function LogTableClient({
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="h-24 text-center text-muted-foreground"
-                  >
+                  <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                     Loading...
                   </TableCell>
                 </TableRow>
               )}
               {!isLoading && displayData.list.length === 0 && (
                 <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="h-24 text-center text-muted-foreground"
-                  >
+                  <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                     No logs found
                   </TableCell>
                 </TableRow>
@@ -233,9 +215,7 @@ export function LogTableClient({
               {!isLoading &&
                 displayData.list.map((log) => (
                   <TableRow key={log.id}>
-                    <TableCell className="text-sm font-mono">
-                      {log.createTime}
-                    </TableCell>
+                    <TableCell className="text-sm font-mono">{log.createTime}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <span className="w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center text-white text-xs">
@@ -249,18 +229,11 @@ export function LogTableClient({
                         {log.module}
                       </StatusBadge>
                     </TableCell>
-                    <TableCell
-                      className="max-w-[300px] truncate text-sm"
-                      title={log.content}
-                    >
+                    <TableCell className="max-w-[300px] truncate text-sm" title={log.content}>
                       {log.content}
                     </TableCell>
-                    <TableCell className="font-mono text-sm">
-                      {log.ip}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {log.region || '0.0'}
-                    </TableCell>
+                    <TableCell className="font-mono text-sm">{log.ip}</TableCell>
+                    <TableCell className="text-sm">{log.region || '0.0'}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1 text-sm">
                         <Globe className="h-4 w-4 text-muted-foreground" />
@@ -276,9 +249,7 @@ export function LogTableClient({
 
       {/* Pagination */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          Total {displayData.total} records
-        </p>
+        <p className="text-sm text-muted-foreground">Total {displayData.total} records</p>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Page size</span>
@@ -318,11 +289,7 @@ export function LogTableClient({
             })}
             {totalPages > 5 && <span className="px-2">...</span>}
             {totalPages > 5 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handlePageChange(totalPages)}
-              >
+              <Button variant="outline" size="sm" onClick={() => handlePageChange(totalPages)}>
                 {totalPages}
               </Button>
             )}
@@ -359,9 +326,7 @@ export function LogTableClient({
         {/* Module Activity Pie Chart */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              Module Activity
-            </CardTitle>
+            <CardTitle className="text-base flex items-center gap-2">Module Activity</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-4">
@@ -448,20 +413,13 @@ export function LogTableClient({
         {/* Avg Response Time Bar Chart */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              Avg. Response Time
-            </CardTitle>
+            <CardTitle className="text-base flex items-center gap-2">Avg. Response Time</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-40">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={responseTimeData}>
-                  <XAxis
-                    dataKey="time"
-                    tick={{ fontSize: 10 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
+                  <XAxis dataKey="time" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
                   <YAxis
                     tick={{ fontSize: 10 }}
                     axisLine={false}
@@ -469,12 +427,7 @@ export function LogTableClient({
                     domain={[0, 150]}
                   />
                   <Tooltip />
-                  <Bar
-                    dataKey="value"
-                    fill="#2dd4bf"
-                    radius={[4, 4, 0, 0]}
-                    barSize={40}
-                  />
+                  <Bar dataKey="value" fill="#2dd4bf" radius={[4, 4, 0, 0]} barSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

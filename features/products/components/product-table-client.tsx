@@ -11,11 +11,7 @@ import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/format';
 import { useProducts, useDeleteProduct } from '../hooks/use-products';
-import type {
-  Product,
-  ProductQuery,
-  ProductPageResult,
-} from '../types/product';
+import type { Product, ProductQuery, ProductPageResult } from '../types/product';
 
 interface ProductTableClientProps {
   initialData: ProductPageResult;
@@ -32,10 +28,7 @@ const categoryColors: Record<string, string> = {
   default: 'bg-gray-100 text-gray-800',
 };
 
-export function ProductTableClient({
-  initialData,
-  initialParams,
-}: ProductTableClientProps) {
+export function ProductTableClient({ initialData, initialParams }: ProductTableClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -43,9 +36,7 @@ export function ProductTableClient({
   const [params, setParams] = useState<ProductQuery>(initialParams);
   const [filterValues, setFilterValues] = useState({
     productName: initialParams.productName || '',
-    categoryId: initialParams.categoryId
-      ? String(initialParams.categoryId)
-      : '',
+    categoryId: initialParams.categoryId ? String(initialParams.categoryId) : '',
   });
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
@@ -90,9 +81,7 @@ export function ProductTableClient({
       ...params,
       pageNum: 1,
       productName: filterValues.productName || undefined,
-      categoryId: filterValues.categoryId
-        ? parseInt(filterValues.categoryId, 10)
-        : undefined,
+      categoryId: filterValues.categoryId ? parseInt(filterValues.categoryId, 10) : undefined,
     };
     setParams(newParams);
     updateURL(newParams);
@@ -143,11 +132,7 @@ export function ProductTableClient({
       render: (_, row) => (
         <div className="w-12 h-12 rounded-md bg-muted flex items-center justify-center overflow-hidden">
           {row.imageUrl ? (
-            <img
-              src={row.imageUrl}
-              alt={row.productName}
-              className="w-full h-full object-cover"
-            />
+            <img src={row.imageUrl} alt={row.productName} className="w-full h-full object-cover" />
           ) : (
             <ImageIcon className="h-5 w-5 text-muted-foreground" />
           )}
@@ -178,9 +163,7 @@ export function ProductTableClient({
       width: '100px',
       align: 'right',
       sortable: true,
-      render: (_, row) => (
-        <span className="font-mono">{formatCurrency(row.unitPrice)}</span>
-      ),
+      render: (_, row) => <span className="font-mono">{formatCurrency(row.unitPrice)}</span>,
     },
     {
       key: 'stockQuantity',
@@ -191,11 +174,7 @@ export function ProductTableClient({
         // Mock stock quantity (would come from API in real app)
         const stockQty = Math.floor(Math.random() * 200);
         const isLowStock = stockQty < 20;
-        return (
-          <span className={isLowStock ? 'text-destructive font-medium' : ''}>
-            {stockQty}
-          </span>
-        );
+        return <span className={isLowStock ? 'text-destructive font-medium' : ''}>{stockQty}</span>;
       },
     },
     {
@@ -298,12 +277,9 @@ export function ProductTableClient({
         {deleteTarget && (
           <div className="space-y-2">
             <p className="text-sm">
-              商品名:{' '}
-              <span className="font-medium">{deleteTarget.productName}</span>
+              商品名: <span className="font-medium">{deleteTarget.productName}</span>
             </p>
-            <p className="text-sm text-muted-foreground">
-              商品コード: {deleteTarget.productCode}
-            </p>
+            <p className="text-sm text-muted-foreground">商品コード: {deleteTarget.productCode}</p>
           </div>
         )}
       </ConfirmDialog>

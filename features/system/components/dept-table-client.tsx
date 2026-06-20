@@ -179,10 +179,7 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
             />
           </TableCell>
           <TableCell>
-            <div
-              className="flex items-center"
-              style={{ paddingLeft: level * 24 }}
-            >
+            <div className="flex items-center" style={{ paddingLeft: level * 24 }}>
               {hasChildren && (
                 <Button
                   variant="ghost"
@@ -202,9 +199,7 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
             </div>
           </TableCell>
           <TableCell>
-            <code className="text-sm px-2 py-0.5 bg-muted rounded">
-              {dept.code}
-            </code>
+            <code className="text-sm px-2 py-0.5 bg-muted rounded">{dept.code}</code>
           </TableCell>
           <TableCell>
             <StatusBadge variant={dept.status === 1 ? 'success' : 'error'}>
@@ -287,9 +282,7 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
         <CardContent className="py-4">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">
-                Keyword
-              </span>
+              <span className="text-sm text-muted-foreground whitespace-nowrap">Keyword</span>
               <Input
                 value={keywords}
                 onChange={(e) => setKeywords(e.target.value)}
@@ -317,10 +310,7 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
               </Select>
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                onClick={handleSearch}
-                className="bg-teal-600 hover:bg-teal-700"
-              >
+              <Button onClick={handleSearch} className="bg-teal-600 hover:bg-teal-700">
                 <Search className="mr-1 h-4 w-4" />
                 Search
               </Button>
@@ -375,20 +365,14 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
             <TableBody>
               {isLoading && (
                 <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    className="h-24 text-center text-muted-foreground"
-                  >
+                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                     Loading...
                   </TableCell>
                 </TableRow>
               )}
               {!isLoading && displayData.length === 0 && (
                 <TableRow>
-                  <TableCell
-                    colSpan={6}
-                    className="h-24 text-center text-muted-foreground"
-                  >
+                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                     No departments found
                   </TableCell>
                 </TableRow>
@@ -401,9 +385,7 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
 
       {/* Pagination */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          Total {totalItems} items
-        </p>
+        <p className="text-sm text-muted-foreground">Total {totalItems} items</p>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled>
             Previous
@@ -429,21 +411,15 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
           </CardHeader>
           <CardContent>
             <p className="text-sm opacity-90 mb-4">
-              Manage your organizational hierarchy with precision. Drag and drop
-              functionality for departments is coming in the next update.
+              Manage your organizational hierarchy with precision. Drag and drop functionality for
+              departments is coming in the next update.
             </p>
             <div className="flex items-center gap-4">
-              <Button
-                variant="outline"
-                className="text-white border-white hover:bg-white/20"
-              >
+              <Button variant="outline" className="text-white border-white hover:bg-white/20">
                 <BarChart3 className="mr-1 h-4 w-4" />
                 View Org Chart
               </Button>
-              <Button
-                variant="outline"
-                className="text-white border-white hover:bg-white/20"
-              >
+              <Button variant="outline" className="text-white border-white hover:bg-white/20">
                 <FileText className="mr-1 h-4 w-4" />
                 Audit Logs
               </Button>

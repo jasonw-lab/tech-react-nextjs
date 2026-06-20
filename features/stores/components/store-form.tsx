@@ -70,9 +70,7 @@ export function StoreForm({ store, mode }: StoreFormProps) {
       }
       router.push('/stores');
     } catch (error) {
-      toast.error(
-        mode === 'create' ? '登録に失敗しました' : '更新に失敗しました'
-      );
+      toast.error(mode === 'create' ? '登録に失敗しました' : '更新に失敗しました');
     }
   };
 
@@ -105,11 +103,7 @@ export function StoreForm({ store, mode }: StoreFormProps) {
               <Label htmlFor="storeName">
                 店舗名 <span className="text-destructive">*</span>
               </Label>
-              <Input
-                id="storeName"
-                {...form.register('storeName')}
-                placeholder="東京本店"
-              />
+              <Input id="storeName" {...form.register('storeName')} placeholder="東京本店" />
               {form.formState.errors.storeName && (
                 <p className="text-sm text-destructive">
                   {form.formState.errors.storeName.message}
@@ -120,30 +114,18 @@ export function StoreForm({ store, mode }: StoreFormProps) {
 
           <div className="space-y-2">
             <Label htmlFor="address">住所</Label>
-            <Input
-              id="address"
-              {...form.register('address')}
-              placeholder="東京都千代田区..."
-            />
+            <Input id="address" {...form.register('address')} placeholder="東京都千代田区..." />
             {form.formState.errors.address && (
-              <p className="text-sm text-destructive">
-                {form.formState.errors.address.message}
-              </p>
+              <p className="text-sm text-destructive">{form.formState.errors.address.message}</p>
             )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="phone">電話番号</Label>
-              <Input
-                id="phone"
-                {...form.register('phone')}
-                placeholder="03-1234-5678"
-              />
+              <Input id="phone" {...form.register('phone')} placeholder="03-1234-5678" />
               {form.formState.errors.phone && (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.phone.message}
-                </p>
+                <p className="text-sm text-destructive">{form.formState.errors.phone.message}</p>
               )}
             </div>
 
@@ -156,9 +138,7 @@ export function StoreForm({ store, mode }: StoreFormProps) {
                 placeholder="store@example.com"
               />
               {form.formState.errors.email && (
-                <p className="text-sm text-destructive">
-                  {form.formState.errors.email.message}
-                </p>
+                <p className="text-sm text-destructive">{form.formState.errors.email.message}</p>
               )}
             </div>
           </div>
@@ -167,9 +147,7 @@ export function StoreForm({ store, mode }: StoreFormProps) {
             <Label>ステータス</Label>
             <Select
               value={form.watch('status')}
-              onValueChange={(value) =>
-                form.setValue('status', value as StoreFormValues['status'])
-              }
+              onValueChange={(value) => form.setValue('status', value as StoreFormValues['status'])}
             >
               <SelectTrigger className="w-48">
                 <SelectValue />
@@ -188,11 +166,7 @@ export function StoreForm({ store, mode }: StoreFormProps) {
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? '保存中...' : mode === 'create' ? '登録' : '更新'}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push('/stores')}
-            >
+            <Button type="button" variant="outline" onClick={() => router.push('/stores')}>
               キャンセル
             </Button>
           </div>

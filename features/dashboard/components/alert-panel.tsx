@@ -71,9 +71,7 @@ export function AlertPanel({ alerts, className }: AlertPanelProps) {
       </CardHeader>
       <CardContent className="space-y-3">
         {alerts.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-4">
-            アラートはありません
-          </p>
+          <p className="text-sm text-gray-500 text-center py-4">アラートはありません</p>
         ) : (
           <>
             {alerts.map((alert) => {
@@ -95,9 +93,7 @@ export function AlertPanel({ alerts, className }: AlertPanelProps) {
                   </div>
                   <p className="text-sm font-medium">{alert.title}</p>
                   {alert.lotNumber && (
-                    <p className="text-xs text-gray-500">
-                      ロット番号: {alert.lotNumber}
-                    </p>
+                    <p className="text-xs text-gray-500">ロット番号: {alert.lotNumber}</p>
                   )}
                   {alert.actionLabel && (
                     <Link

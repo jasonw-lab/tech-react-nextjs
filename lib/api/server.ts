@@ -28,10 +28,7 @@ export function isRedirectError(error: unknown): boolean {
  * httpOnly CookieからJWTを取得してBackendに転送
  * Result<T>のunwrapを内部で行い、dataのみを返す
  */
-export async function fetchFromBackend<T>(
-  path: string,
-  options?: RequestInit
-): Promise<T> {
+export async function fetchFromBackend<T>(path: string, options?: RequestInit): Promise<T> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get('access_token')?.value;
 
@@ -65,9 +62,7 @@ export async function fetchFromBackend<T>(
   }
 
   if (!response.ok) {
-    throw new Error(
-      `Backend API error: ${response.status} ${response.statusText}`
-    );
+    throw new Error(`Backend API error: ${response.status} ${response.statusText}`);
   }
 
   const result: ApiResponse<T> = await response.json();
@@ -82,10 +77,7 @@ export async function fetchFromBackend<T>(
 /**
  * 認証不要のBackend fetch（ログインAPI等）
  */
-export async function fetchFromBackendPublic<T>(
-  path: string,
-  options?: RequestInit
-): Promise<T> {
+export async function fetchFromBackendPublic<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${BACKEND_URL}/${path}`;
   const response = await fetch(url, {
     ...options,
@@ -96,9 +88,7 @@ export async function fetchFromBackendPublic<T>(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Backend API error: ${response.status} ${response.statusText}`
-    );
+    throw new Error(`Backend API error: ${response.status} ${response.statusText}`);
   }
 
   const result: ApiResponse<T> = await response.json();

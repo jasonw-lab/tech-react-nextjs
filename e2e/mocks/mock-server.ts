@@ -46,10 +46,7 @@ const server = createServer(async (req, res) => {
 
   // CORS headers
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader(
-    'Access-Control-Allow-Methods',
-    'GET, POST, PUT, DELETE, OPTIONS'
-  );
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Content-Type', 'application/json');
 
@@ -129,16 +126,13 @@ const server = createServer(async (req, res) => {
     if (path === '/users/me' && method === 'GET') {
       if (!isAuthenticated) {
         res.writeHead(401);
-        res.end(
-          JSON.stringify({ code: 'A0002', msg: 'Unauthorized', data: null })
-        );
+        res.end(JSON.stringify({ code: 'A0002', msg: 'Unauthorized', data: null }));
         return;
       }
 
       const match = authHeader.match(/mock_token_(\w+)_/);
       const username = match?.[1] || 'admin';
-      const user =
-        mockUsers[username as keyof typeof mockUsers] || mockUsers.admin;
+      const user = mockUsers[username as keyof typeof mockUsers] || mockUsers.admin;
 
       res.writeHead(200);
       res.end(
@@ -301,10 +295,7 @@ const server = createServer(async (req, res) => {
     }
 
     // Stores (supports both /retail/stores and /retail/stores/page)
-    if (
-      (path === '/retail/stores' || path === '/retail/stores/page') &&
-      method === 'GET'
-    ) {
+    if ((path === '/retail/stores' || path === '/retail/stores/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
 
@@ -388,10 +379,7 @@ const server = createServer(async (req, res) => {
     }
 
     // Devices (supports both /retail/devices and /retail/devices/page)
-    if (
-      (path === '/retail/devices' || path === '/retail/devices/page') &&
-      method === 'GET'
-    ) {
+    if ((path === '/retail/devices' || path === '/retail/devices/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
 
@@ -468,10 +456,7 @@ const server = createServer(async (req, res) => {
     }
 
     // Inventory (supports both /retail/inventories and /retail/inventory/page)
-    if (
-      (path === '/retail/inventories' || path === '/retail/inventory/page') &&
-      method === 'GET'
-    ) {
+    if ((path === '/retail/inventories' || path === '/retail/inventory/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
 
@@ -484,10 +469,7 @@ const server = createServer(async (req, res) => {
     }
 
     // Transactions/Sales (supports both /retail/sales and /retail/transactions/page)
-    if (
-      (path === '/retail/sales' || path === '/retail/transactions/page') &&
-      method === 'GET'
-    ) {
+    if ((path === '/retail/sales' || path === '/retail/transactions/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 20;
 
@@ -609,9 +591,7 @@ const server = createServer(async (req, res) => {
 
     // Not found
     res.writeHead(404);
-    res.end(
-      JSON.stringify({ code: 'B9999', msg: `Not found: ${path}`, data: null })
-    );
+    res.end(JSON.stringify({ code: 'B9999', msg: `Not found: ${path}`, data: null }));
   } catch (error) {
     console.error('Mock server error:', error);
     res.writeHead(500);

@@ -9,11 +9,13 @@
 ## タスク
 
 ### 設計・準備
+
 - [ ] 要件の最終確認
 - [ ] 影響範囲（ルート・API・コンポーネント・DB）の特定
 - [ ] 必要に応じて ADR や設計メモを `_docs/adr/` に追加
 
 ### 実装
+
 - [ ] Server Component / Client Component の境界決定
 - [ ] 必要な Zod スキーマ作成（`features/<domain>/schemas/`）
 - [ ] Server 用 API クライアント作成（`features/<domain>/lib/*-api.server.ts`）
@@ -23,12 +25,14 @@
 - [ ] 国際化メッセージ追加（`messages/ja.json`, `messages/en.json`）
 
 ### 品質確認
+
 - [ ] `pnpm lint` パス
 - [ ] `pnpm build` パス
 - [ ] 手動での動作確認
 - [ ] 必要に応じて E2E テスト追加・実行（`pnpm test:e2e`）
 
 ### マージ前
+
 - [ ] `git rebase develop` または `git merge develop`
 - [ ] コンフリクト解消
 - [ ] 最終レビュー対応
