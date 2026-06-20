@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { Sidebar } from '@/components/layout/sidebar';
 import { MainContent } from '@/components/layout/main-content';
 import { getLocalMockUserFromToken } from '@/lib/auth/mock-auth';
+import { serverEnv } from '@/lib/env/server';
 
 async function getUser() {
   const cookieStore = await cookies();
@@ -19,7 +20,7 @@ async function getUser() {
   }
 
   try {
-    const response = await fetch(`${process.env.BACKEND_URL}/users/me`, {
+    const response = await fetch(`${serverEnv.BACKEND_URL}/users/me`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },

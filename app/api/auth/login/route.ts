@@ -1,8 +1,9 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { authenticateLocalMockUser, isLocalMockAuthEnabled } from '@/lib/auth/mock-auth';
+import { serverEnv } from '@/lib/env/server';
 
-const BACKEND_URL = process.env.BACKEND_URL;
+const BACKEND_URL = serverEnv.BACKEND_URL;
 
 interface LoginRequest {
   username: string;
@@ -30,7 +31,7 @@ async function setAuthCookies(token: AuthToken) {
 
   // localhost ではSecureを無効化（開発・テスト環境対応）
   const isSecure =
-    process.env.NODE_ENV === 'production' && !process.env.BACKEND_URL?.includes('localhost');
+    process.env.NODE_ENV === 'production' && !serverEnv.BACKEND_URL.includes('localhost');
 
   cookieStore.set('access_token', token.accessToken, {
     httpOnly: true,
@@ -53,16 +54,6 @@ export async function POST(request: Request) {
   try {
     const body: LoginRequest = await request.json();
     let result: ApiResponse<AuthToken> | null = null;
-
-    if (!BACKEND_URL && isLocalMockAuthEnabled()) {
-      const mockToken = authenticateLocalMockUser(body.username, body.password);
-      if (!mockToken) {
-        return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-      }
-
-      await setAuthCookies(mockToken);
-      return NextResponse.json({ success: true, mock: true });
-    }
 
     // Backend認証API呼び出し
     // BACKEND_URL already includes /api/v1 prefix

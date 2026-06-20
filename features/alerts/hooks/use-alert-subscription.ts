@@ -3,13 +3,14 @@
 import { useEffect, useRef } from 'react';
 import { useStomp } from './use-stomp';
 import { useAlertStore } from '../store/alert-store';
+import { clientEnv } from '@/lib/env/client';
 import type { Alert } from '../types/alert';
 
 export function useAlertSubscription() {
   const isInitializedRef = useRef(false);
 
   const { connect, subscribe, disconnect, isConnected } = useStomp({
-    brokerURL: process.env.NEXT_PUBLIC_WS_ENDPOINT || 'ws://localhost:8091/ws',
+    brokerURL: clientEnv.NEXT_PUBLIC_WS_ENDPOINT,
     onConnect: () => console.log('アラート購読準備完了'),
     onError: (error) => console.error('STOMP接続エラー:', error),
   });

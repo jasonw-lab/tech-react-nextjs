@@ -1,16 +1,17 @@
 import * as Sentry from '@sentry/nextjs';
+import { serverEnv } from '@/lib/env/server';
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     Sentry.init({
-      dsn: process.env.SENTRY_DSN,
+      dsn: serverEnv.SENTRY_DSN,
       tracesSampleRate: 1.0,
     });
   }
 
   if (process.env.NEXT_RUNTIME === 'edge') {
     Sentry.init({
-      dsn: process.env.SENTRY_DSN,
+      dsn: serverEnv.SENTRY_DSN,
       tracesSampleRate: 1.0,
     });
   }

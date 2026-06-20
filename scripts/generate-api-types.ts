@@ -1,7 +1,8 @@
 import { execSync } from 'child_process';
 import fs from 'fs/promises';
+import { serverEnv } from '@/lib/env/server';
 
-const specUrl = process.env.OPENAPI_SPEC_URL || 'http://localhost:8080/api/v1/api-docs';
+const specUrl = serverEnv.OPENAPI_SPEC_URL || 'http://localhost:8080/api/v1/api-docs';
 const outputPath = 'types/api-generated.d.ts';
 
 async function main() {

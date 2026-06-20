@@ -1,8 +1,9 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { refreshLocalMockToken } from '@/lib/auth/mock-auth';
+import { serverEnv } from '@/lib/env/server';
 
-const BACKEND_URL = process.env.BACKEND_URL;
+const BACKEND_URL = serverEnv.BACKEND_URL;
 
 interface AuthToken {
   accessToken: string;
@@ -30,7 +31,7 @@ export async function POST() {
     if (mockToken) {
       // localhost ではSecureを無効化（開発・テスト環境対応）
       const isSecure =
-        process.env.NODE_ENV === 'production' && !process.env.BACKEND_URL?.includes('localhost');
+        process.env.NODE_ENV === 'production' && !serverEnv.BACKEND_URL.includes('localhost');
 
       cookieStore.set('access_token', mockToken.accessToken, {
         httpOnly: true,
