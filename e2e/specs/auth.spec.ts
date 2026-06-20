@@ -27,14 +27,9 @@ test.describe('認証フロー', () => {
     await page.fill('input[id="captchaCode"]', '');
     await page.click('button[type="submit"]');
 
-    // 英語バリデーションメッセージ (zod schema)
-    await expect(page.locator('text=Username is required')).toBeVisible({
-      timeout: 5000,
-    });
-    await expect(page.locator('text=Password is required')).toBeVisible({
-      timeout: 5000,
-    });
-    await expect(page.locator('text=Verification code is required')).toBeVisible({ timeout: 5000 });
+    // バリデーションメッセージ (next-intl)
+    const requiredMessages = page.locator('text=This field is required');
+    await expect(requiredMessages).toHaveCount(3, { timeout: 5000 });
   });
 
   test('ユーザー名のみ入力でバリデーションエラー', async ({ page }) => {
@@ -47,7 +42,7 @@ test.describe('認証フロー', () => {
     await page.fill('input[id="captchaCode"]', '');
     await page.click('button[type="submit"]');
 
-    await expect(page.locator('text=Password is required')).toBeVisible({
+    await expect(page.locator('text=This field is required')).toBeVisible({
       timeout: 5000,
     });
   });

@@ -7,7 +7,7 @@ test.describe('ダッシュボードUI構造', () => {
   });
 
   test('ダッシュボードページが表示される', async ({ page }) => {
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL(/\/$/);
     // メインコンテンツエリアが表示される
     await expect(page.getByRole('main')).toBeVisible({ timeout: 10000 });
   });
