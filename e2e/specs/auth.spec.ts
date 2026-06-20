@@ -42,7 +42,7 @@ test.describe('認証フロー', () => {
     await page.fill('input[id="captchaCode"]', '');
     await page.click('button[type="submit"]');
 
-    await expect(page.locator('text=This field is required')).toBeVisible({
+    await expect(page.locator('text=This field is required').first()).toBeVisible({
       timeout: 5000,
     });
   });

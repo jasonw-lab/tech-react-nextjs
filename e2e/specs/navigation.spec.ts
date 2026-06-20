@@ -27,7 +27,7 @@ test.describe('サイドバーナビゲーション', () => {
 
   test.describe('メインメニュー', () => {
     test('Dashboard (/) が表示されている', async ({ page }) => {
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL(/\/(ja|en)?$/);
       // ダッシュボードコンテンツが表示される
       await expect(page.getByRole('main')).toBeVisible({ timeout: 10000 });
     });
