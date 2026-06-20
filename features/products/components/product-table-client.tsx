@@ -10,6 +10,7 @@ import { DataTable, type Column } from '@/components/ui/data-table';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/format';
+import { TESTIDS, testId } from '@/e2e/testids';
 import { useProducts, useDeleteProduct } from '../hooks/use-products';
 import type { Product, ProductQuery, ProductPageResult } from '../types/product';
 
@@ -217,6 +218,7 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
       render: (_, row) => (
         <div className="flex items-center justify-center gap-1">
           <Button
+            data-testid={testId(TESTIDS.PRODUCT_EDIT_BUTTON, row.id)}
             variant="outline"
             size="sm"
             onClick={() => router.push(`/products/${row.id}/edit`)}
@@ -224,6 +226,7 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
             編集
           </Button>
           <Button
+            data-testid={testId(TESTIDS.PRODUCT_DELETE_BUTTON, row.id)}
             variant="ghost"
             size="sm"
             className="text-destructive hover:text-destructive"
@@ -237,7 +240,7 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
   ];
 
   return (
-    <div className="space-y-6">
+    <div data-testid={TESTIDS.PRODUCT_PAGE} className="space-y-6">
       {/* Filters */}
       <FilterBar
         fields={filterFields}
@@ -246,7 +249,10 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
         onSearch={handleSearch}
         onReset={handleReset}
         actions={
-          <Button onClick={() => router.push('/products/new')}>
+          <Button
+            data-testid={TESTIDS.PRODUCT_NEW_BUTTON}
+            onClick={() => router.push('/products/new')}
+          >
             <Plus className="mr-2 h-4 w-4" />
             新規登録
           </Button>
@@ -260,6 +266,7 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
 
       {/* Data Table */}
       <DataTable
+        dataTestId={TESTIDS.PRODUCT_TABLE}
         columns={columns}
         data={displayData?.list || []}
         getRowKey={(row) => row.id}

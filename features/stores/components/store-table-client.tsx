@@ -10,6 +10,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/format';
+import { TESTIDS, testId } from '@/e2e/testids';
 import { useStores, useDeleteStore } from '../hooks/use-stores';
 import {
   StoreStatus,
@@ -217,6 +218,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
       render: (_, row) => (
         <div className="flex items-center justify-center gap-1">
           <Button
+            data-testid={testId(TESTIDS.STORE_EDIT_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -228,6 +230,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
             <Edit className="h-4 w-4" />
           </Button>
           <Button
+            data-testid={testId(TESTIDS.STORE_INVENTORY_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -239,6 +242,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
             <Boxes className="h-4 w-4" />
           </Button>
           <Button
+            data-testid={testId(TESTIDS.STORE_DELETE_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -255,7 +259,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
   ];
 
   return (
-    <div className="space-y-4">
+    <div data-testid={TESTIDS.STORE_PAGE} className="space-y-4">
       <FilterBar
         fields={filterFields}
         values={filterValues}
@@ -263,7 +267,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
         onSearch={handleSearch}
         onReset={handleReset}
         actions={
-          <Button onClick={() => router.push('/stores/new')}>
+          <Button data-testid={TESTIDS.STORE_NEW_BUTTON} onClick={() => router.push('/stores/new')}>
             <Plus className="mr-2 h-4 w-4" />
             新規登録
           </Button>
@@ -271,6 +275,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
       />
 
       <DataTable
+        dataTestId={TESTIDS.STORE_TABLE}
         columns={columns}
         data={displayData?.list || []}
         getRowKey={(row) => row.id}

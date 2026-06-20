@@ -12,6 +12,7 @@ import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { formatRelativeTime, formatDateTime } from '@/lib/format';
+import { TESTIDS, testId } from '@/e2e/testids';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
 import { useDevices, useDeleteDevice } from '../hooks/use-devices';
 import {
@@ -258,6 +259,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
       render: (_, row) => (
         <div className="flex items-center justify-center gap-1">
           <Button
+            data-testid={testId(TESTIDS.DEVICE_EDIT_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -269,6 +271,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
             <Edit className="h-4 w-4" />
           </Button>
           <Button
+            data-testid={testId(TESTIDS.DEVICE_DELETE_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -285,7 +288,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
   ];
 
   return (
-    <div className="space-y-6">
+    <div data-testid={TESTIDS.DEVICE_PAGE} className="space-y-6">
       {/* Filters */}
       <FilterBar
         fields={filterFields}
@@ -294,7 +297,10 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
         onSearch={handleSearch}
         onReset={handleReset}
         actions={
-          <Button onClick={() => router.push('/devices/new')}>
+          <Button
+            data-testid={TESTIDS.DEVICE_NEW_BUTTON}
+            onClick={() => router.push('/devices/new')}
+          >
             <Plus className="mr-2 h-4 w-4" />
             新規登録
           </Button>
@@ -311,6 +317,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
 
       {/* Data Table */}
       <DataTable
+        dataTestId={TESTIDS.DEVICE_TABLE}
         columns={columns}
         data={displayData?.list || []}
         getRowKey={(row) => row.id}
@@ -326,7 +333,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
 
       {/* Status Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-muted/30">
+        <Card data-testid={TESTIDS.DEVICE_SUMMARY_TOTAL} className="bg-muted/30">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-primary/10 p-3">
@@ -340,7 +347,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
           </CardContent>
         </Card>
 
-        <Card className="bg-success/5">
+        <Card data-testid={TESTIDS.DEVICE_SUMMARY_ONLINE} className="bg-success/5">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-success/10 p-3">
@@ -354,7 +361,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
           </CardContent>
         </Card>
 
-        <Card className="bg-destructive/5">
+        <Card data-testid={TESTIDS.DEVICE_SUMMARY_DISCONNECTED} className="bg-destructive/5">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-destructive/10 p-3">
@@ -368,7 +375,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
           </CardContent>
         </Card>
 
-        <Card className="bg-warning/5">
+        <Card data-testid={TESTIDS.DEVICE_SUMMARY_MAINTENANCE} className="bg-warning/5">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-warning/10 p-3">

@@ -10,6 +10,7 @@ import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { Progress } from '@/components/ui/progress';
 import { formatCurrency, formatRelativeTime, formatDateTime, formatPercent } from '@/lib/format';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
+import { TESTIDS, testId } from '@/e2e/testids';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
 import { useTransactions } from '../hooks/use-transactions';
 import { TransactionDetailDialog } from './transaction-detail-dialog';
@@ -161,6 +162,7 @@ export function TransactionTableClient({
       render: (_, row) => (
         <a
           href="#"
+          data-testid={testId(TESTIDS.TRANSACTION_DETAIL_LINK, row.id)}
           className="font-mono text-sm text-primary hover:underline"
           onClick={(e) => {
             e.preventDefault();
@@ -220,6 +222,7 @@ export function TransactionTableClient({
       align: 'center',
       render: (_, row) => (
         <Button
+          data-testid={testId(TESTIDS.TRANSACTION_DETAIL_BUTTON, row.id)}
           variant="ghost"
           size="icon"
           onClick={(e) => {
@@ -262,11 +265,11 @@ export function TransactionTableClient({
   const previousPeriodComparison = '+11.9%';
 
   return (
-    <div className="space-y-6">
+    <div data-testid={TESTIDS.TRANSACTION_PAGE} className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Total Sales Card */}
-        <Card>
+        <Card data-testid={TESTIDS.TRANSACTION_SUMMARY_SALES}>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-muted-foreground">売り上げ</span>
@@ -280,7 +283,7 @@ export function TransactionTableClient({
         </Card>
 
         {/* Transaction Count Card */}
-        <Card>
+        <Card data-testid={TESTIDS.TRANSACTION_SUMMARY_COUNT}>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-muted-foreground">件数</span>
@@ -299,7 +302,7 @@ export function TransactionTableClient({
         </Card>
 
         {/* Payment Method Distribution Card */}
-        <Card>
+        <Card data-testid={TESTIDS.TRANSACTION_SUMMARY_PAYMENT}>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm text-muted-foreground">決済方法分布</span>
@@ -340,7 +343,11 @@ export function TransactionTableClient({
         onSearch={handleSearch}
         onReset={handleReset}
         actions={
-          <Button variant="outline" onClick={handleExportCSV}>
+          <Button
+            data-testid={TESTIDS.TRANSACTION_EXPORT_BUTTON}
+            variant="outline"
+            onClick={handleExportCSV}
+          >
             <Download className="mr-2 h-4 w-4" />
             CSV出力
           </Button>
@@ -349,6 +356,7 @@ export function TransactionTableClient({
 
       {/* Data Table */}
       <DataTable
+        dataTestId={TESTIDS.TRANSACTION_TABLE}
         columns={columns}
         data={displayData?.list || []}
         getRowKey={(row) => row.id}

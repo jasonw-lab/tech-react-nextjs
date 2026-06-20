@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { TESTIDS } from '@/e2e/testids';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
 import { deviceFormSchema, type DeviceFormValues } from '../schemas/device-schema';
 import { useCreateDevice, useUpdateDevice } from '../hooks/use-devices';
@@ -104,12 +105,17 @@ export function DeviceForm({ device, mode }: DeviceFormProps) {
         <CardTitle>{mode === 'create' ? 'デバイス登録' : 'デバイス編集'}</CardTitle>
       </CardHeader>
       <CardContent>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form
+          data-testid={TESTIDS.DEVICE_FORM}
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-4"
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="deviceCode">デバイスコード</Label>
               <Input
                 id="deviceCode"
+                data-testid={TESTIDS.DEVICE_FORM_CODE}
                 {...form.register('deviceCode')}
                 disabled={mode === 'edit'}
                 placeholder="自動採番 (空欄可)"
@@ -125,7 +131,12 @@ export function DeviceForm({ device, mode }: DeviceFormProps) {
               <Label htmlFor="deviceName">
                 デバイス名 <span className="text-destructive">*</span>
               </Label>
-              <Input id="deviceName" {...form.register('deviceName')} placeholder="決済端末1" />
+              <Input
+                id="deviceName"
+                data-testid={TESTIDS.DEVICE_FORM_NAME}
+                {...form.register('deviceName')}
+                placeholder="決済端末1"
+              />
               {form.formState.errors.deviceName && (
                 <p className="text-sm text-destructive">
                   {form.formState.errors.deviceName.message}
@@ -143,7 +154,7 @@ export function DeviceForm({ device, mode }: DeviceFormProps) {
                 value={form.watch('storeId') ? String(form.watch('storeId')) : ''}
                 onValueChange={(v) => form.setValue('storeId', parseInt(v, 10))}
               >
-                <SelectTrigger>
+                <SelectTrigger data-testid={TESTIDS.DEVICE_FORM_STORE}>
                   <SelectValue placeholder="店舗を選択" />
                 </SelectTrigger>
                 <SelectContent>
@@ -167,7 +178,7 @@ export function DeviceForm({ device, mode }: DeviceFormProps) {
                   form.setValue('deviceType', v as DeviceFormValues['deviceType'])
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger data-testid={TESTIDS.DEVICE_FORM_TYPE}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -188,7 +199,7 @@ export function DeviceForm({ device, mode }: DeviceFormProps) {
                 value={form.watch('status')}
                 onValueChange={(v) => form.setValue('status', v as DeviceFormValues['status'])}
               >
-                <SelectTrigger>
+                <SelectTrigger data-testid={TESTIDS.DEVICE_FORM_STATUS}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -206,6 +217,7 @@ export function DeviceForm({ device, mode }: DeviceFormProps) {
                 <Label htmlFor="lastHeartbeat">最終Heartbeat</Label>
                 <Input
                   id="lastHeartbeat"
+                  data-testid={TESTIDS.DEVICE_FORM_LAST_HEARTBEAT}
                   type="datetime-local"
                   {...form.register('lastHeartbeat')}
                 />
@@ -216,7 +228,12 @@ export function DeviceForm({ device, mode }: DeviceFormProps) {
           {watchStatus === DeviceStatus.ERROR && (
             <div className="space-y-2">
               <Label htmlFor="errorCode">エラーコード</Label>
-              <Input id="errorCode" {...form.register('errorCode')} placeholder="ERR-001" />
+              <Input
+                id="errorCode"
+                data-testid={TESTIDS.DEVICE_FORM_ERROR_CODE}
+                {...form.register('errorCode')}
+                placeholder="ERR-001"
+              />
             </div>
           )}
 
@@ -224,6 +241,7 @@ export function DeviceForm({ device, mode }: DeviceFormProps) {
             <Label htmlFor="metadataJson">備考 (JSON)</Label>
             <Textarea
               id="metadataJson"
+              data-testid={TESTIDS.DEVICE_FORM_METADATA}
               {...form.register('metadataJson')}
               placeholder='{"serial": "ABC123", "model": "XYZ-100"}'
               rows={3}
@@ -234,10 +252,15 @@ export function DeviceForm({ device, mode }: DeviceFormProps) {
           </div>
 
           <div className="flex gap-2 pt-4">
-            <Button type="submit" disabled={isSubmitting}>
+            <Button data-testid={TESTIDS.DEVICE_FORM_SUBMIT} type="submit" disabled={isSubmitting}>
               {isSubmitting ? '保存中...' : mode === 'create' ? '登録' : '更新'}
             </Button>
-            <Button type="button" variant="outline" onClick={() => router.push('/devices')}>
+            <Button
+              data-testid={TESTIDS.DEVICE_FORM_CANCEL}
+              type="button"
+              variant="outline"
+              onClick={() => router.push('/devices')}
+            >
               キャンセル
             </Button>
           </div>

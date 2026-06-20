@@ -305,12 +305,37 @@ const server = createServer(async (req, res) => {
     if ((path === '/retail/stores' || path === '/retail/stores/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
+      const storeName = url.searchParams.get('storeName') || '';
+      const status = url.searchParams.get('status') || '';
+
+      let filtered = [...mockStores];
+      if (storeName) {
+        filtered = filtered.filter((s) =>
+          s.storeName.toLowerCase().includes(storeName.toLowerCase())
+        );
+      }
+      if (status) {
+        filtered = filtered.filter((s) => s.status === status);
+      }
 
       const start = (pageNum - 1) * pageSize;
-      const list = mockStores.slice(start, start + pageSize);
+      const list = filtered.slice(start, start + pageSize);
 
       res.writeHead(200);
-      res.end(apiResponse({ list, total: mockStores.length }));
+      res.end(apiResponse({ list, total: filtered.length }));
+      return;
+    }
+
+    // Stores: Create
+    if (path === '/retail/stores' && method === 'POST') {
+      const newStore = {
+        id: mockStores.length + 1,
+        ...body,
+        createTime: new Date().toISOString(),
+        updateTime: new Date().toISOString(),
+      };
+      res.writeHead(200);
+      res.end(apiResponse(newStore));
       return;
     }
 
@@ -389,12 +414,45 @@ const server = createServer(async (req, res) => {
     if ((path === '/retail/devices' || path === '/retail/devices/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
+      const deviceName = url.searchParams.get('deviceName') || '';
+      const storeId = url.searchParams.get('storeId') || '';
+      const deviceType = url.searchParams.get('deviceType') || '';
+      const status = url.searchParams.get('status') || '';
+
+      let filtered = [...mockDevices];
+      if (deviceName) {
+        filtered = filtered.filter((d) =>
+          d.deviceName.toLowerCase().includes(deviceName.toLowerCase())
+        );
+      }
+      if (storeId) {
+        filtered = filtered.filter((d) => String(d.storeId) === storeId);
+      }
+      if (deviceType) {
+        filtered = filtered.filter((d) => d.deviceType === deviceType);
+      }
+      if (status) {
+        filtered = filtered.filter((d) => d.status === status);
+      }
 
       const start = (pageNum - 1) * pageSize;
-      const list = mockDevices.slice(start, start + pageSize);
+      const list = filtered.slice(start, start + pageSize);
 
       res.writeHead(200);
-      res.end(apiResponse({ list, total: mockDevices.length }));
+      res.end(apiResponse({ list, total: filtered.length }));
+      return;
+    }
+
+    // Devices: Create
+    if (path === '/retail/devices' && method === 'POST') {
+      const newDevice = {
+        id: mockDevices.length + 1,
+        ...body,
+        createTime: new Date().toISOString(),
+        updateTime: new Date().toISOString(),
+      };
+      res.writeHead(200);
+      res.end(apiResponse(newDevice));
       return;
     }
 
@@ -466,12 +524,49 @@ const server = createServer(async (req, res) => {
     if ((path === '/retail/inventories' || path === '/retail/inventory/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
+      const storeId = url.searchParams.get('storeId') || '';
+      const productName = url.searchParams.get('productName') || '';
+      const status = url.searchParams.get('status') || '';
+
+      let filtered = [...mockInventory];
+      if (storeId) {
+        filtered = filtered.filter((i) => String(i.storeId) === storeId);
+      }
+      if (productName) {
+        filtered = filtered.filter((i) =>
+          i.productName.toLowerCase().includes(productName.toLowerCase())
+        );
+      }
+      if (status) {
+        filtered = filtered.filter((i) => i.status === status);
+      }
 
       const start = (pageNum - 1) * pageSize;
-      const list = mockInventory.slice(start, start + pageSize);
+      const list = filtered.slice(start, start + pageSize);
 
       res.writeHead(200);
-      res.end(apiResponse({ list, total: mockInventory.length }));
+      res.end(apiResponse({ list, total: filtered.length }));
+      return;
+    }
+
+    // Inventory transactions: history list
+    if (path === '/retail/inventory-transactions/page' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse({ list: [], total: 0 }));
+      return;
+    }
+
+    // Inventory transactions: inbound (replenish)
+    if (path === '/retail/inventory-transactions/inbound' && method === 'POST') {
+      res.writeHead(200);
+      res.end(apiResponse(null));
+      return;
+    }
+
+    // Inventory transactions: outbound (dispose)
+    if (path === '/retail/inventory-transactions/outbound' && method === 'POST') {
+      res.writeHead(200);
+      res.end(apiResponse(null));
       return;
     }
 
@@ -479,12 +574,28 @@ const server = createServer(async (req, res) => {
     if ((path === '/retail/sales' || path === '/retail/transactions/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 20;
+      const orderNumber = url.searchParams.get('orderNumber') || '';
+      const storeId = url.searchParams.get('storeId') || '';
+      const paymentMethod = url.searchParams.get('paymentMethod') || '';
+
+      let filtered = [...mockTransactions];
+      if (orderNumber) {
+        filtered = filtered.filter((t) =>
+          t.orderNumber.toLowerCase().includes(orderNumber.toLowerCase())
+        );
+      }
+      if (storeId) {
+        filtered = filtered.filter((t) => String(t.storeId) === storeId);
+      }
+      if (paymentMethod) {
+        filtered = filtered.filter((t) => t.paymentMethod === paymentMethod);
+      }
 
       const start = (pageNum - 1) * pageSize;
-      const list = mockTransactions.slice(start, start + pageSize);
+      const list = filtered.slice(start, start + pageSize);
 
       res.writeHead(200);
-      res.end(apiResponse({ list, total: mockTransactions.length }));
+      res.end(apiResponse({ list, total: filtered.length }));
       return;
     }
 
@@ -503,12 +614,58 @@ const server = createServer(async (req, res) => {
     if ((path === '/users' || path === '/users/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
+      const keywords = url.searchParams.get('keywords') || '';
+      const status = url.searchParams.get('status') || '';
+
+      let filtered = [...mockSystemUsers];
+      if (keywords) {
+        const kw = keywords.toLowerCase();
+        filtered = filtered.filter(
+          (u) =>
+            u.username.toLowerCase().includes(kw) ||
+            u.nickname.toLowerCase().includes(kw) ||
+            (u.mobile && u.mobile.toLowerCase().includes(kw))
+        );
+      }
+      if (status) {
+        const s = parseInt(status, 10);
+        filtered = filtered.filter((u) => u.status === s);
+      }
 
       const start = (pageNum - 1) * pageSize;
-      const list = mockSystemUsers.slice(start, start + pageSize);
-
+      const list = filtered.slice(start, start + pageSize);
       res.writeHead(200);
-      res.end(apiResponse({ list, total: mockSystemUsers.length }));
+      res.end(apiResponse({ list, total: filtered.length }));
+      return;
+    }
+
+    // System: User by ID
+    const userMatch = path.match(/^\/users\/(\d+)$/);
+    if (userMatch) {
+      const id = Number(userMatch[1]);
+      const user = mockSystemUsers.find((u) => u.id === id);
+      if (!user) {
+        res.writeHead(404);
+        res.end(JSON.stringify({ code: 'B0001', msg: 'User not found', data: null }));
+        return;
+      }
+      if (method === 'GET' || method === 'PUT') {
+        res.writeHead(200);
+        res.end(apiResponse({ ...user, ...body, updateTime: new Date().toISOString() }));
+        return;
+      }
+    }
+
+    if (path === '/users' && (method === 'POST' || method === 'DELETE')) {
+      res.writeHead(200);
+      res.end(apiResponse(null));
+      return;
+    }
+
+    const userPasswordMatch = path.match(/^\/users\/(\d+)\/password$/);
+    if (userPasswordMatch && method === 'PATCH') {
+      res.writeHead(200);
+      res.end(apiResponse(null));
       return;
     }
 
@@ -516,12 +673,20 @@ const server = createServer(async (req, res) => {
     if ((path === '/roles' || path === '/roles/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
+      const keywords = url.searchParams.get('keywords') || '';
+
+      let filtered = [...mockRoles];
+      if (keywords) {
+        const kw = keywords.toLowerCase();
+        filtered = filtered.filter(
+          (r) => r.name.toLowerCase().includes(kw) || r.code.toLowerCase().includes(kw)
+        );
+      }
 
       const start = (pageNum - 1) * pageSize;
-      const list = mockRoles.slice(start, start + pageSize);
-
+      const list = filtered.slice(start, start + pageSize);
       res.writeHead(200);
-      res.end(apiResponse({ list, total: mockRoles.length }));
+      res.end(apiResponse({ list, total: filtered.length }));
       return;
     }
 
@@ -536,16 +701,167 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // System: Role form
+    const roleFormMatch = path.match(/^\/roles\/(\d+)\/form$/);
+    if (roleFormMatch && method === 'GET') {
+      const id = Number(roleFormMatch[1]);
+      const role = mockRoles.find((r) => r.id === id);
+      if (!role) {
+        res.writeHead(404);
+        res.end(JSON.stringify({ code: 'B0001', msg: 'Role not found', data: null }));
+        return;
+      }
+      res.writeHead(200);
+      res.end(apiResponse(role));
+      return;
+    }
+
+    // System: Role menu ids
+    const roleMenuIdsMatch = path.match(/^\/roles\/(\d+)\/menu-ids$/);
+    if (roleMenuIdsMatch && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse([1, 2]));
+      return;
+    }
+
+    // System: Role menus
+    const roleMenusMatch = path.match(/^\/roles\/(\d+)\/menus$/);
+    if (roleMenusMatch && method === 'PUT') {
+      res.writeHead(200);
+      res.end(apiResponse(null));
+      return;
+    }
+
+    // System: Role CRUD
+    const roleMatch = path.match(/^\/roles\/(\d+)$/);
+    if (roleMatch) {
+      const id = Number(roleMatch[1]);
+      const role = mockRoles.find((r) => r.id === id);
+      if (!role) {
+        res.writeHead(404);
+        res.end(JSON.stringify({ code: 'B0001', msg: 'Role not found', data: null }));
+        return;
+      }
+      if (method === 'GET' || method === 'PUT') {
+        res.writeHead(200);
+        res.end(apiResponse({ ...role, ...body, updateTime: new Date().toISOString() }));
+        return;
+      }
+      if (method === 'DELETE') {
+        res.writeHead(200);
+        res.end(apiResponse(null));
+        return;
+      }
+    }
+
+    if (path === '/roles' && method === 'POST') {
+      const newRole = {
+        id: mockRoles.length + 1,
+        ...body,
+        createTime: new Date().toISOString(),
+        updateTime: new Date().toISOString(),
+      };
+      res.writeHead(200);
+      res.end(apiResponse(newRole));
+      return;
+    }
+
+    // System: Menus
+    if (path === '/menus' && method === 'GET') {
+      const keywords = url.searchParams.get('keywords') || '';
+      let filtered = [...mockMenus];
+      if (keywords) {
+        const kw = keywords.toLowerCase();
+        filtered = filtered.filter((m) => m.name.toLowerCase().includes(kw));
+      }
+      res.writeHead(200);
+      res.end(apiResponse(filtered));
+      return;
+    }
+
+    if (path === '/menus/options' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse(mockMenus));
+      return;
+    }
+
+    // System: Menu form
+    const menuFormMatch = path.match(/^\/menus\/(\d+)\/form$/);
+    if (menuFormMatch && method === 'GET') {
+      const id = Number(menuFormMatch[1]);
+      const menu = mockMenus.find((m) => m.id === id);
+      if (!menu) {
+        res.writeHead(404);
+        res.end(JSON.stringify({ code: 'B0001', msg: 'Menu not found', data: null }));
+        return;
+      }
+      res.writeHead(200);
+      res.end(apiResponse(menu));
+      return;
+    }
+
+    // System: Menu CRUD
+    const menuMatch = path.match(/^\/menus\/(\d+)$/);
+    if (menuMatch) {
+      const id = Number(menuMatch[1]);
+      const menu = mockMenus.find((m) => m.id === id);
+      if (!menu) {
+        res.writeHead(404);
+        res.end(JSON.stringify({ code: 'B0001', msg: 'Menu not found', data: null }));
+        return;
+      }
+      if (method === 'GET' || method === 'PUT') {
+        res.writeHead(200);
+        res.end(apiResponse({ ...menu, ...body, updateTime: new Date().toISOString() }));
+        return;
+      }
+      if (method === 'DELETE') {
+        res.writeHead(200);
+        res.end(apiResponse(null));
+        return;
+      }
+    }
+
+    if (path === '/menus' && method === 'POST') {
+      const newMenu = {
+        id: mockMenus.length + 1,
+        ...body,
+        createTime: new Date().toISOString(),
+        updateTime: new Date().toISOString(),
+      };
+      res.writeHead(200);
+      res.end(apiResponse(newMenu));
+      return;
+    }
+
     // System: Departments
     if (path === '/depts' && method === 'GET') {
+      const keywords = url.searchParams.get('keywords') || '';
+      const status = url.searchParams.get('status') || '';
+
+      const filterDepts = (depts: typeof mockDepts) => {
+        return depts
+          .map((d) => {
+            const children = d.children ? filterDepts(d.children as typeof mockDepts) : [];
+            const matchesKeyword = keywords
+              ? d.name.toLowerCase().includes(keywords.toLowerCase())
+              : true;
+            const matchesStatus = status ? String(d.status) === status : true;
+            if ((matchesKeyword && matchesStatus) || children.length > 0) {
+              return { ...d, children };
+            }
+            return null;
+          })
+          .filter(Boolean);
+      };
+
       res.writeHead(200);
-      res.end(apiResponse(mockDepts));
+      res.end(apiResponse(filterDepts(mockDepts)));
       return;
     }
 
     // System: Department options (for select dropdowns)
     if (path === '/depts/options' && method === 'GET') {
-      // Flatten department tree to options format
       const flattenDepts = (
         depts: typeof mockDepts,
         result: Array<{ value: number; label: string }> = []
@@ -563,10 +879,72 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    // System: Menus
-    if ((path === '/menus' || path === '/menus/options') && method === 'GET') {
+    // System: Dept form
+    const deptFormMatch = path.match(/^\/depts\/(\d+)\/form$/);
+    if (deptFormMatch && method === 'GET') {
+      const id = Number(deptFormMatch[1]);
+      const findDept = (depts: typeof mockDepts): (typeof mockDepts)[0] | undefined => {
+        for (const d of depts) {
+          if (d.id === id) return d;
+          if (d.children) {
+            const found = findDept(d.children as typeof mockDepts);
+            if (found) return found;
+          }
+        }
+        return undefined;
+      };
+      const dept = findDept(mockDepts);
+      if (!dept) {
+        res.writeHead(404);
+        res.end(JSON.stringify({ code: 'B0001', msg: 'Dept not found', data: null }));
+        return;
+      }
       res.writeHead(200);
-      res.end(apiResponse(mockMenus));
+      res.end(apiResponse(dept));
+      return;
+    }
+
+    // System: Dept CRUD
+    const deptMatch = path.match(/^\/depts\/(\d+)$/);
+    if (deptMatch) {
+      const id = Number(deptMatch[1]);
+      const findDept = (depts: typeof mockDepts): (typeof mockDepts)[0] | undefined => {
+        for (const d of depts) {
+          if (d.id === id) return d;
+          if (d.children) {
+            const found = findDept(d.children as typeof mockDepts);
+            if (found) return found;
+          }
+        }
+        return undefined;
+      };
+      const dept = findDept(mockDepts);
+      if (!dept) {
+        res.writeHead(404);
+        res.end(JSON.stringify({ code: 'B0001', msg: 'Dept not found', data: null }));
+        return;
+      }
+      if (method === 'GET' || method === 'PUT') {
+        res.writeHead(200);
+        res.end(apiResponse({ ...dept, ...body, updateTime: new Date().toISOString() }));
+        return;
+      }
+      if (method === 'DELETE') {
+        res.writeHead(200);
+        res.end(apiResponse(null));
+        return;
+      }
+    }
+
+    if (path === '/depts' && method === 'POST') {
+      const newDept = {
+        id: 10 + mockDepts.length,
+        ...body,
+        createTime: new Date().toISOString(),
+        updateTime: new Date().toISOString(),
+      };
+      res.writeHead(200);
+      res.end(apiResponse(newDept));
       return;
     }
 
@@ -574,12 +952,69 @@ const server = createServer(async (req, res) => {
     if ((path === '/dicts' || path === '/dicts/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
+      const keywords = url.searchParams.get('keywords') || '';
+
+      let filtered = [...mockDicts];
+      if (keywords) {
+        const kw = keywords.toLowerCase();
+        filtered = filtered.filter(
+          (d) => d.name.toLowerCase().includes(kw) || d.code.toLowerCase().includes(kw)
+        );
+      }
 
       const start = (pageNum - 1) * pageSize;
-      const list = mockDicts.slice(start, start + pageSize);
-
+      const list = filtered.slice(start, start + pageSize);
       res.writeHead(200);
-      res.end(apiResponse({ list, total: mockDicts.length }));
+      res.end(apiResponse({ list, total: filtered.length }));
+      return;
+    }
+
+    // System: Dict form
+    const dictFormMatch = path.match(/^\/dicts\/(\d+)\/form$/);
+    if (dictFormMatch && method === 'GET') {
+      const id = Number(dictFormMatch[1]);
+      const dict = mockDicts.find((d) => d.id === id);
+      if (!dict) {
+        res.writeHead(404);
+        res.end(JSON.stringify({ code: 'B0001', msg: 'Dict not found', data: null }));
+        return;
+      }
+      res.writeHead(200);
+      res.end(apiResponse(dict));
+      return;
+    }
+
+    // System: Dict CRUD
+    const dictMatch = path.match(/^\/dicts\/(\d+)$/);
+    if (dictMatch) {
+      const id = Number(dictMatch[1]);
+      const dict = mockDicts.find((d) => d.id === id);
+      if (!dict) {
+        res.writeHead(404);
+        res.end(JSON.stringify({ code: 'B0001', msg: 'Dict not found', data: null }));
+        return;
+      }
+      if (method === 'GET' || method === 'PUT') {
+        res.writeHead(200);
+        res.end(apiResponse({ ...dict, ...body, updateTime: new Date().toISOString() }));
+        return;
+      }
+      if (method === 'DELETE') {
+        res.writeHead(200);
+        res.end(apiResponse(null));
+        return;
+      }
+    }
+
+    if (path === '/dicts' && method === 'POST') {
+      const newDict = {
+        id: mockDicts.length + 1,
+        ...body,
+        createTime: new Date().toISOString(),
+        updateTime: new Date().toISOString(),
+      };
+      res.writeHead(200);
+      res.end(apiResponse(newDict));
       return;
     }
 
@@ -587,12 +1022,23 @@ const server = createServer(async (req, res) => {
     if ((path === '/logs' || path === '/logs/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
+      const keywords = url.searchParams.get('keywords') || '';
+
+      let filtered = [...mockLogs];
+      if (keywords) {
+        const kw = keywords.toLowerCase();
+        filtered = filtered.filter(
+          (l) =>
+            l.module.toLowerCase().includes(kw) ||
+            l.content.toLowerCase().includes(kw) ||
+            l.operator.toLowerCase().includes(kw)
+        );
+      }
 
       const start = (pageNum - 1) * pageSize;
-      const list = mockLogs.slice(start, start + pageSize);
-
+      const list = filtered.slice(start, start + pageSize);
       res.writeHead(200);
-      res.end(apiResponse({ list, total: mockLogs.length }));
+      res.end(apiResponse({ list, total: filtered.length }));
       return;
     }
 

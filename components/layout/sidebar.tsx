@@ -24,7 +24,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { useAppStore } from '@/store/app-store';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS, testId } from '@/e2e/testids';
 
 interface NavItem {
   titleKey: string;
@@ -78,12 +78,15 @@ function NavItemComponent({
   const Icon = item.icon;
   const title = t(item.titleKey);
 
+  const navLinkTestId = testId(TESTIDS.SIDEBAR_NAV_LINK, item.href);
+
   if (collapsed) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
           <Link
             href={item.href}
+            data-testid={navLinkTestId}
             className={cn(
               'flex h-10 w-full items-center justify-center rounded-md transition-all duration-200',
               isActive
@@ -102,6 +105,7 @@ function NavItemComponent({
   return (
     <Link
       href={item.href}
+      data-testid={navLinkTestId}
       className={cn(
         'flex h-10 items-center gap-3 rounded-md px-4 transition-all duration-200',
         isActive
@@ -237,6 +241,7 @@ export function Sidebar() {
           {/* Logout */}
           {!sidebarCollapsed ? (
             <button
+              data-testid={TESTIDS.SIDEBAR_LOGOUT}
               onClick={handleLogout}
               className="flex h-10 w-full items-center gap-3 rounded-md px-4 text-sidebar-foreground hover:text-white transition-all"
             >
@@ -247,6 +252,7 @@ export function Sidebar() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
+                  data-testid={TESTIDS.SIDEBAR_LOGOUT}
                   onClick={handleLogout}
                   aria-label={tAuth('logout')}
                   className="flex h-10 w-full items-center justify-center rounded-md text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white transition-all"
@@ -260,6 +266,7 @@ export function Sidebar() {
 
           {/* Collapse Toggle */}
           <button
+            data-testid={TESTIDS.SIDEBAR_TOGGLE}
             onClick={toggleSidebarCollapse}
             aria-label="サイドバーを折りたたむ"
             className="flex h-10 w-full items-center justify-center rounded-md text-sidebar-foreground hover:bg-sidebar-accent hover:text-white transition-all mt-2"

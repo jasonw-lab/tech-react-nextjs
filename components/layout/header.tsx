@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAppStore } from '@/store/app-store';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { TESTIDS } from '@/e2e/testids';
 
 interface HeaderProps {
   user?: {
@@ -82,17 +83,24 @@ export function Header({ user }: HeaderProps) {
   };
 
   return (
-    <header className="flex justify-between items-center w-full px-6 h-16 bg-surface-container-lowest border-b border-outline-variant/30 shadow-sm sticky top-0 z-40">
+    <header
+      data-testid={TESTIDS.LAYOUT_HEADER}
+      className="flex justify-between items-center w-full px-6 h-16 bg-surface-container-lowest border-b border-outline-variant/30 shadow-sm sticky top-0 z-40"
+    >
       {/* Left: Menu toggle and Breadcrumbs */}
       <div className="flex items-center gap-4">
         <button
+          data-testid={TESTIDS.HEADER_MENU_TOGGLE}
           onClick={toggleSidebarCollapse}
           aria-label="サイドバーを開閉"
           className="p-2 rounded-full text-outline hover:bg-surface-container-low transition-colors"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <nav className="flex items-center space-x-2 text-sm">
+        <nav
+          data-testid={TESTIDS.HEADER_BREADCRUMB}
+          className="flex items-center space-x-2 text-sm"
+        >
           {breadcrumbs.map((crumb, index) => (
             <span key={crumb.href} className="flex items-center">
               {index > 0 && <span className="text-outline-variant mx-2">/</span>}
@@ -115,6 +123,7 @@ export function Header({ user }: HeaderProps) {
       <div className="flex items-center gap-2">
         {/* Fullscreen */}
         <button
+          data-testid={TESTIDS.HEADER_FULLSCREEN}
           onClick={handleFullscreen}
           aria-label="全画面表示"
           className="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low transition-colors"
@@ -127,6 +136,7 @@ export function Header({ user }: HeaderProps) {
 
         {/* Notifications */}
         <button
+          data-testid={TESTIDS.HEADER_NOTIFICATIONS}
           aria-label="通知"
           className="p-2 rounded-full text-on-surface-variant hover:bg-surface-container-low transition-colors relative"
         >
@@ -141,6 +151,7 @@ export function Header({ user }: HeaderProps) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
+              data-testid={TESTIDS.HEADER_USER_MENU}
               aria-label="ユーザー メニュー"
               className="flex items-center gap-3 pl-2 cursor-pointer group hover:bg-surface-container-low rounded-lg pr-2 py-1 transition-colors"
             >
@@ -163,7 +174,11 @@ export function Header({ user }: HeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="text-error cursor-pointer">
+            <DropdownMenuItem
+              data-testid={TESTIDS.HEADER_LOGOUT}
+              onClick={handleLogout}
+              className="text-error cursor-pointer"
+            >
               <LogOut className="mr-2 h-4 w-4" />
               {tAuth('logout')}
             </DropdownMenuItem>

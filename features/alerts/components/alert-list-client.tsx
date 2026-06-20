@@ -24,6 +24,7 @@ import { useAlertStore } from '../store/alert-store';
 import type { Alert, AlertPriority, AlertCategory } from '../types/alert';
 import { AlertPriorityLabel, AlertPriorityColor } from '../types/alert';
 import { cn } from '@/lib/utils';
+import { TESTIDS } from '@/e2e/testids';
 
 interface AlertListClientProps {
   initialAlerts: Alert[];
@@ -366,7 +367,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
   ];
 
   return (
-    <div className="space-y-6">
+    <div data-testid={TESTIDS.ALERT_PAGE} className="space-y-6">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1 text-sm text-muted-foreground">
         <span>Dashboard</span>
@@ -379,25 +380,27 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
       {/* Priority Tabs */}
       <Tabs value={selectedPriority} onValueChange={setSelectedPriority}>
         <div className="flex items-center justify-between">
-          <TabsList>
-            <TabsTrigger value="all">全て</TabsTrigger>
-            <TabsTrigger value="1" className="gap-2">
+          <TabsList data-testid={TESTIDS.ALERT_PRIORITY_TABS}>
+            <TabsTrigger data-testid={TESTIDS.ALERT_TAB_ALL} value="all">
+              全て
+            </TabsTrigger>
+            <TabsTrigger data-testid={TESTIDS.ALERT_TAB_P1} value="1" className="gap-2">
               <span className="bg-destructive text-destructive-foreground text-xs px-1.5 py-0.5 rounded">
                 P1
               </span>
               <span>{priorityCounts[1]}</span>件
             </TabsTrigger>
-            <TabsTrigger value="2" className="gap-2">
+            <TabsTrigger data-testid={TESTIDS.ALERT_TAB_P2} value="2" className="gap-2">
               <span className="bg-orange-500 text-white text-xs px-1.5 py-0.5 rounded">P2</span>
               <span>{priorityCounts[2]}</span>件
             </TabsTrigger>
-            <TabsTrigger value="3" className="gap-2">
+            <TabsTrigger data-testid={TESTIDS.ALERT_TAB_P3} value="3" className="gap-2">
               <span className="bg-warning text-warning-foreground text-xs px-1.5 py-0.5 rounded">
                 P3
               </span>
               <span>{priorityCounts[3]}</span>件
             </TabsTrigger>
-            <TabsTrigger value="4" className="gap-2">
+            <TabsTrigger data-testid={TESTIDS.ALERT_TAB_P4} value="4" className="gap-2">
               <span className="bg-info text-info-foreground text-xs px-1.5 py-0.5 rounded">P4</span>
               <span>{priorityCounts[4]}</span>件
             </TabsTrigger>
@@ -428,6 +431,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
 
         <TabsContent value={selectedPriority} className="mt-4">
           <DataTable
+            dataTestId={TESTIDS.ALERT_TABLE}
             columns={columns}
             data={filteredAlerts}
             getRowKey={(row) => row.id}
@@ -445,7 +449,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
       {/* Footer Info */}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>表示中 1-20件 / 全件 20</span>
-        <div className="flex items-center gap-2">
+        <div data-testid={TESTIDS.ALERT_CONNECTION_STATUS} className="flex items-center gap-2">
           <span
             className={cn('h-2 w-2 rounded-full', isConnected ? 'bg-success' : 'bg-destructive')}
           />
@@ -456,7 +460,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
       {/* Bottom Section: Network Stability & Incident Stores */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Network Stability Card */}
-        <Card>
+        <Card data-testid={TESTIDS.ALERT_NETWORK_STABILITY}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <Wifi className="h-4 w-4" />
@@ -473,7 +477,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
         </Card>
 
         {/* Incident Stores Card */}
-        <Card>
+        <Card data-testid={TESTIDS.ALERT_INCIDENT_STORES}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
               <Store className="h-4 w-4" />
@@ -495,7 +499,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
         </Card>
 
         {/* Real-time Alert Panel */}
-        <Card className="border-primary/50">
+        <Card data-testid={TESTIDS.ALERT_REALTIME_CARD} className="border-primary/50">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium flex items-center gap-2 text-primary">
               <Bell className="h-4 w-4" />
@@ -508,7 +512,11 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
                 全ての拠点の監視システムは現在、緊急対応 レベルに達しています。P1アラート発生時は
                 迅速なアラーム通知が必要です。
               </p>
-              <Button size="sm" className="w-full">
+              <Button
+                data-testid={TESTIDS.ALERT_NOTIFICATION_SETTINGS}
+                size="sm"
+                className="w-full"
+              >
                 <RefreshCw className="mr-2 h-4 w-4" />
                 通知設定の確認
               </Button>

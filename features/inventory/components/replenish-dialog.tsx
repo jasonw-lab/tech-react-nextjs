@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { TESTIDS } from '@/e2e/testids';
 import { useReplenish } from '../hooks/use-inventory';
 import type { Inventory } from '../types/inventory';
 
@@ -62,7 +63,7 @@ export function ReplenishDialog({ inventory, open, onClose }: ReplenishDialogPro
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent data-testid={TESTIDS.INVENTORY_REPLENISH_DIALOG}>
         <DialogHeader>
           <DialogTitle>📦 補充記録</DialogTitle>
         </DialogHeader>
@@ -91,6 +92,7 @@ export function ReplenishDialog({ inventory, open, onClose }: ReplenishDialogPro
             </Label>
             <Input
               id="quantity"
+              data-testid={TESTIDS.INVENTORY_REPLENISH_QUANTITY}
               type="number"
               min="1"
               value={form.quantity}
@@ -103,6 +105,7 @@ export function ReplenishDialog({ inventory, open, onClose }: ReplenishDialogPro
             <Label htmlFor="lotNumber">ロット番号</Label>
             <Input
               id="lotNumber"
+              data-testid={TESTIDS.INVENTORY_REPLENISH_LOT}
               value={form.lotNumber}
               onChange={(e) => setForm({ ...form, lotNumber: e.target.value })}
               placeholder="LOT-2026-0128"
@@ -113,6 +116,7 @@ export function ReplenishDialog({ inventory, open, onClose }: ReplenishDialogPro
             <Label htmlFor="expiryDate">賞味期限</Label>
             <Input
               id="expiryDate"
+              data-testid={TESTIDS.INVENTORY_REPLENISH_EXPIRY}
               type="date"
               value={form.expiryDate}
               onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
@@ -123,6 +127,7 @@ export function ReplenishDialog({ inventory, open, onClose }: ReplenishDialogPro
             <Label htmlFor="note">備考</Label>
             <Textarea
               id="note"
+              data-testid={TESTIDS.INVENTORY_REPLENISH_NOTE}
               value={form.note}
               onChange={(e) => setForm({ ...form, note: e.target.value })}
               placeholder="定期補充"
@@ -131,10 +136,19 @@ export function ReplenishDialog({ inventory, open, onClose }: ReplenishDialogPro
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              data-testid={TESTIDS.INVENTORY_REPLENISH_CANCEL}
+              type="button"
+              variant="outline"
+              onClick={onClose}
+            >
               キャンセル
             </Button>
-            <Button type="submit" disabled={replenish.isPending}>
+            <Button
+              data-testid={TESTIDS.INVENTORY_REPLENISH_SUBMIT}
+              type="submit"
+              disabled={replenish.isPending}
+            >
               {replenish.isPending ? '登録中...' : '登録'}
             </Button>
           </DialogFooter>

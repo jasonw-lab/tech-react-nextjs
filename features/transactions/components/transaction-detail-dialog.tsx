@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { TESTIDS } from '@/e2e/testids';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { PaymentMethodLabel, PaymentMethodIcon, type Transaction } from '../types/transaction';
 
@@ -43,7 +44,7 @@ export function TransactionDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent data-testid={TESTIDS.TRANSACTION_DETAIL_DIALOG} className="max-w-lg">
         <DialogHeader>
           <DialogTitle>💳 決済詳細 - {transaction.orderNumber}</DialogTitle>
         </DialogHeader>
@@ -92,6 +93,7 @@ export function TransactionDetailDialog({
                       {transaction.referenceId}
                     </code>
                     <Button
+                      data-testid={TESTIDS.TRANSACTION_COPY_REFERENCE}
                       variant="ghost"
                       size="icon"
                       className="h-6 w-6"
@@ -109,7 +111,10 @@ export function TransactionDetailDialog({
           {transaction.details && transaction.details.length > 0 && (
             <section>
               <h3 className="text-sm font-medium text-muted-foreground mb-2">購入商品</h3>
-              <div className="rounded-md border">
+              <div
+                data-testid={TESTIDS.TRANSACTION_DETAIL_ITEMS_TABLE}
+                className="rounded-md border"
+              >
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -146,7 +151,11 @@ export function TransactionDetailDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button
+            data-testid={TESTIDS.TRANSACTION_DETAIL_CLOSE}
+            variant="outline"
+            onClick={onClose}
+          >
             閉じる
           </Button>
         </DialogFooter>

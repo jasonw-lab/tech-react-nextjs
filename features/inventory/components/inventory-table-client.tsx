@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { TESTIDS, testId } from '@/e2e/testids';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
 import { useInventory } from '../hooks/use-inventory';
 import { ReplenishDialog } from './replenish-dialog';
@@ -200,10 +201,10 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
   const totalPages = Math.ceil((displayData?.total || 0) / params.pageSize);
 
   return (
-    <div className="space-y-6">
+    <div data-testid={TESTIDS.INVENTORY_PAGE} className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
+        <Card data-testid={TESTIDS.INVENTORY_SUMMARY_QUANTITY}>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-primary/10 p-3">
@@ -220,7 +221,10 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
           </CardContent>
         </Card>
 
-        <Card className={summary.lowStockCount > 0 ? 'border-destructive/50' : ''}>
+        <Card
+          data-testid={TESTIDS.INVENTORY_SUMMARY_LOW_STOCK}
+          className={summary.lowStockCount > 0 ? 'border-destructive/50' : ''}
+        >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-destructive/10 p-3">
@@ -237,7 +241,10 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
           </CardContent>
         </Card>
 
-        <Card className={summary.expiringCount > 0 ? 'border-warning/50' : ''}>
+        <Card
+          data-testid={TESTIDS.INVENTORY_SUMMARY_EXPIRING}
+          className={summary.expiringCount > 0 ? 'border-warning/50' : ''}
+        >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-warning/10 p-3">
@@ -254,7 +261,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
           </CardContent>
         </Card>
 
-        <Card>
+        <Card data-testid={TESTIDS.INVENTORY_SUMMARY_TURNOVER}>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-success/10 p-3">
@@ -281,11 +288,18 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
         onReset={handleReset}
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleExportCSV}>
+            <Button
+              data-testid={TESTIDS.INVENTORY_EXPORT_BUTTON}
+              variant="outline"
+              onClick={handleExportCSV}
+            >
               <Download className="mr-2 h-4 w-4" />
               CSVエクスポート
             </Button>
-            <Button onClick={() => router.push('/inventory/new')}>
+            <Button
+              data-testid={TESTIDS.INVENTORY_NEW_BUTTON}
+              onClick={() => router.push('/inventory/new')}
+            >
               <Plus className="mr-2 h-4 w-4" />
               新規在庫登録
             </Button>
@@ -293,7 +307,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
         }
       />
 
-      <div className="rounded-md border">
+      <div data-testid={TESTIDS.INVENTORY_TABLE} className="rounded-md border">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50">
@@ -331,10 +345,14 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
                 return (
                   <React.Fragment key={item.id}>
                     {/* Main row */}
-                    <TableRow className="hover:bg-muted/50">
+                    <TableRow
+                      data-testid={testId(TESTIDS.INVENTORY_TABLE_ROW, item.id)}
+                      className="hover:bg-muted/50"
+                    >
                       <TableCell>
                         {hasLots && (
                           <Button
+                            data-testid={testId(TESTIDS.INVENTORY_ROW_EXPAND, item.id)}
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
@@ -402,13 +420,19 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Button
+                            data-testid={testId(TESTIDS.INVENTORY_REPLENISH_BUTTON, item.id)}
                             variant="outline"
                             size="sm"
                             onClick={() => setReplenishTarget(item)}
                           >
                             補充
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => setHistoryTarget(item)}>
+                          <Button
+                            data-testid={testId(TESTIDS.INVENTORY_HISTORY_BUTTON, item.id)}
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setHistoryTarget(item)}
+                          >
                             確認
                           </Button>
                         </div>
@@ -446,6 +470,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
                           <TableCell></TableCell>
                           <TableCell>
                             <Button
+                              data-testid={testId(TESTIDS.INVENTORY_DISPOSE_BUTTON, lot.id)}
                               variant="ghost"
                               size="sm"
                               className="text-destructive hover:text-destructive"
@@ -473,6 +498,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
           </p>
           <div className="flex items-center gap-2">
             <Button
+              data-testid={TESTIDS.INVENTORY_PREV_PAGE}
               variant="outline"
               size="sm"
               onClick={() => handlePageChange(params.pageNum - 1)}
@@ -484,6 +510,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
               {params.pageNum} / {totalPages}
             </span>
             <Button
+              data-testid={TESTIDS.INVENTORY_NEXT_PAGE}
               variant="outline"
               size="sm"
               onClick={() => handlePageChange(params.pageNum + 1)}
