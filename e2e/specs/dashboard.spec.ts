@@ -12,6 +12,14 @@ test.describe('ダッシュボードUI構造', () => {
     await expect(page.getByRole('main')).toBeVisible({ timeout: 10000 });
   });
 
+  test('ダッシュボードの VRT', async ({ page }) => {
+    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveScreenshot('dashboard.png', {
+      fullPage: true,
+      threshold: 0.2,
+    });
+  });
+
   test('KPIカードが表示される', async ({ page }) => {
     const mainContent = page.getByRole('main');
     await expect(mainContent).toBeVisible({ timeout: 10000 });

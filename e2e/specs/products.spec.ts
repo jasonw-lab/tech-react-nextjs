@@ -18,6 +18,16 @@ test.describe('商品管理UI構造', () => {
     await expect(mainContent.locator('h1')).toBeVisible({ timeout: 10000 });
   });
 
+  test('商品一覧ページの VRT', async ({ page }) => {
+    await page.goto('/products');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page).toHaveScreenshot('products-list.png', {
+      fullPage: true,
+      threshold: 0.2,
+    });
+  });
+
   test('商品一覧テーブルが表示される', async ({ page }) => {
     await page.goto('/products');
     await page.waitForLoadState('domcontentloaded');
