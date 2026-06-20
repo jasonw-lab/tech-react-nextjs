@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
+    "typecheck": "tsc --noEmit",
     "audit": "pnpm audit",
     "audit:fix": "pnpm audit --fix",
     "mock:server": "npx tsx e2e/mocks/mock-server.ts",
