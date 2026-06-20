@@ -20,7 +20,9 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
-    "test:e2e:coverage": "playwright test --reporter=html,json,list,monocart-coverage-reports"
+    "test:e2e:coverage": "playwright test --reporter=html,json,list,monocart-coverage-reports",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx}": [
@@ -67,6 +69,11 @@
     "@commitlint/config-conventional": "^21.0.2",
     "@next/bundle-analyzer": "^16.2.9",
     "@playwright/test": "^1.45.0",
+    "@storybook/addon-essentials": "8.2.0",
+    "@storybook/addon-interactions": "8.2.0",
+    "@storybook/nextjs": "8.2.0",
+    "@storybook/react": "8.2.0",
+    "@storybook/test": "8.2.0",
     "@tailwindcss/postcss": "^4.1.8",
     "@types/node": "^22.15.21",
     "@types/react": "^19.1.4",
@@ -75,11 +82,13 @@
     "eslint": "^9.28.0",
     "eslint-config-next": "^15.3.3",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-storybook": "^0.11.6",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.7",
     "monocart-coverage-reports": "^2.12.12",
     "msw": "^2.3.0",
     "prettier": "^3.8.4",
+    "storybook": "8.2.0",
     "tailwindcss": "^4.1.8",
     "tsx": "^4.19.0",
     "typescript": "^5.8.3"
