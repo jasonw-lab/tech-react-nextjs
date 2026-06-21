@@ -53,10 +53,7 @@ const filterFields: FilterField[] = [
   },
 ];
 
-export function StoreTableClient({
-  initialData,
-  initialParams,
-}: StoreTableClientProps) {
+export function StoreTableClient({ initialData, initialParams }: StoreTableClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -152,9 +149,7 @@ export function StoreTableClient({
       key: 'phone',
       header: '電話番号',
       width: '120px',
-      render: (_, row) => (
-        <span className="text-muted-foreground">{row.phone || '-'}</span>
-      ),
+      render: (_, row) => <span className="text-muted-foreground">{row.phone || '-'}</span>,
     },
     {
       key: 'status',
@@ -171,9 +166,7 @@ export function StoreTableClient({
       key: 'businessHours',
       header: '営業時間',
       width: '100px',
-      render: (_, row) => (
-        <span className="text-sm">{row.businessHours || '09:00-22:00'}</span>
-      ),
+      render: (_, row) => <span className="text-sm">{row.businessHours || '09:00-22:00'}</span>,
     },
     {
       key: 'manager',
@@ -188,11 +181,7 @@ export function StoreTableClient({
       align: 'right',
       sortable: true,
       render: (_, row) => (
-        <span
-          className={
-            row.status === StoreStatus.ACTIVE ? '' : 'text-muted-foreground'
-          }
-        >
+        <span className={row.status === StoreStatus.ACTIVE ? '' : 'text-muted-foreground'}>
           {row.status === StoreStatus.ACTIVE && row.todaySales != null
             ? formatCurrency(row.todaySales)
             : '-'}
@@ -205,8 +194,7 @@ export function StoreTableClient({
       width: '100px',
       align: 'center',
       render: (_, row) => {
-        if (!row.alertCount)
-          return <span className="text-muted-foreground">-</span>;
+        if (!row.alertCount) return <span className="text-muted-foreground">-</span>;
         const variant =
           row.highestAlertPriority === 1
             ? 'error'
@@ -308,8 +296,7 @@ export function StoreTableClient({
       >
         {deleteTarget && (
           <p className="text-sm">
-            店舗名:{' '}
-            <span className="font-medium">{deleteTarget.storeName}</span>
+            店舗名: <span className="font-medium">{deleteTarget.storeName}</span>
           </p>
         )}
       </ConfirmDialog>

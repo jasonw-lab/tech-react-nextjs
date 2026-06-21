@@ -16,9 +16,7 @@ interface SearchParams {
   period?: string;
 }
 
-async function getTransactions(
-  params: TransactionQuery
-): Promise<TransactionPageResult> {
+async function getTransactions(params: TransactionQuery): Promise<TransactionPageResult> {
   try {
     return await transactionApiServer.getPage(params);
   } catch (error) {
@@ -40,9 +38,7 @@ export default async function TransactionsPage({
     pageNum: parseInt(resolvedSearchParams.page || '1', 10),
     pageSize: 20,
     orderNumber: resolvedSearchParams.order,
-    storeId: resolvedSearchParams.storeId
-      ? parseInt(resolvedSearchParams.storeId, 10)
-      : undefined,
+    storeId: resolvedSearchParams.storeId ? parseInt(resolvedSearchParams.storeId, 10) : undefined,
     paymentMethod: resolvedSearchParams.method as PaymentMethodType | undefined,
     period: resolvedSearchParams.period || 'today',
   };
@@ -53,9 +49,7 @@ export default async function TransactionsPage({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">決済履歴</h1>
-        <p className="text-muted-foreground">
-          店舗ごとの売上・決済取引を確認します
-        </p>
+        <p className="text-muted-foreground">店舗ごとの売上・決済取引を確認します</p>
       </div>
 
       <Suspense fallback={<div>読み込み中...</div>}>

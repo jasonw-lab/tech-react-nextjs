@@ -8,18 +8,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { DataTable, type Column } from '@/components/ui/data-table';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { Progress } from '@/components/ui/progress';
-import {
-  formatCurrency,
-  formatRelativeTime,
-  formatDateTime,
-  formatPercent,
-} from '@/lib/format';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  TooltipProvider,
-} from '@/components/ui/tooltip';
+import { formatCurrency, formatRelativeTime, formatDateTime, formatPercent } from '@/lib/format';
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
 import { useTransactions } from '../hooks/use-transactions';
 import { TransactionDetailDialog } from './transaction-detail-dialog';
@@ -63,8 +53,7 @@ export function TransactionTableClient({
     period: initialParams.period || 'today',
     orderNumber: initialParams.orderNumber || '',
   });
-  const [selectedTransaction, setSelectedTransaction] =
-    useState<Transaction | null>(null);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
 
   const {
     data = initialData,
@@ -119,12 +108,8 @@ export function TransactionTableClient({
       ...params,
       pageNum: 1,
       orderNumber: filterValues.orderNumber || undefined,
-      storeId: filterValues.storeId
-        ? parseInt(filterValues.storeId, 10)
-        : undefined,
-      paymentMethod:
-        (filterValues.paymentMethod as TransactionQuery['paymentMethod']) ||
-        undefined,
+      storeId: filterValues.storeId ? parseInt(filterValues.storeId, 10) : undefined,
+      paymentMethod: (filterValues.paymentMethod as TransactionQuery['paymentMethod']) || undefined,
       period: filterValues.period,
     };
     setParams(newParams);
@@ -198,9 +183,7 @@ export function TransactionTableClient({
       width: '100px',
       align: 'right',
       sortable: true,
-      render: (_, row) => (
-        <span className="font-mono">{formatCurrency(row.totalAmount)}</span>
-      ),
+      render: (_, row) => <span className="font-mono">{formatCurrency(row.totalAmount)}</span>,
     },
     {
       key: 'paymentMethod',
@@ -223,13 +206,9 @@ export function TransactionTableClient({
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="cursor-help text-sm">
-                {formatRelativeTime(row.transactionTime)}
-              </span>
+              <span className="cursor-help text-sm">{formatRelativeTime(row.transactionTime)}</span>
             </TooltipTrigger>
-            <TooltipContent>
-              {formatDateTime(row.transactionTime)}
-            </TooltipContent>
+            <TooltipContent>{formatDateTime(row.transactionTime)}</TooltipContent>
           </Tooltip>
         </TooltipProvider>
       ),
@@ -294,12 +273,8 @@ export function TransactionTableClient({
               <TrendingUp className="h-4 w-4 text-success" />
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold">
-                {formatCurrency(totalAmount)}
-              </span>
-              <span className="text-sm text-success">
-                {previousPeriodComparison}
-              </span>
+              <span className="text-3xl font-bold">{formatCurrency(totalAmount)}</span>
+              <span className="text-sm text-success">{previousPeriodComparison}</span>
             </div>
           </CardContent>
         </Card>
@@ -314,9 +289,7 @@ export function TransactionTableClient({
             <div className="flex flex-col">
               <span className="text-3xl font-bold">
                 {totalCount.toLocaleString()}
-                <span className="text-lg font-normal text-muted-foreground ml-1">
-                  件
-                </span>
+                <span className="text-lg font-normal text-muted-foreground ml-1">件</span>
               </span>
               <span className="text-sm text-muted-foreground mt-1">
                 本日: {Math.round(totalCount * 0.1)}件
@@ -329,9 +302,7 @@ export function TransactionTableClient({
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-muted-foreground">
-                決済方法分布
-              </span>
+              <span className="text-sm text-muted-foreground">決済方法分布</span>
               <span className="text-xs text-muted-foreground">本日計</span>
             </div>
             <div className="space-y-3">

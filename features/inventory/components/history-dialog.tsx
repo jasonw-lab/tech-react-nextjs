@@ -26,11 +26,7 @@ interface HistoryDialogProps {
   onClose: () => void;
 }
 
-export function HistoryDialog({
-  inventory,
-  open,
-  onClose,
-}: HistoryDialogProps) {
+export function HistoryDialog({ inventory, open, onClose }: HistoryDialogProps) {
   const { data: history = [], isLoading } = useInventoryHistory(
     inventory?.storeId || 0,
     inventory?.productId || 0
@@ -49,13 +45,9 @@ export function HistoryDialog({
 
         <div className="max-h-80 overflow-y-auto">
           {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">
-              読み込み中...
-            </div>
+            <div className="text-center py-8 text-muted-foreground">読み込み中...</div>
           ) : history.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              履歴がありません
-            </div>
+            <div className="text-center py-8 text-muted-foreground">履歴がありません</div>
           ) : (
             <Table>
               <TableHeader>
@@ -70,9 +62,7 @@ export function HistoryDialog({
               <TableBody>
                 {history.map((item) => (
                   <TableRow key={item.id}>
-                    <TableCell className="text-sm">
-                      {formatDateShort(item.createdAt)}
-                    </TableCell>
+                    <TableCell className="text-sm">{formatDateShort(item.createdAt)}</TableCell>
                     <TableCell>{StockHistoryTypeLabel[item.type]}</TableCell>
                     <TableCell className="text-right font-mono">
                       {item.type === 'IN' ? '+' : '-'}

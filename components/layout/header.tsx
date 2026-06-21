@@ -48,13 +48,9 @@ export function Header({ user }: HeaderProps) {
     '/system/log': t('log'),
   };
 
-  function getBreadcrumbs(
-    currentPath: string
-  ): { label: string; href: string }[] {
+  function getBreadcrumbs(currentPath: string): { label: string; href: string }[] {
     const segments = currentPath.split('/').filter(Boolean);
-    const breadcrumbs: { label: string; href: string }[] = [
-      { label: t('dashboard'), href: '/' },
-    ];
+    const breadcrumbs: { label: string; href: string }[] = [{ label: t('dashboard'), href: '/' }];
 
     if (segments.length === 0) return breadcrumbs;
 
@@ -98,13 +94,9 @@ export function Header({ user }: HeaderProps) {
         <nav className="flex items-center space-x-2 text-sm">
           {breadcrumbs.map((crumb, index) => (
             <span key={crumb.href} className="flex items-center">
-              {index > 0 && (
-                <span className="text-outline-variant mx-2">/</span>
-              )}
+              {index > 0 && <span className="text-outline-variant mx-2">/</span>}
               {index === breadcrumbs.length - 1 ? (
-                <span className="text-primary font-semibold">
-                  {crumb.label}
-                </span>
+                <span className="text-primary font-semibold">{crumb.label}</span>
               ) : (
                 <Link
                   href={crumb.href}
@@ -145,9 +137,7 @@ export function Header({ user }: HeaderProps) {
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-3 pl-2 cursor-pointer group hover:bg-surface-container-low rounded-lg pr-2 py-1 transition-colors">
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary text-sm font-medium border border-outline-variant group-hover:border-primary transition-colors">
-                {(user?.nickname || user?.username || 'D')
-                  .charAt(0)
-                  .toUpperCase()}
+                {(user?.nickname || user?.username || 'D').charAt(0).toUpperCase()}
               </div>
               <span className="text-sm font-semibold text-on-surface group-hover:text-primary transition-colors">
                 {user?.nickname || user?.username || 'demo'}
@@ -165,10 +155,7 @@ export function Header({ user }: HeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={handleLogout}
-              className="text-error cursor-pointer"
-            >
+            <DropdownMenuItem onClick={handleLogout} className="text-error cursor-pointer">
               <LogOut className="mr-2 h-4 w-4" />
               {tAuth('logout')}
             </DropdownMenuItem>

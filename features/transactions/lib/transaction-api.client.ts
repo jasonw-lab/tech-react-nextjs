@@ -1,9 +1,5 @@
 import { fetchApi } from '@/lib/api/client';
-import type {
-  Transaction,
-  TransactionQuery,
-  TransactionPageResult,
-} from '../types/transaction';
+import type { Transaction, TransactionQuery, TransactionPageResult } from '../types/transaction';
 
 // Backend: /api/v1/retail/sales (売上履歴)
 const BASE_URL = '/api/proxy/api/v1/retail/sales';
@@ -22,9 +18,7 @@ export const transactionApiClient = {
     if (params.startDate) searchParams.set('startDate', params.startDate);
     if (params.endDate) searchParams.set('endDate', params.endDate);
 
-    return fetchApi<TransactionPageResult>(
-      `${BASE_URL}?${searchParams.toString()}`
-    );
+    return fetchApi<TransactionPageResult>(`${BASE_URL}?${searchParams.toString()}`);
   },
 
   /**

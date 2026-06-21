@@ -30,12 +30,7 @@ export const AlertPriorityColor: Record<AlertPriority, string> = {
 /**
  * アラートカテゴリ
  */
-export type AlertCategory =
-  | '通信障害'
-  | '冷蔵異常'
-  | '在庫異常'
-  | '決済異常'
-  | 'その他';
+export type AlertCategory = '通信障害' | '冷蔵異常' | '在庫異常' | '決済異常' | 'その他';
 
 /**
  * アラートエンティティ

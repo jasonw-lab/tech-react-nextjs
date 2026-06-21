@@ -353,8 +353,7 @@ export default [
               target: './features/products',
               from: './features/!(products)/**/*',
               except: ['**/types/**', '**/public/**'],
-              message:
-                'Feature間の直接importは禁止。types/またはpublic/のみ許可。',
+              message: 'Feature間の直接importは禁止。types/またはpublic/のみ許可。',
             },
             {
               target: './features/alerts',

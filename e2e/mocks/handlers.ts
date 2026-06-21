@@ -393,17 +393,13 @@ export const handlers = [
   http.get(`${BACKEND_URL}/users/me`, ({ request }) => {
     const authHeader = request.headers.get('Authorization');
     if (!authHeader?.startsWith('Bearer mock_token_')) {
-      return HttpResponse.json(
-        { code: 'A0002', msg: 'Unauthorized', data: null },
-        { status: 401 }
-      );
+      return HttpResponse.json({ code: 'A0002', msg: 'Unauthorized', data: null }, { status: 401 });
     }
 
     // Extract username from token
     const match = authHeader.match(/mock_token_(\w+)_/);
     const username = match?.[1] || 'admin';
-    const user =
-      mockUsers[username as keyof typeof mockUsers] || mockUsers.admin;
+    const user = mockUsers[username as keyof typeof mockUsers] || mockUsers.admin;
 
     return apiResponse({
       userId: user.userId,
@@ -476,25 +472,22 @@ export const handlers = [
   }),
 
   // Products: Update
-  http.put(
-    `${BACKEND_URL}/retail/products/:id`,
-    async ({ params, request }) => {
-      const id = Number(params.id);
-      const body = await request.json();
-      const product = mockProducts.find((p) => p.id === id);
-      if (!product) {
-        return HttpResponse.json(
-          { code: 'B0001', msg: 'Product not found', data: null },
-          { status: 404 }
-        );
-      }
-      return apiResponse({
-        ...product,
-        ...body,
-        updateTime: new Date().toISOString(),
-      });
+  http.put(`${BACKEND_URL}/retail/products/:id`, async ({ params, request }) => {
+    const id = Number(params.id);
+    const body = await request.json();
+    const product = mockProducts.find((p) => p.id === id);
+    if (!product) {
+      return HttpResponse.json(
+        { code: 'B0001', msg: 'Product not found', data: null },
+        { status: 404 }
+      );
     }
-  ),
+    return apiResponse({
+      ...product,
+      ...body,
+      updateTime: new Date().toISOString(),
+    });
+  }),
 
   // Products: Delete
   http.delete(`${BACKEND_URL}/retail/products/:id`, ({ params }) => {

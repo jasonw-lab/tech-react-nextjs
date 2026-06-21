@@ -186,10 +186,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true });
   }
 
-  return NextResponse.json(
-    { success: false, message: result.msg },
-    { status: 401 }
-  );
+  return NextResponse.json({ success: false, message: result.msg }, { status: 401 });
 }
 ```
 
@@ -203,10 +200,7 @@ import { redirect } from 'next/navigation';
 
 const BACKEND_URL = process.env.BACKEND_URL!;
 
-export async function fetchFromBackend<T>(
-  path: string,
-  options?: RequestInit
-): Promise<T> {
+export async function fetchFromBackend<T>(path: string, options?: RequestInit): Promise<T> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get('access_token')?.value;
 
@@ -266,10 +260,7 @@ async function handleRequest(
     const origin = request.headers.get('origin');
     const allowedOrigins = [process.env.NEXT_PUBLIC_APP_URL];
     if (origin && !allowedOrigins.includes(origin)) {
-      return NextResponse.json(
-        { error: 'CSRF validation failed' },
-        { status: 403 }
-      );
+      return NextResponse.json({ error: 'CSRF validation failed' }, { status: 403 });
     }
   }
 
@@ -294,17 +285,13 @@ async function handleRequest(
         path: '/',
       });
 
-      cookieStore.set(
-        'token_expires_at',
-        String(Date.now() + refreshResult.expiresIn * 1000),
-        {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-          maxAge: refreshResult.expiresIn,
-          path: '/',
-        }
-      );
+      cookieStore.set('token_expires_at', String(Date.now() + refreshResult.expiresIn * 1000), {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: refreshResult.expiresIn,
+        path: '/',
+      });
 
       if (refreshResult.refreshToken) {
         cookieStore.set('refresh_token', refreshResult.refreshToken, {
@@ -317,11 +304,7 @@ async function handleRequest(
       }
 
       // リトライ
-      response = await fetchWithAuth(
-        backendUrl,
-        request,
-        refreshResult.accessToken
-      );
+      response = await fetchWithAuth(backendUrl, request, refreshResult.accessToken);
     } else {
       return NextResponse.json(
         { code: 'AUTH_EXPIRED', message: 'Session expired' },
@@ -340,11 +323,7 @@ async function handleRequest(
   return NextResponse.json(data, { status: response.status });
 }
 
-async function fetchWithAuth(
-  url: string,
-  request: NextRequest,
-  token?: string
-) {
+async function fetchWithAuth(url: string, request: NextRequest, token?: string) {
   const headers: Record<string, string> = {
     'Content-Type': request.headers.get('Content-Type') || 'application/json',
   };
@@ -402,10 +381,7 @@ export async function GET() {
     return NextResponse.json({ expiresIn: 0 });
   }
 
-  const expiresIn = Math.max(
-    0,
-    Math.floor((Number(expiresAt) - Date.now()) / 1000)
-  );
+  const expiresIn = Math.max(0, Math.floor((Number(expiresAt) - Date.now()) / 1000));
   return NextResponse.json({ expiresIn });
 }
 ```
@@ -433,11 +409,7 @@ export async function POST() {
   const result = await response.json();
 
   if (result.code === '00000') {
-    const {
-      accessToken,
-      refreshToken: newRefreshToken,
-      expiresIn,
-    } = result.data;
+    const { accessToken, refreshToken: newRefreshToken, expiresIn } = result.data;
 
     cookieStore.set('access_token', accessToken, {
       httpOnly: true,

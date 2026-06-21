@@ -68,9 +68,7 @@ export function FilterBar<T extends Record<string, string>>({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         {fields.map((field) => (
           <div key={field.key} className="space-y-2">
-            <label className="text-xs font-medium text-on-surface-variant">
-              {field.label}
-            </label>
+            <label className="text-xs font-medium text-on-surface-variant">{field.label}</label>
             {field.type === 'text' ? (
               <Input
                 placeholder={field.placeholder}
@@ -83,10 +81,7 @@ export function FilterBar<T extends Record<string, string>>({
               <Select
                 value={values[field.key] || EMPTY_VALUE_PLACEHOLDER}
                 onValueChange={(v) =>
-                  handleChange(
-                    field.key,
-                    v === EMPTY_VALUE_PLACEHOLDER ? '' : v
-                  )
+                  handleChange(field.key, v === EMPTY_VALUE_PLACEHOLDER ? '' : v)
                 }
               >
                 <SelectTrigger className="w-full bg-surface border-outline-variant rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all">

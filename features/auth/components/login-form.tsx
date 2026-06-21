@@ -7,16 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import {
-  Loader2,
-  User,
-  Lock,
-  ShieldCheck,
-  RefreshCw,
-  Eye,
-  EyeOff,
-  ArrowRight,
-} from 'lucide-react';
+import { Loader2, User, Lock, ShieldCheck, RefreshCw, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -122,10 +113,7 @@ export function LoginForm() {
 
       {/* Username Field */}
       <div className="space-y-2">
-        <Label
-          htmlFor="username"
-          className="text-xs font-medium text-on-surface-variant ml-1"
-        >
+        <Label htmlFor="username" className="text-xs font-medium text-on-surface-variant ml-1">
           {t('username')}
         </Label>
         <div className="relative group">
@@ -149,10 +137,7 @@ export function LoginForm() {
 
       {/* Password Field */}
       <div className="space-y-2">
-        <Label
-          htmlFor="password"
-          className="text-xs font-medium text-on-surface-variant ml-1"
-        >
+        <Label htmlFor="password" className="text-xs font-medium text-on-surface-variant ml-1">
           {t('password')}
         </Label>
         <div className="relative group">
@@ -173,11 +158,7 @@ export function LoginForm() {
             onClick={() => setShowPassword(!showPassword)}
             className="absolute inset-y-0 right-0 pr-3 flex items-center text-outline-variant hover:text-on-surface transition-colors"
           >
-            {showPassword ? (
-              <EyeOff className="h-5 w-5" />
-            ) : (
-              <Eye className="h-5 w-5" />
-            )}
+            {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
           </button>
         </div>
         {form.formState.errors.password && (
@@ -187,10 +168,7 @@ export function LoginForm() {
 
       {/* Verification Code (Captcha) */}
       <div className="space-y-2">
-        <Label
-          htmlFor="captchaCode"
-          className="text-xs font-medium text-on-surface-variant ml-1"
-        >
+        <Label htmlFor="captchaCode" className="text-xs font-medium text-on-surface-variant ml-1">
           {t('captcha')}
         </Label>
         <div className="flex gap-4">
@@ -235,9 +213,7 @@ export function LoginForm() {
             disabled={captchaLoading}
             className="shrink-0"
           >
-            <RefreshCw
-              className={`h-4 w-4 ${captchaLoading ? 'animate-spin' : ''}`}
-            />
+            <RefreshCw className={`h-4 w-4 ${captchaLoading ? 'animate-spin' : ''}`} />
           </Button>
         </div>
         {form.formState.errors.captchaCode && (
@@ -251,15 +227,10 @@ export function LoginForm() {
           <Checkbox
             id="rememberMe"
             checked={form.watch('rememberMe')}
-            onCheckedChange={(checked) =>
-              form.setValue('rememberMe', checked as boolean)
-            }
+            onCheckedChange={(checked) => form.setValue('rememberMe', checked as boolean)}
             className="border-outline-variant"
           />
-          <Label
-            htmlFor="rememberMe"
-            className="text-sm text-on-surface-variant cursor-pointer"
-          >
+          <Label htmlFor="rememberMe" className="text-sm text-on-surface-variant cursor-pointer">
             {t('rememberMe')}
           </Label>
         </div>

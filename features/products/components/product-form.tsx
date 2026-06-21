@@ -10,10 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateProduct, useUpdateProduct } from '../hooks/use-products';
-import {
-  productFormSchema,
-  type ProductFormValues,
-} from '../schemas/product-schema';
+import { productFormSchema, type ProductFormValues } from '../schemas/product-schema';
 import type { Product } from '../types/product';
 
 interface ProductFormProps {
@@ -70,23 +67,15 @@ export function ProductForm({ product }: ProductFormProps) {
             {...form.register('productCode')}
           />
           {form.formState.errors.productCode && (
-            <p className="text-sm text-destructive">
-              {form.formState.errors.productCode.message}
-            </p>
+            <p className="text-sm text-destructive">{form.formState.errors.productCode.message}</p>
           )}
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="productName">商品名</Label>
-          <Input
-            id="productName"
-            disabled={isPending}
-            {...form.register('productName')}
-          />
+          <Input id="productName" disabled={isPending} {...form.register('productName')} />
           {form.formState.errors.productName && (
-            <p className="text-sm text-destructive">
-              {form.formState.errors.productName.message}
-            </p>
+            <p className="text-sm text-destructive">{form.formState.errors.productName.message}</p>
           )}
         </div>
 
@@ -99,9 +88,7 @@ export function ProductForm({ product }: ProductFormProps) {
             {...form.register('categoryId', { valueAsNumber: true })}
           />
           {form.formState.errors.categoryId && (
-            <p className="text-sm text-destructive">
-              {form.formState.errors.categoryId.message}
-            </p>
+            <p className="text-sm text-destructive">{form.formState.errors.categoryId.message}</p>
           )}
         </div>
 
@@ -114,24 +101,16 @@ export function ProductForm({ product }: ProductFormProps) {
             {...form.register('unitPrice', { valueAsNumber: true })}
           />
           {form.formState.errors.unitPrice && (
-            <p className="text-sm text-destructive">
-              {form.formState.errors.unitPrice.message}
-            </p>
+            <p className="text-sm text-destructive">{form.formState.errors.unitPrice.message}</p>
           )}
         </div>
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="description">説明</Label>
-        <Textarea
-          id="description"
-          disabled={isPending}
-          {...form.register('description')}
-        />
+        <Textarea id="description" disabled={isPending} {...form.register('description')} />
         {form.formState.errors.description && (
-          <p className="text-sm text-destructive">
-            {form.formState.errors.description.message}
-          </p>
+          <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>
         )}
       </div>
 

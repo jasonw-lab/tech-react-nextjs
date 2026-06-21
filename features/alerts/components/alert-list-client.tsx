@@ -177,8 +177,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
       });
     }
     return Array.from(alertMap.values()).sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }, [initialAlerts, realtimeAlerts]);
 
@@ -279,9 +278,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
       key: 'checkbox',
       header: '',
       width: '40px',
-      render: () => (
-        <input type="checkbox" className="rounded border-gray-300" />
-      ),
+      render: () => <input type="checkbox" className="rounded border-gray-300" />,
     },
     {
       key: 'priority',
@@ -298,9 +295,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
       header: '種別',
       width: '100px',
       render: (_, row) => (
-        <span className="text-sm">
-          {row.category || alertTypeLabels[row.type]}
-        </span>
+        <span className="text-sm">{row.category || alertTypeLabels[row.type]}</span>
       ),
     },
     {
@@ -393,9 +388,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
               <span>{priorityCounts[1]}</span>件
             </TabsTrigger>
             <TabsTrigger value="2" className="gap-2">
-              <span className="bg-orange-500 text-white text-xs px-1.5 py-0.5 rounded">
-                P2
-              </span>
+              <span className="bg-orange-500 text-white text-xs px-1.5 py-0.5 rounded">P2</span>
               <span>{priorityCounts[2]}</span>件
             </TabsTrigger>
             <TabsTrigger value="3" className="gap-2">
@@ -405,9 +398,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
               <span>{priorityCounts[3]}</span>件
             </TabsTrigger>
             <TabsTrigger value="4" className="gap-2">
-              <span className="bg-info text-info-foreground text-xs px-1.5 py-0.5 rounded">
-                P4
-              </span>
+              <span className="bg-info text-info-foreground text-xs px-1.5 py-0.5 rounded">P4</span>
               <span>{priorityCounts[4]}</span>件
             </TabsTrigger>
           </TabsList>
@@ -456,10 +447,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
         <span>表示中 1-20件 / 全件 20</span>
         <div className="flex items-center gap-2">
           <span
-            className={cn(
-              'h-2 w-2 rounded-full',
-              isConnected ? 'bg-success' : 'bg-destructive'
-            )}
+            className={cn('h-2 w-2 rounded-full', isConnected ? 'bg-success' : 'bg-destructive')}
           />
           <span>{isConnected ? '接続中' : '切断'}</span>
         </div>
@@ -477,9 +465,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-success">
-                {networkStability}%
-              </span>
+              <span className="text-3xl font-bold text-success">{networkStability}%</span>
               <span className="text-sm text-muted-foreground">安定</span>
             </div>
             <Progress value={networkStability} className="mt-3 h-2" />
@@ -497,10 +483,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
           <CardContent>
             <div className="space-y-2">
               {incidentStores.map((store) => (
-                <div
-                  key={store.name}
-                  className="flex items-center justify-between text-sm"
-                >
+                <div key={store.name} className="flex items-center justify-between text-sm">
                   <span>{store.name}</span>
                   <Badge variant="destructive" className="text-xs">
                     {store.issues}件
@@ -522,8 +505,7 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
           <CardContent>
             <div className="space-y-3 text-sm">
               <p>
-                全ての拠点の監視システムは現在、緊急対応
-                レベルに達しています。P1アラート発生時は
+                全ての拠点の監視システムは現在、緊急対応 レベルに達しています。P1アラート発生時は
                 迅速なアラーム通知が必要です。
               </p>
               <Button size="sm" className="w-full">

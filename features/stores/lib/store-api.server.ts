@@ -20,9 +20,7 @@ export const storeApiServer = {
     if (params.status) {
       searchParams.set('status', params.status);
     }
-    return fetchFromBackend<StorePageResult>(
-      `retail/stores?${searchParams.toString()}`
-    );
+    return fetchFromBackend<StorePageResult>(`retail/stores?${searchParams.toString()}`);
   },
 
   /**

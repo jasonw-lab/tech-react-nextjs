@@ -286,12 +286,8 @@ test.describe('認証フロー', () => {
 
     await page.click('button[type="submit"]');
 
-    await expect(
-      page.locator('text=ユーザー名を入力してください')
-    ).toBeVisible();
-    await expect(
-      page.locator('text=パスワードを入力してください')
-    ).toBeVisible();
+    await expect(page.locator('text=ユーザー名を入力してください')).toBeVisible();
+    await expect(page.locator('text=パスワードを入力してください')).toBeVisible();
   });
 
   test('認証エラー', async ({ page }) => {
