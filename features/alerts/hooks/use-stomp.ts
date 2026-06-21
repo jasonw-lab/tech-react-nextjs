@@ -149,7 +149,6 @@ export function useStomp(options: UseStompOptions) {
 
     clientRef.current = client;
     client.activate();
-     
   }, [
     getConnectionToken,
     stableOptions,
