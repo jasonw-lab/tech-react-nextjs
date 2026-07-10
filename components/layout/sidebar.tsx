@@ -24,7 +24,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { useAppStore } from '@/store/app-store';
-import { TESTIDS, testId } from '@/e2e/testids';
+import { TESTIDS, testId } from '@/lib/testing/testids';
 
 interface NavItem {
   titleKey: string;

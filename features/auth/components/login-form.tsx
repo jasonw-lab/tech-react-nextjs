@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Link } from '@/i18n/navigation';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS } from '@/lib/testing/testids';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),

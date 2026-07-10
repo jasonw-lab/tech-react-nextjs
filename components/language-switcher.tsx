@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, usePathname } from '@/i18n/navigation';
 import { locales, localeNames, type Locale } from '@/i18n/config';
 import { Globe } from 'lucide-react';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS } from '@/lib/testing/testids';
 import {
   DropdownMenu,
   DropdownMenuContent,

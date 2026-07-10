@@ -1,33 +1,23 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  Info,
-  XCircle,
-  CheckCircle,
-  Bell,
-  Wifi,
-  Store,
-  Clock,
-  RefreshCw,
-} from 'lucide-react';
+import { Bell, Wifi, Store, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { DataTable, type Column } from '@/components/ui/data-table';
 import { useAlertSubscription } from '../hooks/use-alert-subscription';
 import { useAlertStore } from '../store/alert-store';
-import type { Alert, AlertPriority, AlertCategory } from '../types/alert';
+import type { Alert, AlertMonitoringSummary, AlertPriority } from '../types/alert';
 import { AlertPriorityLabel, AlertPriorityColor } from '../types/alert';
 import { cn } from '@/lib/utils';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS } from '@/lib/testing/testids';
 
 interface AlertListClientProps {
   initialAlerts: Alert[];
+  monitoringSummary?: AlertMonitoringSummary;
 }
 
 const alertTypeLabels: Record<string, string> = {
@@ -38,113 +28,12 @@ const alertTypeLabels: Record<string, string> = {
   PAYMENT_ERROR: '決済端末異常',
 };
 
-const alertCategoryLabels: Record<AlertCategory, string> = {
-  通信障害: '通信障害',
-  冷蔵異常: '冷蔵異常',
-  在庫異常: '在庫異常',
-  決済異常: '決済異常',
-  その他: 'その他',
-};
-
-const severityIcons = {
-  info: Info,
-  warning: AlertTriangle,
-  error: XCircle,
-};
-
-const severityColors = {
-  info: 'text-info',
-  warning: 'text-warning',
-  error: 'text-destructive',
-};
-
-// Mock data for demonstration
-const mockAlerts: Alert[] = [
-  {
-    id: '1',
-    type: 'DEVICE_ERROR',
-    category: '通信障害',
-    message: '店舗: 新宿国際通り店, デバイス: レシートプリンタ (DEV-27-PTR-01)',
-    deviceId: 'DEV-27-PTR-01',
-    deviceName: 'レシートプリンタ',
-    storeId: 1,
-    storeName: '新宿国際通り店',
-    severity: 'error',
-    priority: 1,
-    status: 'unread',
-    read: false,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    type: 'DEVICE_ERROR',
-    category: '通信障害',
-    message: '店舗: 秋田駅前店, デバイス: 冷蔵センサー1号 (DEV-30-RFS-01)',
-    deviceId: 'DEV-30-RFS-01',
-    deviceName: '冷蔵センサー1号',
-    storeId: 2,
-    storeName: '秋田駅前店',
-    severity: 'warning',
-    priority: 1,
-    status: 'unread',
-    read: false,
-    createdAt: new Date(Date.now() - 3600000).toISOString(),
-  },
-  {
-    id: '3',
-    type: 'DEVICE_ERROR',
-    category: '通信障害',
-    message: '店舗: 新宿国際通り店, デバイス: ルーター (DEV-27-NET-01)',
-    deviceId: 'DEV-27-NET-01',
-    deviceName: 'ルーター',
-    storeId: 1,
-    storeName: '新宿国際通り店',
-    severity: 'error',
-    priority: 1,
-    status: 'acknowledged',
-    read: true,
-    createdAt: new Date(Date.now() - 7200000).toISOString(),
-  },
-  {
-    id: '4',
-    type: 'PAYMENT_ERROR',
-    category: '決済異常',
-    message: '店舗: 秋田駅前店, デバイス: 決済端末1号 (DEV-30-POS-01)',
-    deviceId: 'DEV-30-POS-01',
-    deviceName: '決済端末1号',
-    storeId: 2,
-    storeName: '秋田駅前店',
-    severity: 'error',
-    priority: 1,
-    status: 'unread',
-    read: false,
-    createdAt: new Date(Date.now() - 10800000).toISOString(),
-  },
-  {
-    id: '5',
-    type: 'DEVICE_ERROR',
-    category: '通信障害',
-    message: '店舗: 秋田駅前店, デバイス: ルーター (DEV-30-NET-01)',
-    deviceId: 'DEV-30-NET-01',
-    deviceName: 'ルーター',
-    storeId: 2,
-    storeName: '秋田駅前店',
-    severity: 'warning',
-    priority: 1,
-    status: 'unread',
-    read: false,
-    createdAt: new Date(Date.now() - 14400000).toISOString(),
-  },
-];
-
-export function AlertListClient({ initialAlerts }: AlertListClientProps) {
+export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListClientProps) {
   // STOMP connection
   const { isConnected } = useAlertSubscription();
 
   // Zustand store
   const realtimeAlerts = useAlertStore((state) => state.alerts);
-  const markAsRead = useAlertStore((state) => state.markAsRead);
-  const markAllAsRead = useAlertStore((state) => state.markAllAsRead);
 
   // State
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
@@ -155,14 +44,10 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
     storeId: '',
   });
 
-  // Merge initial and realtime alerts with mock data
+  // Merge initial and realtime alerts
   const allAlerts = useMemo(() => {
     const alertMap = new Map<string, Alert>();
 
-    // Add mock alerts for demo
-    for (const alert of mockAlerts) {
-      alertMap.set(alert.id, alert);
-    }
     for (const alert of initialAlerts) {
       alertMap.set(alert.id, {
         ...alert,
@@ -254,25 +139,6 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
     },
   ];
 
-  const formatTime = (dateStr: string) => {
-    const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMins / 60);
-
-    if (diffMins < 60) {
-      return `${diffMins}分前`;
-    } else if (diffHours < 24) {
-      return `${diffHours}時間前`;
-    } else {
-      return date.toLocaleDateString('ja-JP', {
-        month: '2-digit',
-        day: '2-digit',
-      });
-    }
-  };
-
   // Table columns
   const columns: Column<Alert>[] = [
     {
@@ -356,15 +222,24 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
     },
   ];
 
-  // Mock network stability data
-  const networkStability = 94.2;
+  const derivedIncidentStores = Array.from(
+    allAlerts.reduce((counts, alert) => {
+      if (!alert.storeName) return counts;
+      counts.set(alert.storeName, (counts.get(alert.storeName) || 0) + 1);
+      return counts;
+    }, new Map<string, number>())
+  )
+    .map(([name, issues]) => ({ name, issues }))
+    .sort((a, b) => b.issues - a.issues)
+    .slice(0, 5);
 
-  // Mock incident stores
-  const incidentStores = [
-    { name: '新宿国際通り店', issues: 2 },
-    { name: '秋田駅前店', issues: 3 },
-    { name: '福岡新宿店', issues: 1 },
-  ];
+  const incidentStores = monitoringSummary?.incidentStores?.length
+    ? monitoringSummary.incidentStores
+    : derivedIncidentStores;
+  const networkStability =
+    typeof monitoringSummary?.networkStability === 'number'
+      ? `${monitoringSummary.networkStability.toFixed(1)}%`
+      : undefined;
 
   return (
     <div data-testid={TESTIDS.ALERT_PAGE} className="space-y-6">
@@ -469,10 +344,18 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
           </CardHeader>
           <CardContent>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-success">{networkStability}%</span>
-              <span className="text-sm text-muted-foreground">安定</span>
+              <span
+                className={cn(
+                  'text-3xl font-bold',
+                  networkStability ? 'text-foreground' : 'text-muted-foreground'
+                )}
+              >
+                {networkStability || '-'}
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {networkStability ? '直近5分' : '監視データ未連携'}
+              </span>
             </div>
-            <Progress value={networkStability} className="mt-3 h-2" />
           </CardContent>
         </Card>
 
@@ -486,14 +369,18 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {incidentStores.map((store) => (
-                <div key={store.name} className="flex items-center justify-between text-sm">
-                  <span>{store.name}</span>
-                  <Badge variant="destructive" className="text-xs">
-                    {store.issues}件
-                  </Badge>
-                </div>
-              ))}
+              {incidentStores.length > 0 ? (
+                incidentStores.map((store) => (
+                  <div key={store.name} className="flex items-center justify-between text-sm">
+                    <span>{store.name}</span>
+                    <Badge variant="destructive" className="text-xs">
+                      {store.issues}件
+                    </Badge>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">対応中の店舗はありません</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -509,8 +396,9 @@ export function AlertListClient({ initialAlerts }: AlertListClientProps) {
           <CardContent>
             <div className="space-y-3 text-sm">
               <p>
-                全ての拠点の監視システムは現在、緊急対応 レベルに達しています。P1アラート発生時は
-                迅速なアラーム通知が必要です。
+                {isConnected
+                  ? `リアルタイム接続中です。未読アラートは${unreadCount}件です。`
+                  : 'リアルタイム接続が切断されています。'}
               </p>
               <Button
                 data-testid={TESTIDS.ALERT_NOTIFICATION_SETTINGS}

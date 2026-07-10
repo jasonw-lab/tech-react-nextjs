@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS } from '@/lib/testing/testids';
 import { useReplenish } from '../hooks/use-inventory';
 import type { Inventory } from '../types/inventory';
 

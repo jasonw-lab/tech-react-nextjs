@@ -54,3 +54,11 @@ export interface Alert {
   acknowledgedAt?: string;
   resolvedAt?: string;
 }
+
+export interface AlertMonitoringSummary {
+  networkStability?: number;
+  incidentStores?: {
+    name: string;
+    issues: number;
+  }[];
+}

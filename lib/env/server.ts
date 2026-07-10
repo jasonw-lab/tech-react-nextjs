@@ -18,6 +18,10 @@ function parseServerEnv() {
     throw new Error(`Invalid server environment variables: ${JSON.stringify(fields)}`);
   }
 
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_LOCAL_AUTH_MOCK === 'true') {
+    throw new Error('ENABLE_LOCAL_AUTH_MOCK must not be true in production');
+  }
+
   return parsed.data;
 }
 

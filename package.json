@@ -70,6 +70,7 @@
     "@axe-core/playwright": "^4.11.3",
     "@commitlint/cli": "^21.0.2",
     "@commitlint/config-conventional": "^21.0.2",
+    "@eslint/eslintrc": "3.3.5",
     "@next/bundle-analyzer": "^16.2.9",
     "@playwright/test": "^1.45.0",
     "@storybook/addon-essentials": "8.2.0",
@@ -96,12 +97,5 @@
     "tailwindcss": "^4.1.8",
     "tsx": "^4.19.0",
     "typescript": "^5.8.3"
-  },
-  "pnpm": {
-    "overrides": {
-      "postcss@<8.5.10": ">=8.5.10",
-      "esbuild@>=0.27.3 <0.28.1": ">=0.28.1",
-      "js-yaml@<=4.1.1": ">=4.2.0"
-    }
   }
 }

@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS } from '@/lib/testing/testids';
 import { formatCurrency, formatDateTime } from '@/lib/format';
 import { PaymentMethodLabel, PaymentMethodIcon, type Transaction } from '../types/transaction';
 

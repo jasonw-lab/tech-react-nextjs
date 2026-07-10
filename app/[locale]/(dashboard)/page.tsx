@@ -6,10 +6,9 @@ import {
   KPICardsBottom,
   SalesChart,
   AlertPanel,
-  getMockKPIData,
-  getMockAlerts,
   type KPIData,
   type AlertItem,
+  type SalesChartData,
 } from '@/features/dashboard/components';
 
 export const metadata: Metadata = {
@@ -26,30 +25,18 @@ interface UserInfo {
 }
 
 async function getDashboardKPI(): Promise<KPIData> {
-  try {
-    const data = await fetchFromBackend<KPIData>('retail/dashboard/kpi');
-    return data;
-  } catch (error) {
-    // 認証エラーは再throw（ログインへリダイレクト）
-    if (isRedirectError(error)) {
-      throw error;
-    }
-    // ダッシュボードKPI APIがない場合はモックデータ
-    return getMockKPIData();
-  }
+  return fetchFromBackend<KPIData>('retail/dashboard/kpi');
 }
 
 async function getDashboardAlerts(): Promise<AlertItem[]> {
+  return fetchFromBackend<AlertItem[]>('retail/dashboard/alerts');
+}
+
+async function getDashboardSales(): Promise<SalesChartData | undefined> {
   try {
-    const data = await fetchFromBackend<AlertItem[]>('retail/dashboard/alerts');
-    return data;
-  } catch (error) {
-    // 認証エラーは再throw（ログインへリダイレクト）
-    if (isRedirectError(error)) {
-      throw error;
-    }
-    // ダッシュボードアラートAPIがない場合はモックデータ
-    return getMockAlerts();
+    return await fetchFromBackend<SalesChartData>('retail/dashboard/sales');
+  } catch {
+    return undefined;
   }
 }
 
@@ -67,13 +54,14 @@ async function getUserInfo(): Promise<UserInfo | null> {
 }
 
 export default async function DashboardPage() {
-  const [userInfo, kpiData, alerts] = await Promise.all([
+  const [userInfo, kpiData, alerts, salesChartData] = await Promise.all([
     getUserInfo(),
     getDashboardKPI(),
     getDashboardAlerts(),
+    getDashboardSales(),
   ]);
 
-  const userName = userInfo?.nickname || userInfo?.username || 'デモユーザー';
+  const userName = userInfo?.nickname || userInfo?.username || 'ユーザー';
 
   return (
     <div className="space-y-6">
@@ -85,7 +73,7 @@ export default async function DashboardPage() {
 
       {/* 売上グラフとアラートパネル */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <SalesChart />
+        <SalesChart data={salesChartData || kpiData.salesChart} />
         <AlertPanel alerts={alerts} className="lg:col-span-1" />
       </div>
 

@@ -3,7 +3,11 @@ import {
   mockUsers,
   mockProducts,
   mockDashboardStats,
+  mockDashboardKpi,
+  mockDashboardAlerts,
+  mockDashboardSales,
   mockAlerts,
+  mockAlertMonitoring,
   mockStores,
   mockDevices,
   mockInventory,
@@ -200,6 +204,24 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (path === '/retail/dashboard/kpi' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse(mockDashboardKpi));
+      return;
+    }
+
+    if (path === '/retail/dashboard/alerts' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse(mockDashboardAlerts));
+      return;
+    }
+
+    if (path === '/retail/dashboard/sales' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse(mockDashboardSales));
+      return;
+    }
+
     if (path === '/retail/products/page' && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
@@ -298,6 +320,12 @@ const server = createServer(async (req, res) => {
     if (path === '/retail/alerts' && method === 'GET') {
       res.writeHead(200);
       res.end(apiResponse(mockAlerts));
+      return;
+    }
+
+    if (path === '/retail/alerts/monitoring' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse(mockAlertMonitoring));
       return;
     }
 

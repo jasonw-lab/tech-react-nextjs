@@ -17,7 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatDateShort } from '@/lib/format';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS } from '@/lib/testing/testids';
 import { useInventoryHistory } from '../hooks/use-inventory';
 import { StockHistoryTypeLabel, type Inventory } from '../types/inventory';
 

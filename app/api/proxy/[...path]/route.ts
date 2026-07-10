@@ -1,15 +1,10 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { API_SUCCESS_CODE, statusFromApiCode, type ApiResponse } from '@/lib/api/result';
 import { serverEnv } from '@/lib/env/server';
 import { validateCsrfToken } from '@/lib/security/csrf';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
-
-interface ApiResponse<T> {
-  code: string;
-  msg: string;
-  data: T;
-}
 
 /**
  * Client Component用のProxy Route Handler
@@ -47,14 +42,20 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ pat
   });
 
   try {
+    const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
+    const headers = new Headers();
+    const contentType = request.headers.get('content-type');
+    const accept = request.headers.get('accept');
+
+    if (contentType) headers.set('Content-Type', contentType);
+    if (accept) headers.set('Accept', accept);
+    headers.set('Authorization', `Bearer ${accessToken}`);
+
     const backendResponse = await fetch(url.toString(), {
       method: request.method,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body:
-        request.method !== 'GET' && request.method !== 'HEAD' ? await request.text() : undefined,
+      headers,
+      body: hasBody ? await request.arrayBuffer() : undefined,
+      cache: 'no-store',
     });
 
     if (backendResponse.status === 401) {
@@ -68,10 +69,12 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ pat
 
     const result: ApiResponse<unknown> = await backendResponse.json();
 
-    if (result.code !== '00000') {
+    if (result.code !== API_SUCCESS_CODE) {
       return NextResponse.json(
         { error: result.msg || 'Backend API error', code: result.code },
-        { status: 400 }
+        {
+          status: statusFromApiCode(result.code, backendResponse.ok ? 400 : backendResponse.status),
+        }
       );
     }
 

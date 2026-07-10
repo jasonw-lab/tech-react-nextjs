@@ -21,7 +21,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { formatDate } from '@/lib/format';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS } from '@/lib/testing/testids';
 import { useDispose } from '../hooks/use-inventory';
 import type { Inventory, InventoryLot } from '../types/inventory';
 

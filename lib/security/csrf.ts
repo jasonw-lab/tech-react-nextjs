@@ -1,4 +1,4 @@
-import { randomBytes, createHash } from 'crypto';
+import { randomBytes, createHash, timingSafeEqual } from 'crypto';
 import { cookies } from 'next/headers';
 
 const CSRF_COOKIE = 'csrf_token';
@@ -45,8 +45,10 @@ export async function validateCsrfToken(request: Request): Promise<boolean> {
     return false;
   }
 
-  // Constant-time comparison to prevent timing attacks
   const cookieHash = createHash('sha256').update(cookieToken).digest('hex');
   const headerHash = createHash('sha256').update(headerToken).digest('hex');
-  return cookieHash === headerHash && cookieToken.length === headerToken.length;
+  const cookieBuffer = Buffer.from(cookieHash, 'hex');
+  const headerBuffer = Buffer.from(headerHash, 'hex');
+
+  return cookieToken.length === headerToken.length && timingSafeEqual(cookieBuffer, headerBuffer);
 }

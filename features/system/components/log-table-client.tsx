@@ -65,8 +65,8 @@ export function LogTableClient({ initialData, initialParams }: LogTableClientPro
   const moduleStats = useMemo(() => {
     const stats: Record<string, number> = {};
     displayData.list.forEach((log) => {
-      const module = log.module;
-      stats[module] = (stats[module] || 0) + 1;
+      const moduleName = log.module;
+      stats[moduleName] = (stats[moduleName] || 0) + 1;
     });
     return Object.entries(stats).map(([name, value]) => ({
       name,

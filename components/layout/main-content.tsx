@@ -3,7 +3,7 @@
 import { Header } from '@/components/layout/header';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/app-store';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS } from '@/lib/testing/testids';
 
 interface MainContentProps {
   user?: {

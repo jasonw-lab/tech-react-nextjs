@@ -12,7 +12,7 @@ import {
   ShoppingCart,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { KPIData } from '../lib/mock-data';
+import type { KPIData } from '../types/dashboard';
 
 interface KPICardsProps {
   data: KPIData;
@@ -157,5 +157,4 @@ export function KPICardsBottom({ data }: KPICardsProps) {
   );
 }
 
-// Re-export type for convenience
-export type { KPIData } from '../lib/mock-data';
+export type { KPIData } from '../types/dashboard';

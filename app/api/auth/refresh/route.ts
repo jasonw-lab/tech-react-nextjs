@@ -29,9 +29,7 @@ export async function POST() {
 
     const mockToken = refreshLocalMockToken(refreshToken);
     if (mockToken) {
-      // localhost ではSecureを無効化（開発・テスト環境対応）
-      const isSecure =
-        process.env.NODE_ENV === 'production' && !serverEnv.BACKEND_URL.includes('localhost');
+      const isSecure = process.env.NODE_ENV === 'production';
 
       cookieStore.set('access_token', mockToken.accessToken, {
         httpOnly: true,
@@ -84,9 +82,7 @@ export async function POST() {
 
     const { accessToken, refreshToken: newRefreshToken, expiresIn } = result.data;
 
-    // localhost ではSecureを無効化（開発・テスト環境対応）
-    const isSecure =
-      process.env.NODE_ENV === 'production' && !process.env.BACKEND_URL?.includes('localhost');
+    const isSecure = process.env.NODE_ENV === 'production';
 
     // 新しいトークンをCookieに保存
     cookieStore.set('access_token', accessToken, {

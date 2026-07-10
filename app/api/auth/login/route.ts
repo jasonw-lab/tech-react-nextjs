@@ -30,9 +30,7 @@ interface ApiResponse<T> {
 async function setAuthCookies(token: AuthToken) {
   const cookieStore = await cookies();
 
-  // localhost ではSecureを無効化（開発・テスト環境対応）
-  const isSecure =
-    process.env.NODE_ENV === 'production' && !serverEnv.BACKEND_URL.includes('localhost');
+  const isSecure = process.env.NODE_ENV === 'production';
 
   cookieStore.set('access_token', token.accessToken, {
     httpOnly: true,

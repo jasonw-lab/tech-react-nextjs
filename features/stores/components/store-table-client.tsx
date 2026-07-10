@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, Suspense } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useState } from 'react';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import { Edit, Trash2, Plus, Boxes, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/format';
-import { TESTIDS, testId } from '@/e2e/testids';
+import { TESTIDS, testId } from '@/lib/testing/testids';
 import { useStores, useDeleteStore } from '../hooks/use-stores';
 import {
   StoreStatus,
@@ -57,7 +57,6 @@ const filterFields: FilterField[] = [
 export function StoreTableClient({ initialData, initialParams }: StoreTableClientProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const [params, setParams] = useState<StoreQuery>(initialParams);
   const [filterValues, setFilterValues] = useState({
@@ -96,7 +95,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
     setFilterValues({ storeName: '', address: '', status: '' });
     const newParams = { pageNum: 1, pageSize: params.pageSize };
     setParams(newParams);
-    router.push(pathname);
+    window.history.replaceState(null, '', window.location.pathname);
   };
 
   const handlePageChange = (page: number) => {
@@ -305,6 +304,15 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
           </p>
         )}
       </ConfirmDialog>
+
+      {isError && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          データ取得に失敗しました。表示中の内容は最後に取得できたデータです。
+        </div>
+      )}
     </div>
   );
 }

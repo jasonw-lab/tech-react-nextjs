@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import {
   ChevronRight,
   ChevronDown,
   Package,
-  History,
   Trash2,
   Download,
   AlertTriangle,
@@ -28,7 +27,7 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { formatDate, formatDateTime } from '@/lib/format';
-import { TESTIDS, testId } from '@/e2e/testids';
+import { TESTIDS, testId } from '@/lib/testing/testids';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
 import { useInventory } from '../hooks/use-inventory';
 import { ReplenishDialog } from './replenish-dialog';
@@ -52,7 +51,6 @@ interface InventoryTableClientProps {
 export function InventoryTableClient({ initialData, initialParams }: InventoryTableClientProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const { data: stores = [] } = useStoreOptions();
 
@@ -94,16 +92,13 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
     const expiringCount = list.filter(
       (item) => item.status === InventoryStatus.EXPIRING || item.status === InventoryStatus.EXPIRED
     ).length;
-    // Mock turnover rate
-    const turnoverRate = 97.1;
-
     return {
       totalQuantity,
       lowStockCount,
       expiringCount,
-      turnoverRate,
+      turnoverRate: null as number | null,
     };
-  }, [data]);
+  }, [displayData]);
 
   const filterFields: FilterField[] = [
     {
@@ -152,7 +147,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
     setFilterValues({ storeId: '', productName: '', status: '' });
     const newParams = { pageNum: 1, pageSize: params.pageSize };
     setParams(newParams);
-    router.push(pathname);
+    window.history.replaceState(null, '', window.location.pathname);
   };
 
   const handlePageChange = (page: number) => {
@@ -270,8 +265,10 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
               <div>
                 <p className="text-sm text-muted-foreground">在庫回転率</p>
                 <p className="text-2xl font-bold text-success">
-                  {summary.turnoverRate}
-                  <span className="text-sm font-normal text-muted-foreground ml-1">%</span>
+                  {summary.turnoverRate == null ? '-' : summary.turnoverRate}
+                  {summary.turnoverRate != null && (
+                    <span className="text-sm font-normal text-muted-foreground ml-1">%</span>
+                  )}
                 </p>
               </div>
             </div>
@@ -306,6 +303,15 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
           </div>
         }
       />
+
+      {isError && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          データ取得に失敗しました。表示中の内容は最後に取得できたデータです。
+        </div>
+      )}
 
       <div data-testid={TESTIDS.INVENTORY_TABLE} className="rounded-md border">
         <Table>

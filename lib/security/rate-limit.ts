@@ -18,11 +18,25 @@ interface Bucket {
 }
 
 const store = new Map<string, Bucket>();
+let lastCleanup = 0;
+
+function cleanupExpiredBuckets(now: number, windowMs: number) {
+  if (now - lastCleanup < windowMs) return;
+
+  for (const [key, bucket] of store.entries()) {
+    if (now - bucket.lastRefill > windowMs * 2) {
+      store.delete(key);
+    }
+  }
+
+  lastCleanup = now;
+}
 
 export function isRateLimited(key: string, options: RateLimitOptions): boolean {
   if (process.env.DISABLE_RATE_LIMIT === 'true') return false;
 
   const now = Date.now();
+  cleanupExpiredBuckets(now, options.windowMs);
   const bucket = store.get(key);
 
   if (!bucket) {

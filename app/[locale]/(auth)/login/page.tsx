@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
+import { Link } from '@/i18n/navigation';
 import { LoginForm } from '@/features/auth/components/login-form';
-import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Login | SmartRetail Pro',

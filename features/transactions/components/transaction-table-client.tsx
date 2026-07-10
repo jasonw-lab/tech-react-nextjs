@@ -1,16 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import { Eye, Download, TrendingUp, Receipt, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { DataTable, type Column } from '@/components/ui/data-table';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { Progress } from '@/components/ui/progress';
-import { formatCurrency, formatRelativeTime, formatDateTime, formatPercent } from '@/lib/format';
+import { formatCurrency, formatRelativeTime, formatDateTime } from '@/lib/format';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
-import { TESTIDS, testId } from '@/e2e/testids';
+import { TESTIDS, testId } from '@/lib/testing/testids';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
 import { useTransactions } from '../hooks/use-transactions';
 import { TransactionDetailDialog } from './transaction-detail-dialog';
@@ -22,7 +22,6 @@ import {
   type Transaction,
   type TransactionQuery,
   type TransactionPageResult,
-  type PaymentMethodType,
 } from '../types/transaction';
 
 interface TransactionTableClientProps {
@@ -43,7 +42,6 @@ export function TransactionTableClient({
 }: TransactionTableClientProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const { data: stores = [] } = useStoreOptions();
 
@@ -130,7 +128,7 @@ export function TransactionTableClient({
       period: 'today',
     };
     setParams(newParams);
-    router.push(pathname);
+    window.history.replaceState(null, '', window.location.pathname);
   };
 
   const handlePageChange = (page: number) => {
@@ -237,32 +235,25 @@ export function TransactionTableClient({
     },
   ];
 
-  // Get summary data with fallback defaults
-  const totalAmount = data.summary?.totalAmount || 4820500;
-  const totalCount = data.summary?.totalCount || 1248;
-  const byPaymentMethod = data.summary?.byPaymentMethod || [
-    {
-      method: 'CARD' as PaymentMethodType,
-      amount: 2892300,
-      count: 748,
-      ratio: 60,
-    },
-    {
-      method: 'QR' as PaymentMethodType,
-      amount: 1446150,
-      count: 374,
-      ratio: 30,
-    },
-    {
-      method: 'CASH' as PaymentMethodType,
-      amount: 482050,
-      count: 126,
-      ratio: 10,
-    },
-  ];
+  const transactions = displayData?.list || [];
+  const totalAmount =
+    displayData.summary?.totalAmount ??
+    transactions.reduce((sum, transaction) => sum + transaction.totalAmount, 0);
+  const totalCount = displayData.summary?.totalCount ?? transactions.length;
+  const byPaymentMethod =
+    displayData.summary?.byPaymentMethod ??
+    Object.values(PaymentMethod).map((method) => {
+      const matching = transactions.filter((transaction) => transaction.paymentMethod === method);
+      const amount = matching.reduce((sum, transaction) => sum + transaction.totalAmount, 0);
+      const count = matching.length;
 
-  // Calculate previous period comparison (mock data for now)
-  const previousPeriodComparison = '+11.9%';
+      return {
+        method,
+        amount,
+        count,
+        ratio: totalCount > 0 ? Math.round((count / totalCount) * 100) : 0,
+      };
+    });
 
   return (
     <div data-testid={TESTIDS.TRANSACTION_PAGE} className="space-y-6">
@@ -277,7 +268,6 @@ export function TransactionTableClient({
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold">{formatCurrency(totalAmount)}</span>
-              <span className="text-sm text-success">{previousPeriodComparison}</span>
             </div>
           </CardContent>
         </Card>
@@ -295,7 +285,7 @@ export function TransactionTableClient({
                 <span className="text-lg font-normal text-muted-foreground ml-1">件</span>
               </span>
               <span className="text-sm text-muted-foreground mt-1">
-                本日: {Math.round(totalCount * 0.1)}件
+                表示中: {transactions.length.toLocaleString()}件
               </span>
             </div>
           </CardContent>
@@ -353,6 +343,15 @@ export function TransactionTableClient({
           </Button>
         }
       />
+
+      {isError && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          データ取得に失敗しました。表示中の内容は最後に取得できたデータです。
+        </div>
+      )}
 
       {/* Data Table */}
       <DataTable

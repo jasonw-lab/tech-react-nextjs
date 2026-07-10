@@ -1,5 +1,4 @@
 import 'server-only';
-import { serverEnv } from '@/lib/env/server';
 
 interface MockUser {
   userId: number;
@@ -69,13 +68,7 @@ function toUserInfo(user: MockUser): MockUserInfo {
 }
 
 export function isLocalMockAuthEnabled(): boolean {
-  const backendUrl = serverEnv.BACKEND_URL;
-
-  return (
-    process.env.ENABLE_LOCAL_AUTH_MOCK === 'true' ||
-    backendUrl.includes('localhost') ||
-    backendUrl.includes('127.0.0.1')
-  );
+  return process.env.NODE_ENV !== 'production' && process.env.ENABLE_LOCAL_AUTH_MOCK === 'true';
 }
 
 export function authenticateLocalMockUser(

@@ -108,11 +108,14 @@ await expect(page.locator('h3:has-text("Welcome")')).toBeVisible();
 
 ```
 e2e/
-  testids.ts          # data-testid 定数を一元管理
+  testids.ts          # lib/testing/testids.ts の互換 re-export
+lib/
+  testing/
+    testids.ts        # data-testid 定数の正本
 ```
 
 ```typescript
-// e2e/testids.ts
+// lib/testing/testids.ts
 export const TESTIDS = {
   // Auth
   LOGIN_FORM: 'login-form',
@@ -207,7 +210,7 @@ playwright.config.ts
 | -------------- | ------------------------------------ | :------: | --------------------------------------- |
 | セレクタ不一致 | `locator not found`                  |    ✅    | testids.ts とコンポーネントを照合・修正 |
 | タイムアウト   | `timeout waiting`                    |    ✅    | waitFor条件の見直し、timeout値調整      |
-| API応答不正    | `expect(received).toEqual(expected)` |    ✅    | mock-server.ts のレスポンス修正         |
+| API応答不正    | `expect(received).toEqual(expected)` |    ❌    | 仕様判断が必要なため人間にエスカレート  |
 | レイアウト崩れ | スクショ目視必要                     |    ❌    | 人間にエスカレート                      |
 | 仕様変更       | 複数箇所で失敗                       |    ❌    | 人間にエスカレート                      |
 
@@ -217,19 +220,20 @@ playwright.config.ts
 1. pnpm test:e2e --reporter=json
 2. 失敗があれば results.json を解析
 3. 失敗パターンを分類
-4. 自動修正可能なら修正実施
+4. 自動修正可能なら修正ブランチで実装修正
 5. 再実行（最大3回）
-6. 修正不可 or 3回失敗 → 人間にエスカレート
+6. 修正diffをレビュー記録へ追記
+7. 修正不可 or 3回失敗 → 人間にエスカレート
 ```
 
 ### 10.5 Claude CLI 実行コマンド
 
 ```bash
 # 自律修正モード
-claude -p "e2e/results.json を読み、失敗テストを修正せよ。修正後は pnpm test:e2e で検証。"
+claude -p "e2e/results.json を読み、失敗テストを調査せよ。アサーション期待値、スナップショット、テストのskip/削除、mock-server.tsの仕様レスポンス変更は禁止。必要と判断した場合は修正せず理由を報告せよ。修正後は pnpm test:e2e で検証。"
 
 # 単一テスト修正
-claude -p "e2e/specs/auth.spec.ts:31 の失敗を修正せよ。スクショ: e2e/test-results/..."
+claude -p "e2e/specs/auth.spec.ts:31 の失敗を調査せよ。アサーション期待値、スナップショット、テストのskip/削除、mock-server.tsの仕様レスポンス変更は禁止。スクショ: e2e/test-results/..."
 ```
 
 ### 10.6 エスカレーション基準
@@ -240,6 +244,7 @@ claude -p "e2e/specs/auth.spec.ts:31 の失敗を修正せよ。スクショ: e2
 2. 5ファイル以上の変更が必要
 3. 仕様に関わる判断が必要（期待値自体の変更）
 4. セキュリティ関連コンポーネントの変更
+5. mock server のレスポンス仕様変更が必要に見える場合
 
 ---
 

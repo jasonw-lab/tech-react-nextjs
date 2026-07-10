@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TESTIDS } from '@/e2e/testids';
+import { TESTIDS } from '@/lib/testing/testids';
 import { storeFormSchema, type StoreFormValues } from '../schemas/store-schema';
 import { useCreateStore, useUpdateStore } from '../hooks/use-stores';
 import { StoreStatus, StoreStatusLabel, type Store } from '../types/store';

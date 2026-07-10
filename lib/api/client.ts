@@ -24,7 +24,7 @@ function readCsrfCookie(): string | null {
 
 function fetchCsrfToken(): Promise<string | null> {
   if (csrfPromise) return csrfPromise;
-  csrfPromise = (async () => {
+  csrfPromise = (async (): Promise<string | null> => {
     const cookieToken = readCsrfCookie();
     if (cookieToken) return cookieToken;
     try {
@@ -35,7 +35,10 @@ function fetchCsrfToken(): Promise<string | null> {
     } catch {
       return null;
     }
-  })();
+  })().then((token) => {
+    if (!token) csrfPromise = null;
+    return token;
+  });
   return csrfPromise;
 }
 
@@ -55,17 +58,33 @@ class ApiError extends Error {
   }
 }
 
-function createAbortSignal(timeoutMs: number): AbortSignal {
+function createAbortSignal(
+  timeoutMs: number,
+  parentSignal?: AbortSignal | null
+): { signal: AbortSignal; cleanup: () => void } {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
-  // Node/Browser 互換: AbortSignal.any は Node 20+ で利用可能
-  const signal = (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal }).any
-    ? (AbortSignal as unknown as { any: (signals: AbortSignal[]) => AbortSignal }).any([
-        controller.signal,
-      ])
-    : controller.signal;
-  signal.addEventListener?.('abort', () => clearTimeout(id));
-  return signal;
+  const cleanup = () => clearTimeout(id);
+
+  if (!parentSignal) {
+    return { signal: controller.signal, cleanup };
+  }
+
+  if (parentSignal.aborted) {
+    controller.abort();
+    return { signal: controller.signal, cleanup };
+  }
+
+  const abortFromParent = () => controller.abort();
+  parentSignal.addEventListener('abort', abortFromParent, { once: true });
+
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      parentSignal.removeEventListener('abort', abortFromParent);
+      cleanup();
+    },
+  };
 }
 
 function redirectToLogin(redirectPath?: string) {
@@ -107,13 +126,15 @@ export async function fetchApi<T>(
   isRetry = false
 ): Promise<T> {
   const timeoutMs = typeof options?.timeout === 'number' ? options.timeout : DEFAULT_TIMEOUT_MS;
-  const signal = createAbortSignal(timeoutMs);
 
   let lastError: Error | undefined;
 
-  const csrfToken = isMutatingMethod(options?.method) ? await fetchCsrfToken() : null;
+  const needsCsrf = isMutatingMethod(options?.method);
+  let csrfToken = needsCsrf ? await fetchCsrfToken() : null;
+  let csrfRetried = false;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const { signal, cleanup } = createAbortSignal(timeoutMs, options?.signal);
     try {
       const response = await fetch(path, {
         ...options,
@@ -127,6 +148,7 @@ export async function fetchApi<T>(
         credentials: 'include', // Cookie送信
         signal,
       });
+      cleanup();
 
       if (response.status === 401 && !isRetry) {
         // 401かつ初回リクエストの場合、リフレッシュを試行
@@ -165,6 +187,13 @@ export async function fetchApi<T>(
         throw new ApiError('Unauthorized', 401);
       }
 
+      if (response.status === 403 && needsCsrf && !csrfRetried) {
+        csrfPromise = null;
+        csrfToken = await fetchCsrfToken();
+        csrfRetried = true;
+        continue;
+      }
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new ApiError(
@@ -181,6 +210,7 @@ export async function fetchApi<T>(
 
       return response.json();
     } catch (error) {
+      cleanup();
       lastError = error instanceof Error ? error : new Error(String(error));
       const isNetworkError =
         lastError.name === 'TypeError' ||

@@ -60,7 +60,7 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | スタイル       | SCSS                            | Tailwind CSS v4          |
 | レンダリング   | CSR (SPA)                       | SSR + RSC (ハイブリッド) |
 | 認証           | localStorage                    | httpOnly Cookie          |
-| テスト         | Playwright                      | Playwright + MSW         |
+| テスト         | Playwright                      | Playwright + Mock Server |
 
 **移行の目的:**
 
@@ -89,24 +89,24 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | レイアウト        | Nested Layouts                           |  ✅  | 共通UI効率化             |       |
 | Server/Client境界 | 明確な責務分離                           |  ✅  | ADR-003 で定義           |       |
 | 状態管理          | Server: TanStack Query / Client: Zustand |  ✅  | 用途別に最適化           |       |
-| ADR               | アーキテクチャ決定記録                   |  ✅  | 8件作成済み              |       |
+| ADR               | アーキテクチャ決定記録                   |  ✅  | 11件作成済み             |       |
 
 ### 認証
 
-| カテゴリ       | 設計ポイント                       | 状態 | 備考                   | clear |
-| -------------- | ---------------------------------- | :--: | ---------------------- | ----- |
-| JWT認証        | httpOnly Cookie + 自動リフレッシュ |  ✅  | XSS対策                |       |
-| WebSocket認証  | 短TTLチケット方式                  |  ✅  | トークン露出防止       |       |
-| API Proxy      | Route Handler経由                  |  ✅  | CORS回避、トークン隠蔽 |       |
-| セッション管理 | Server-side Cookie検証             |  ✅  | Middleware で実装      |       |
-| 認可           | ロールベースアクセ���制御          |  ✅  | Backend連携            |       |
+| カテゴリ       | 設計ポイント                       | 状態 | 備考                    | clear |
+| -------------- | ---------------------------------- | :--: | ----------------------- | ----- |
+| JWT認証        | httpOnly Cookie + 自動リフレッシュ |  ✅  | XSS対策                 |       |
+| WebSocket認証  | 短TTLチケット方式                  |  ✅  | 短TTL・メモリ利用に限定 |       |
+| API Proxy      | Route Handler経由                  |  ✅  | CORS回避、トークン隠蔽  |       |
+| セッション管理 | Server-side Cookie検証             |  ✅  | Middleware で実装       |       |
+| 認可           | ロールベースアクセ���制御          |  ✅  | Backend連携             |       |
 
 ### セキュリティ
 
 | カテゴリ             | 設計ポイント            | 状態 | 備考                                          | clear |
 | -------------------- | ----------------------- | :--: | --------------------------------------------- | ----- |
 | XSS対策              | httpOnly Cookie         |  ✅  | トークン窃取防止                              |       |
-| CSRF対策             | SameSite Cookie         |  ✅  | Lax設定                                       |       |
+| CSRF対策             | Double Submit Cookie    |  ✅  | `x-csrf-token` ヘッダ検証                     |       |
 | 入力バリデーション   | Zod スキーマ            |  ✅  | クライアント/サーバー共通                     |       |
 | 出力エスケープ       | React自動エスケープ     |  ✅  | JSX標準機能                                   |       |
 | CSP設定              | Content Security Policy |  ✅  | `next.config.ts` で設定                       |       |
@@ -127,15 +127,15 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 
 ### テスト戦略
 
-| カテゴリ             | 設計ポイント              | 状態 | 備考                       | clear |
-| -------------------- | ------------------------- | :--: | -------------------------- | ----- |
-| E2Eテスト            | Playwright                |  ✅  | 4 spec                     |       |
-| APIモック            | MSW (Mock Service Worker) |  ✅  | `e2e/mocks/`               |       |
-| テストポリシー       | E2Eテスト方針文書         |  ✅  | `_docs/e2e-test-policy.md` |       |
-| ユニットテスト       | Vitest                    |  ❌  | E2E のみ方針のため未導入   |       |
-| コンポーネントテスト | Testing Library           |  ❌  | E2E のみ方針のため未導入   |       |
-| カバレッジ計測       | coverage threshold        |  ✅  | Playwright coverage 導入   |       |
-| VRT                  | Visual Regression Test    |  ✅  | `toHaveScreenshot` 導入    |       |
+| カテゴリ             | 設計ポイント           | 状態 | 備考                       | clear |
+| -------------------- | ---------------------- | :--: | -------------------------- | ----- |
+| E2Eテスト            | Playwright             |  ✅  | 4 spec                     |       |
+| APIモック            | Standalone Mock Server |  ✅  | `e2e/mocks/mock-server.ts` |       |
+| テストポリシー       | E2Eテスト方針文書      |  ✅  | `_docs/e2e-test-policy.md` |       |
+| ユニットテスト       | Vitest                 |  ❌  | E2E のみ方針のため未導入   |       |
+| コンポーネントテスト | Testing Library        |  ❌  | E2E のみ方針のため未導入   |       |
+| カバレッジ計測       | coverage threshold     |  ✅  | Playwright coverage 導入   |       |
+| VRT                  | Visual Regression Test |  ✅  | `toHaveScreenshot` 導入    |       |
 
 ### CI/CD・DevOps
 
@@ -201,7 +201,7 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | Form          | React Hook Form + Zod                  |
 | i18n          | next-intl (ja/en)                      |
 | Realtime      | @stomp/stompjs                         |
-| E2E Test      | Playwright + MSW                       |
+| E2E Test      | Playwright + Standalone Mock Server    |
 | Monitoring    | Sentry + /api/health                   |
 | Accessibility | @axe-core/playwright                   |
 
@@ -260,21 +260,24 @@ lib/
 
 ## ADR一覧
 
-| ADR | タイトル                         |
-| --- | -------------------------------- |
-| 001 | App Router採用とディレクトリ方針 |
-| 002 | JWT認証 (ハイブリッドアプローチ) |
-| 003 | Server/Client境界                |
-| 004 | UIライブラリ (shadcn/ui)         |
-| 005 | STOMPリアルタイム                |
-| 006 | Appフォルダ構成                  |
-| 007 | 状態管理 (Zustand)               |
-| 008 | E2Eテスト (Playwright + MSW)     |
+| ADR | タイトル                             |
+| --- | ------------------------------------ |
+| 001 | App Router採用とディレクトリ方針     |
+| 002 | JWT認証 (ハイブリッドアプローチ)     |
+| 003 | Server/Client境界                    |
+| 004 | UIライブラリ (shadcn/ui)             |
+| 005 | STOMPリアルタイム                    |
+| 006 | Appフォルダ構成                      |
+| 007 | 状態管理 (Zustand)                   |
+| 008 | E2Eテスト (Playwright + Mock Server) |
+| 009 | i18nルーティング設計                 |
+| 010 | 認証付きfetchキャッシュ方針          |
 
 ## 関連ドキュメント
 
 - [Tech Lead ロードマップ](./_docs/tech-lead-roadmap.md) - 学習順序と進捗管理
 - [E2Eテストポリシー](./_docs/e2e-test-policy.md)
+- [設計レビュー対応記録](./_review/review_0710_adr-architecture.claude.md)
 - [アーキテクチャ図](./_docs/architecture.drawio)
 - Tech Lead ノート: `blog/src/notes/11.react/3.tech-lead/` - 設計解説（初心〜中級者向け）
 
@@ -284,6 +287,7 @@ lib/
 
 | 日付       | 変更内容                                                                                                                                                                                                                                                  |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-07-10 | 設計レビュー指摘対応: ADRステータス更新、i18n/cache ADR追加、SSR refresh、認証付きfetch no-store、モック認証本番無効化、テストID依存反転、Standalone Mock Server方針更新                                                                                  |
 | 2026-06-20 | Tech Lead 追加改善: 環境変数検証、`/api/health`、API クライアント強化（timeout/retry/locale リダイレクト）、CSP report-to + CSRF トークン + レート制限、アクセシビリティテスト、data-testid ベース E2E セレクタ移行、VRT 安定化、Storybook ストーリー追加 |
 | 2026-06-16 | CSP設定・セキュリティヘッダー実装（`next.config.ts`）、E2Eテスト追加                                                                                                                                                                                      |
 | 2026-06-13 | Tech Leadノート（設計解説記事）をblogリポジトリに移管、関連ドキュメントセクション更新                                                                                                                                                                     |
