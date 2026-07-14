@@ -158,7 +158,8 @@ export const inventoryApiClient = {
         txnType: 'DISPOSAL',
         quantityDelta: -data.quantity,
         sourceType: 'MANUAL',
-        note: data.note ? `${data.reason}: ${data.note}` : data.reason,
+        reason: data.reason,
+        note: data.note,
       },
     });
   },

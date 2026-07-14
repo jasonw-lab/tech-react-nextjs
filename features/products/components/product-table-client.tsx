@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/format';
 import { TESTIDS, testId } from '@/lib/testing/testids';
 import { useProducts, useDeleteProduct } from '../hooks/use-products';
+import { useCategories } from '@/features/categories/hooks/use-categories';
 import type { Product, ProductQuery, ProductPageResult } from '../types/product';
 
 interface ProductTableClientProps {
@@ -40,6 +41,8 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
   });
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
+  const { data: categories = [] } = useCategories();
+
   const {
     data = initialData,
     isLoading,
@@ -53,6 +56,11 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
 
   const deleteProduct = useDeleteProduct();
 
+  const categoryOptions = [
+    { value: '', label: 'カテゴリを選択' },
+    ...categories.map((c) => ({ value: String(c.id), label: c.categoryName })),
+  ];
+
   const filterFields: FilterField[] = [
     {
       key: 'productName',
@@ -65,14 +73,7 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
       key: 'categoryId',
       label: 'カテゴリ',
       type: 'select',
-      options: [
-        { value: '', label: 'カテゴリを選択' },
-        { value: '1', label: '飲料' },
-        { value: '2', label: '食品' },
-        { value: '3', label: '日用品' },
-        { value: '4', label: 'お菓子' },
-        { value: '5', label: '酒類' },
-      ],
+      options: categoryOptions,
     },
   ];
 

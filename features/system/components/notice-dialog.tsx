@@ -56,9 +56,9 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
     defaultValues: {
       title: '',
       content: '',
-      type: 1,
-      level: 'M',
-      targetType: 0,
+      type: 1 as const,
+      level: 'M' as const,
+      targetType: 0 as const,
       targetUserIds: '',
     },
   });
@@ -69,29 +69,42 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
         form.reset({
           title: notice.title,
           content: notice.content || '',
-          type: notice.type ?? 1,
-          level: resolveLevel(notice),
-          targetType: notice.targetType ?? 0,
+          type: (notice.type as 1 | 2) ?? (1 as const),
+          level: (resolveLevel(notice) as 'L' | 'M' | 'H') ?? ('M' as const),
+          targetType: (notice.targetType as 0 | 1) ?? (0 as const),
           targetUserIds: notice.targetUserIds || '',
         });
       } else {
         form.reset({
           title: '',
           content: '',
-          type: 1,
-          level: 'M',
-          targetType: 0,
+          type: 1 as const,
+          level: 'M' as const,
+          targetType: 0 as const,
           targetUserIds: '',
         });
       }
     }
   }, [open, notice, form]);
 
+  const levelToPriority = (level: string): number => {
+    switch (level) {
+      case 'L':
+        return 0;
+      case 'H':
+        return 2;
+      case 'M':
+      default:
+        return 1;
+    }
+  };
+
   const onSubmit = async (data: NoticeFormValues) => {
+    const payload = { ...data, priority: levelToPriority(data.level) };
     if (isEditing) {
-      await updateMutation.mutateAsync({ id: notice.id, data });
+      await updateMutation.mutateAsync({ id: notice.id, data: payload });
     } else {
-      await createMutation.mutateAsync(data);
+      await createMutation.mutateAsync(payload);
     }
     onClose();
   };
@@ -108,11 +121,7 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="title">{t('titleLabel')} *</Label>
-            <Input
-              id="title"
-              {...form.register('title')}
-              placeholder={t('titlePlaceholder')}
-            />
+            <Input id="title" {...form.register('title')} placeholder={t('titlePlaceholder')} />
             {form.formState.errors.title && (
               <p className="text-sm text-destructive">{form.formState.errors.title.message}</p>
             )}
@@ -133,7 +142,7 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
               <Label>{t('typeLabel')}</Label>
               <Select
                 value={String(form.watch('type'))}
-                onValueChange={(v) => form.setValue('type', parseInt(v, 10))}
+                onValueChange={(v) => form.setValue('type', parseInt(v, 10) as 1 | 2)}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -149,7 +158,7 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
               <Label>{t('priorityLabel')}</Label>
               <Select
                 value={form.watch('level')}
-                onValueChange={(v) => form.setValue('level', v)}
+                onValueChange={(v) => form.setValue('level', v as 'L' | 'M' | 'H')}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -166,7 +175,7 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
               <Label>{t('targetTypeLabel')}</Label>
               <Select
                 value={String(form.watch('targetType'))}
-                onValueChange={(v) => form.setValue('targetType', parseInt(v, 10))}
+                onValueChange={(v) => form.setValue('targetType', parseInt(v, 10) as 0 | 1)}
               >
                 <SelectTrigger>
                   <SelectValue />

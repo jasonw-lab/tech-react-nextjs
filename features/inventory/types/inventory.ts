@@ -64,6 +64,8 @@ export interface Inventory {
   status: InventoryStatusType;
   /** ロット別明細 */
   lots?: InventoryLot[];
+  /** 在庫回転率 */
+  turnoverRate?: number;
   createTime?: string;
   updateTime?: string;
 }
@@ -103,6 +105,8 @@ export interface InventoryPageItem {
   location?: string;
   status: string;
   remarks?: string;
+  /** 在庫回転率 */
+  turnoverRate?: number;
   createTime?: string;
   updateTime?: string;
 }
@@ -177,6 +181,7 @@ export interface InventoryTransaction {
   quantityDelta: number;
   sourceType?: string;
   referenceNo?: string;
+  reason?: string;
   note?: string;
   createTime?: string;
 }
@@ -193,6 +198,7 @@ export interface InventoryTransactionForm {
   quantityDelta: number;
   sourceType?: string;
   referenceNo?: string;
+  reason?: string;
   note?: string;
 }
 

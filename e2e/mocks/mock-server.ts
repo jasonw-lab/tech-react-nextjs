@@ -234,12 +234,16 @@ const server = createServer(async (req, res) => {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
       const productName = url.searchParams.get('productName') || '';
+      const categoryId = url.searchParams.get('categoryId') || '';
 
       let filtered = [...mockProducts];
       if (productName) {
         filtered = filtered.filter((p) =>
           p.productName.toLowerCase().includes(productName.toLowerCase())
         );
+      }
+      if (categoryId) {
+        filtered = filtered.filter((p) => String(p.categoryId) === categoryId);
       }
 
       const start = (pageNum - 1) * pageSize;
@@ -326,8 +330,27 @@ const server = createServer(async (req, res) => {
     }
 
     if (path === '/retail/alerts' && method === 'GET') {
+      let filtered = [...mockAlerts];
+      const status = url.searchParams.get('status') || '';
+      const priority = url.searchParams.get('priority') || '';
+      const category = url.searchParams.get('category') || '';
+      const storeId = url.searchParams.get('storeId') || '';
+      if (status) {
+        // Backend status values are NEW/ACK/RESOLVED; mockAlerts uses frontend values.
+        // Simple equality fallback for tests.
+        filtered = filtered.filter((a) => a.status === status || a.status === 'unread');
+      }
+      if (priority) {
+        filtered = filtered.filter((a) => String(a.priority) === priority.replace('P', ''));
+      }
+      if (category) {
+        filtered = filtered.filter((a) => a.category === category);
+      }
+      if (storeId) {
+        filtered = filtered.filter((a) => String(a.storeId) === storeId);
+      }
       res.writeHead(200);
-      res.end(apiResponse(mockAlerts));
+      res.end(apiResponse(filtered));
       return;
     }
 
@@ -340,12 +363,18 @@ const server = createServer(async (req, res) => {
     // Stores: List all (no pagination params)
     if (path === '/retail/stores' && method === 'GET' && !url.searchParams.has('pageNum')) {
       const storeName = url.searchParams.get('storeName') || '';
+      const address = url.searchParams.get('address') || '';
       const status = url.searchParams.get('status') || '';
 
       let filtered = [...mockStores];
       if (storeName) {
         filtered = filtered.filter((s) =>
           s.storeName.toLowerCase().includes(storeName.toLowerCase())
+        );
+      }
+      if (address) {
+        filtered = filtered.filter(
+          (s) => s.address && s.address.toLowerCase().includes(address.toLowerCase())
         );
       }
       if (status) {
@@ -362,12 +391,18 @@ const server = createServer(async (req, res) => {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
       const storeName = url.searchParams.get('storeName') || '';
+      const address = url.searchParams.get('address') || '';
       const status = url.searchParams.get('status') || '';
 
       let filtered = [...mockStores];
       if (storeName) {
         filtered = filtered.filter((s) =>
           s.storeName.toLowerCase().includes(storeName.toLowerCase())
+        );
+      }
+      if (address) {
+        filtered = filtered.filter(
+          (s) => s.address && s.address.toLowerCase().includes(address.toLowerCase())
         );
       }
       if (status) {
@@ -912,6 +947,7 @@ const server = createServer(async (req, res) => {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
       const keywords = url.searchParams.get('keywords') || '';
+      const status = url.searchParams.get('status') || '';
 
       let filtered = [...mockRoles];
       if (keywords) {
@@ -919,6 +955,10 @@ const server = createServer(async (req, res) => {
         filtered = filtered.filter(
           (r) => r.name.toLowerCase().includes(kw) || r.code.toLowerCase().includes(kw)
         );
+      }
+      if (status) {
+        const s = parseInt(status, 10);
+        filtered = filtered.filter((r) => r.status === s);
       }
 
       const start = (pageNum - 1) * pageSize;
@@ -1007,10 +1047,15 @@ const server = createServer(async (req, res) => {
     // System: Menus
     if (path === '/menus' && method === 'GET') {
       const keywords = url.searchParams.get('keywords') || '';
+      const visible = url.searchParams.get('visible') || '';
       let filtered = [...mockMenus];
       if (keywords) {
         const kw = keywords.toLowerCase();
         filtered = filtered.filter((m) => m.name.toLowerCase().includes(kw));
+      }
+      if (visible) {
+        const v = parseInt(visible, 10);
+        filtered = filtered.filter((m) => m.visible === v);
       }
       res.writeHead(200);
       res.end(apiResponse(filtered));
@@ -1191,6 +1236,7 @@ const server = createServer(async (req, res) => {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
       const keywords = url.searchParams.get('keywords') || '';
+      const status = url.searchParams.get('status') || '';
 
       let filtered = [...mockDicts];
       if (keywords) {
@@ -1198,6 +1244,10 @@ const server = createServer(async (req, res) => {
         filtered = filtered.filter(
           (d) => d.name.toLowerCase().includes(kw) || d.code.toLowerCase().includes(kw)
         );
+      }
+      if (status) {
+        const s = parseInt(status, 10);
+        filtered = filtered.filter((d) => d.status === s);
       }
 
       const start = (pageNum - 1) * pageSize;

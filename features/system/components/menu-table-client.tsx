@@ -43,6 +43,7 @@ export function MenuTableClient({ initialData }: MenuTableClientProps) {
   const [params, setParams] = useState<MenuQuery>({});
   const [keywords, setKeywords] = useState('');
   const [status, setStatus] = useState<string>('');
+  // status filter maps to MenuQuery.visible (1=Visible, 0=Hidden)
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [editTarget, setEditTarget] = useState<{
     parentId?: number;
@@ -68,7 +69,10 @@ export function MenuTableClient({ initialData }: MenuTableClientProps) {
   const totalItems = countTotal(displayData);
 
   const handleSearch = () => {
-    setParams({ keywords: keywords || undefined });
+    setParams({
+      keywords: keywords || undefined,
+      visible: status ? parseInt(status, 10) : undefined,
+    });
   };
 
   const handleReset = () => {

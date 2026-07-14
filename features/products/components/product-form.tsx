@@ -8,7 +8,15 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useCreateProduct, useUpdateProduct } from '../hooks/use-products';
 import { TESTIDS } from '@/lib/testing/testids';
 import { productFormSchema, type ProductFormValues } from '../schemas/product-schema';
@@ -33,6 +41,7 @@ export function ProductForm({ product }: ProductFormProps) {
       categoryId: product?.categoryId || 0,
       unitPrice: product?.unitPrice || 0,
       description: product?.description || '',
+      imageUrl: product?.imageUrl || '',
       status: product?.status ?? 1,
     },
   });
@@ -40,9 +49,11 @@ export function ProductForm({ product }: ProductFormProps) {
   const onSubmit = async (values: ProductFormValues) => {
     try {
       if (isEdit) {
+        // productCode is disabled in edit mode and should not be sent
+        const { productCode: _productCode, ...updateData } = values;
         await updateProduct.mutateAsync({
           id: product.id,
-          data: values,
+          data: updateData,
         });
         toast.success('商品を更新しました');
       } else {
@@ -130,6 +141,32 @@ export function ProductForm({ product }: ProductFormProps) {
         {form.formState.errors.description && (
           <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>
         )}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="imageUrl">画像URL</Label>
+        <Input
+          id="imageUrl"
+          disabled={isPending}
+          placeholder="https://example.com/image.jpg"
+          {...form.register('imageUrl')}
+        />
+        {form.formState.errors.imageUrl && (
+          <p className="text-sm text-destructive">{form.formState.errors.imageUrl.message}</p>
+        )}
+      </div>
+
+      <div className="flex items-center gap-4">
+        <Label htmlFor="status">ステータス</Label>
+        <Switch
+          id="status"
+          checked={form.watch('status') === 1}
+          onCheckedChange={(checked) => form.setValue('status', checked ? 1 : 0)}
+          disabled={isPending}
+        />
+        <span className="text-sm text-muted-foreground">
+          {form.watch('status') === 1 ? '有効' : '無効'}
+        </span>
       </div>
 
       <div className="flex gap-4">

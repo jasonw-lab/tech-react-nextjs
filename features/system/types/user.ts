@@ -36,7 +36,6 @@ export interface UserForm {
   email?: string;
   status: number;
   roleIds: number[];
-  password?: string;
 }
 
 export interface UserPageResult {

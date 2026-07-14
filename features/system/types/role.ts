@@ -14,6 +14,7 @@ export interface RoleQuery {
   pageNum: number;
   pageSize: number;
   keywords?: string;
+  status?: number;
 }
 
 export interface RoleForm {

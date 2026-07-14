@@ -16,6 +16,9 @@ export const menuApiClient = {
     if (params?.keywords) {
       searchParams.set('keywords', params.keywords);
     }
+    if (params?.visible !== undefined) {
+      searchParams.set('visible', String(params.visible));
+    }
     const query = searchParams.toString();
     return fetchApi<Menu[]>(`${BASE_URL}${query ? `?${query}` : ''}`);
   },

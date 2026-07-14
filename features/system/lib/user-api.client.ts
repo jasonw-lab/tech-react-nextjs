@@ -141,6 +141,12 @@ export const userApiClient = {
     if (params.deptId) {
       searchParams.set('deptId', String(params.deptId));
     }
+    if (params.startTime) {
+      searchParams.set('startTime', params.startTime);
+    }
+    if (params.endTime) {
+      searchParams.set('endTime', params.endTime);
+    }
 
     const res = await fetch(`${BASE_URL}/export?${searchParams.toString()}`, {
       credentials: 'include',

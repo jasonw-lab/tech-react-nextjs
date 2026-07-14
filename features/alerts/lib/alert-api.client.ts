@@ -3,6 +3,7 @@ import type {
   Alert,
   AlertQuery,
   AlertPageResult,
+  AlertPriority,
   CreateAlertDto,
   UpdateAlertStatusDto,
   BackendAlertVO,
@@ -20,10 +21,17 @@ export const alertApiClient = {
    * アラートリスト取得
    * Backend: GET /api/v1/retail/alerts?storeId=&status=
    */
-  async getList(params: { storeId?: string; status?: string }): Promise<Alert[]> {
+  async getList(params: {
+    storeId?: string;
+    status?: string;
+    priority?: string;
+    category?: string;
+  }): Promise<Alert[]> {
     const searchParams = new URLSearchParams();
     if (params.storeId) searchParams.set('storeId', params.storeId);
     if (params.status) searchParams.set('status', params.status);
+    if (params.priority) searchParams.set('priority', params.priority);
+    if (params.category) searchParams.set('category', params.category);
     const query = searchParams.toString();
     const data = await fetchApi<BackendAlertVO[]>(`${BASE_URL}${query ? `?${query}` : ''}`);
     return (data || []).map(normalizeBackendAlert);
@@ -40,6 +48,18 @@ export const alertApiClient = {
     searchParams.set('pageSize', String(params.pageSize));
     if (params.storeId) {
       searchParams.set('storeId', params.storeId);
+    }
+    if (params.status) {
+      searchParams.set('status', mapFrontendStatusToBackend(params.status));
+    }
+    if (params.priority) {
+      searchParams.set(
+        'priority',
+        mapFrontendPriorityToBackend(Number(params.priority) as AlertPriority)
+      );
+    }
+    if (params.category) {
+      searchParams.set('category', params.category);
     }
 
     const data = await fetchApi<BackendAlertVO[]>(`${BASE_URL}?${searchParams.toString()}`);

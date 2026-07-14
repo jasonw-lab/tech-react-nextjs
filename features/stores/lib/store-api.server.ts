@@ -21,6 +21,7 @@ export const storeApiServer = {
     searchParams.set('pageNum', String(params.pageNum));
     searchParams.set('pageSize', String(params.pageSize));
     if (params.storeName) searchParams.set('storeName', params.storeName);
+    if (params.address) searchParams.set('address', params.address);
     if (params.status) searchParams.set('status', params.status);
 
     return fetchFromBackend<StorePageResult>(`retail/stores?${searchParams.toString()}`);
