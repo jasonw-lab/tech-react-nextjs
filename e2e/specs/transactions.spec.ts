@@ -51,16 +51,12 @@ test.describe('取引履歴', () => {
     await expect(dialog).not.toBeVisible();
   });
 
-  test('CSV出力ボタンでアラート表示', async ({ page }) => {
+  test('CSV出力ボタンをクリックしてダウンロードを開始', async ({ page }) => {
     await page.goto('/transactions');
-    const dialogPromise = new Promise<string>((resolve) => {
-      page.once('dialog', (dialog) => {
-        resolve(dialog.message());
-        dialog.dismiss().catch(() => {});
-      });
-    });
-    await page.click(`[data-testid="${TESTIDS.TRANSACTION_EXPORT_BUTTON}"]`);
-    const message = await dialogPromise;
-    expect(message).toBe('CSV出力機能は準備中です');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click(`[data-testid="${TESTIDS.TRANSACTION_EXPORT_BUTTON}"]`),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/transactions-.*\.csv/);
   });
 });

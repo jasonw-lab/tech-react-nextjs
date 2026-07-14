@@ -4,20 +4,25 @@ import type { Transaction, TransactionQuery, TransactionPageResult } from '../ty
 // Backend: /api/v1/retail/sales (売上履歴)
 const BASE_URL = '/api/proxy/api/v1/retail/sales';
 
+function buildSearchParams(params: TransactionQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  searchParams.set('pageNum', String(params.pageNum));
+  searchParams.set('pageSize', String(params.pageSize));
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.paymentMethod) searchParams.set('paymentMethod', params.paymentMethod);
+  if (params.orderNumber) searchParams.set('orderNumber', params.orderNumber);
+  if (params.startDate) searchParams.set('startDate', params.startDate);
+  if (params.endDate) searchParams.set('endDate', params.endDate);
+  return searchParams;
+}
+
 export const transactionApiClient = {
   /**
    * 決済履歴一覧取得(ページング)
    * Note: Backend uses "sales" terminology
    */
   async getPage(params: TransactionQuery): Promise<TransactionPageResult> {
-    const searchParams = new URLSearchParams();
-    searchParams.set('pageNum', String(params.pageNum));
-    searchParams.set('pageSize', String(params.pageSize));
-    if (params.storeId) searchParams.set('storeId', String(params.storeId));
-    // Map frontend params to backend params as needed
-    if (params.startDate) searchParams.set('startDate', params.startDate);
-    if (params.endDate) searchParams.set('endDate', params.endDate);
-
+    const searchParams = buildSearchParams(params);
     return fetchApi<TransactionPageResult>(`${BASE_URL}?${searchParams.toString()}`);
   },
 
@@ -26,5 +31,22 @@ export const transactionApiClient = {
    */
   async getById(id: number): Promise<Transaction> {
     return fetchApi<Transaction>(`${BASE_URL}/${id}`);
+  },
+
+  /**
+   * 決済履歴 CSV エクスポート（Backend /export エンドポイント）
+   * エンドポイントが未実装の場合は呼び出し側でフロントエンド生成にフォールバックする
+   */
+  async exportTransactions(params: TransactionQuery): Promise<Blob> {
+    const searchParams = buildSearchParams(params);
+    // CSV ダウンロードは生の fetch でレスポンスボディをそのまま返す
+    const response = await fetch(`${BASE_URL}/export?${searchParams.toString()}`, {
+      method: 'GET',
+      credentials: 'include',
+    });
+    if (!response.ok) {
+      throw new Error(`Export failed: ${response.status}`);
+    }
+    return response.blob();
   },
 };

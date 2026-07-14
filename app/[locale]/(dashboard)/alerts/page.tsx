@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { fetchFromBackend } from '@/lib/api/server';
+import { alertApiServer } from '@/features/alerts/lib/alert-api.server';
 import { AlertListClient } from '@/features/alerts/components/alert-list-client';
 import type { Alert, AlertMonitoringSummary } from '@/features/alerts/types/alert';
 
@@ -9,7 +9,8 @@ export const metadata: Metadata = {
 
 async function getInitialAlerts(): Promise<Alert[]> {
   try {
-    return await fetchFromBackend<Alert[]>('retail/alerts?status=unread');
+    const result = await alertApiServer.getPage({ pageNum: 1, pageSize: 100, status: 'unread' });
+    return result.list;
   } catch {
     // アラートAPIがない場合は空配列
     return [];
@@ -18,7 +19,7 @@ async function getInitialAlerts(): Promise<Alert[]> {
 
 async function getMonitoringSummary(): Promise<AlertMonitoringSummary | undefined> {
   try {
-    return await fetchFromBackend<AlertMonitoringSummary>('retail/alerts/monitoring');
+    return await alertApiServer.getSummary();
   } catch {
     return undefined;
   }

@@ -44,6 +44,7 @@ export function ReplenishDialog({ inventory, open, onClose }: ReplenishDialogPro
 
     try {
       await replenish.mutateAsync({
+        inventoryId: inventory.id,
         storeId: inventory.storeId,
         productId: inventory.productId,
         quantity,

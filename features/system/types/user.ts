@@ -44,6 +44,30 @@ export interface UserPageResult {
   total: number;
 }
 
+/**
+ * ログインユーザーのプロフィール情報
+ */
+export interface UserProfile {
+  id: number;
+  username: string;
+  nickname: string;
+  gender?: number;
+  deptId?: number;
+  deptName?: string;
+  mobile?: string;
+  email?: string;
+  avatar?: string;
+  roleNames?: string[];
+}
+
+/**
+ * パスワード変更リクエスト
+ */
+export interface PasswordChangeRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export const GenderLabel: Record<number, string> = {
   0: '不明',
   1: '男性',

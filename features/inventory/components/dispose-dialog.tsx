@@ -53,7 +53,7 @@ export function DisposeDialog({ inventory, lot, open, onClose }: DisposeDialogPr
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lot) return;
+    if (!inventory || !lot) return;
 
     const quantity = parseInt(form.quantity, 10);
     if (isNaN(quantity) || quantity <= 0 || quantity > lot.quantity) {
@@ -68,6 +68,9 @@ export function DisposeDialog({ inventory, lot, open, onClose }: DisposeDialogPr
     try {
       await dispose.mutateAsync({
         lotId: lot.id,
+        storeId: inventory.storeId,
+        productId: inventory.productId,
+        lotNumber: lot.lotNumber,
         quantity,
         reason: form.reason,
         note: form.note || undefined,
