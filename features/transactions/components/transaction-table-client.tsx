@@ -8,11 +8,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { DataTable, type Column } from '@/components/ui/data-table';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { Progress } from '@/components/ui/progress';
-import { formatCurrency, formatRelativeTime, formatDateTime } from '@/lib/format';
+import { formatCurrency, formatRelativeTime, formatDateTime, formatDate } from '@/lib/format';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { TESTIDS, testId } from '@/lib/testing/testids';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
 import { useTransactions } from '../hooks/use-transactions';
+import { transactionApiClient } from '../lib/transaction-api.client';
+import { buildTransactionQuery } from '../lib/transaction-query';
 import { TransactionDetailDialog } from './transaction-detail-dialog';
 import {
   PaymentMethod,
@@ -35,6 +37,26 @@ const periodOptions = [
   { value: '7days', label: '過去7日' },
   { value: '30days', label: '過去30日' },
 ];
+
+function escapeCsvCell(value: string): string {
+  return `"${value.replace(/"/g, '""')}"`;
+}
+
+function buildCsv(rows: string[][]): string {
+  const bom = '\uFEFF';
+  return bom + rows.map((row) => row.map(escapeCsvCell).join(',')).join('\n');
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
 
 export function TransactionTableClient({
   initialData,
@@ -103,7 +125,7 @@ export function TransactionTableClient({
   ];
 
   const handleSearch = () => {
-    const newParams: TransactionQuery = {
+    const baseParams: TransactionQuery = {
       ...params,
       pageNum: 1,
       orderNumber: filterValues.orderNumber || undefined,
@@ -111,6 +133,7 @@ export function TransactionTableClient({
       paymentMethod: (filterValues.paymentMethod as TransactionQuery['paymentMethod']) || undefined,
       period: filterValues.period,
     };
+    const newParams = { ...baseParams, ...buildTransactionQuery(baseParams) };
     setParams(newParams);
     updateURL(newParams);
   };
@@ -122,11 +145,12 @@ export function TransactionTableClient({
       period: 'today',
       orderNumber: '',
     });
-    const newParams: TransactionQuery = {
+    const baseParams: TransactionQuery = {
       pageNum: 1,
       pageSize: params.pageSize,
       period: 'today',
     };
+    const newParams = { ...baseParams, ...buildTransactionQuery(baseParams) };
     setParams(newParams);
     window.history.replaceState(null, '', window.location.pathname);
   };
@@ -147,9 +171,29 @@ export function TransactionTableClient({
     router.push(`${pathname}?${urlParams.toString()}`);
   };
 
-  const handleExportCSV = () => {
-    // CSV export logic placeholder
-    alert('CSV出力機能は準備中です');
+  const handleExportCSV = async () => {
+    try {
+      const blob = await transactionApiClient.exportTransactions(params);
+      downloadBlob(blob, `transactions-${formatDate(new Date())}.csv`);
+      return;
+    } catch {
+      // Backend /export が未実装の場合はフロントエンドで CSV を生成
+    }
+
+    const rows = [
+      ['注文番号', '店舗名', '合計金額', '決済方法', '決済日時', 'プロバイダ', '決済参照ID'],
+      ...transactions.map((transaction) => [
+        transaction.orderNumber,
+        transaction.storeName || '',
+        String(transaction.totalAmount),
+        PaymentMethodLabel[transaction.paymentMethod],
+        formatDateTime(transaction.transactionTime),
+        transaction.paymentProvider || '',
+        transaction.referenceId || '',
+      ]),
+    ];
+    const csv = buildCsv(rows);
+    downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `transactions-${formatDate(new Date())}.csv`);
   };
 
   const columns: Column<Transaction>[] = [
