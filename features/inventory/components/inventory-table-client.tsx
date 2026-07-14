@@ -28,6 +28,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { TESTIDS, testId } from '@/lib/testing/testids';
+import { toast } from 'sonner';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
 import { useInventory } from '../hooks/use-inventory';
 import { ReplenishDialog } from './replenish-dialog';
@@ -166,8 +167,43 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
   };
 
   const handleExportCSV = () => {
-    // CSV export logic placeholder
-    alert('CSVエクスポート機能は準備中です');
+    const rows = displayData?.list || [];
+    if (rows.length === 0) {
+      toast.info('エクスポートするデータがありません');
+      return;
+    }
+
+    const headers = ['店舗名', '商品コード', '商品名', 'ロット番号', '数量', '賞味期限', '状態'];
+    const escape = (value: unknown) => `"${String(value ?? '-').replace(/"/g, '""')}"`;
+
+    const lines = [
+      headers.join(','),
+      ...rows.map((item) => {
+        const lot = item.lots?.[0];
+        return [
+          item.storeName,
+          item.productCode,
+          item.productName,
+          lot?.lotNumber || '-',
+          item.totalQuantity,
+          item.oldestExpiryDate ? formatDate(item.oldestExpiryDate) : '-',
+          InventoryStatusLabel[item.status],
+        ]
+          .map(escape)
+          .join(',');
+      }),
+    ];
+
+    const csv = '\ufeff' + lines.join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `inventory_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
   };
 
   const toggleExpand = (id: number) => {

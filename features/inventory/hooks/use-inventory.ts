@@ -6,8 +6,11 @@ import type {
   Inventory,
   InventoryQuery,
   InventoryPageResult,
+  InventoryTransactionQuery,
   ReplenishDto,
   DisposeDto,
+  CreateInventoryDto,
+  UpdateInventoryDto,
 } from '../types/inventory';
 
 /**
@@ -50,13 +53,64 @@ export function useInventoryDetail(id: number) {
 }
 
 /**
- * 在庫履歴取得フック
+ * 在庫トランザクション履歴取得フック
  */
 export function useInventoryHistory(storeId: number, productId: number) {
+  const params: InventoryTransactionQuery = {
+    pageNum: 1,
+    pageSize: 50,
+    storeId,
+    productId,
+  };
+
   return useQuery({
     queryKey: inventoryKeys.history(storeId, productId),
-    queryFn: () => inventoryApiClient.getHistory(storeId, productId),
+    queryFn: () => inventoryApiClient.getTransactions(params),
     enabled: !!storeId && !!productId,
+  });
+}
+
+/**
+ * 在庫作成Mutation
+ */
+export function useCreateInventory() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: CreateInventoryDto) => inventoryApiClient.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.lists() });
+    },
+  });
+}
+
+/**
+ * 在庫更新Mutation
+ */
+export function useUpdateInventory() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateInventoryDto }) =>
+      inventoryApiClient.update(id, data),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.detail(id) });
+    },
+  });
+}
+
+/**
+ * 在庫削除Mutation
+ */
+export function useDeleteInventory() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => inventoryApiClient.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.lists() });
+    },
   });
 }
 
