@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,20 +18,8 @@ import {
 import { useCreateUser, useUpdateUser } from '../hooks/use-user';
 import { useDeptOptions } from '../hooks/use-dept';
 import { useRoleOptions } from '../hooks/use-role';
+import { userFormSchema, type UserFormValues } from '../schemas/user-schema';
 import type { User, DeptOption } from '../types';
-
-const userSchema = z.object({
-  username: z.string().min(1, 'ユーザー名は必須です'),
-  nickname: z.string().min(1, 'ニックネームは必須です'),
-  deptId: z.number().min(1, '部門は必須です'),
-  gender: z.number(),
-  mobile: z.string().optional(),
-  email: z.string().email('メール形式が正しくありません').optional().or(z.literal('')),
-  status: z.number(),
-  roleIds: z.array(z.number()).min(1, '役割は必須です'),
-});
-
-type UserFormData = z.infer<typeof userSchema>;
 
 interface UserDialogProps {
   open: boolean;
@@ -47,8 +34,8 @@ export function UserDialog({ open, onClose, user }: UserDialogProps) {
   const { data: roleOptions = [] } = useRoleOptions();
   const isEditing = !!user;
 
-  const form = useForm<UserFormData>({
-    resolver: zodResolver(userSchema),
+  const form = useForm<UserFormValues>({
+    resolver: zodResolver(userFormSchema),
     defaultValues: {
       username: '',
       nickname: '',
@@ -89,7 +76,7 @@ export function UserDialog({ open, onClose, user }: UserDialogProps) {
     }
   }, [open, user, form]);
 
-  const onSubmit = async (data: UserFormData) => {
+  const onSubmit = async (data: UserFormValues) => {
     if (isEditing) {
       await updateMutation.mutateAsync({ id: user.id, data });
     } else {
