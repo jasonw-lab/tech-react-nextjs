@@ -18,8 +18,9 @@ export const dashboardApiClient = {
   /**
    * ダッシュボード用アラート一覧を取得する
    */
-  getAlerts: (): Promise<AlertItem[]> => {
-    return fetchApi<AlertItem[]>(`${BASE_URL}/alerts`);
+  getAlerts: (limit?: number): Promise<AlertItem[]> => {
+    const query = limit !== undefined ? `?limit=${limit}` : '';
+    return fetchApi<AlertItem[]>(`${BASE_URL}/alerts${query}`);
   },
 
   /**

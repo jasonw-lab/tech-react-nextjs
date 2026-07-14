@@ -2,6 +2,7 @@ import { createServer } from 'http';
 import {
   mockUsers,
   mockProducts,
+  mockCategories,
   mockDashboardStats,
   mockDashboardKpi,
   mockDashboardAlerts,
@@ -211,14 +212,21 @@ const server = createServer(async (req, res) => {
     }
 
     if (path === '/retail/dashboard/alerts' && method === 'GET') {
+      const limit = Number(url.searchParams.get('limit')) || mockDashboardAlerts.length;
       res.writeHead(200);
-      res.end(apiResponse(mockDashboardAlerts));
+      res.end(apiResponse(mockDashboardAlerts.slice(0, limit)));
       return;
     }
 
     if (path === '/retail/dashboard/sales' && method === 'GET') {
       res.writeHead(200);
       res.end(apiResponse(mockDashboardSales));
+      return;
+    }
+
+    if (path === '/retail/products' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse(mockProducts));
       return;
     }
 
@@ -329,7 +337,27 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    // Stores (supports both /retail/stores and /retail/stores/page)
+    // Stores: List all (no pagination params)
+    if (path === '/retail/stores' && method === 'GET' && !url.searchParams.has('pageNum')) {
+      const storeName = url.searchParams.get('storeName') || '';
+      const status = url.searchParams.get('status') || '';
+
+      let filtered = [...mockStores];
+      if (storeName) {
+        filtered = filtered.filter((s) =>
+          s.storeName.toLowerCase().includes(storeName.toLowerCase())
+        );
+      }
+      if (status) {
+        filtered = filtered.filter((s) => s.status === status);
+      }
+
+      res.writeHead(200);
+      res.end(apiResponse(filtered));
+      return;
+    }
+
+    // Stores: List with pagination
     if ((path === '/retail/stores' || path === '/retail/stores/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
@@ -429,13 +457,6 @@ const server = createServer(async (req, res) => {
         res.end(apiResponse(null));
         return;
       }
-    }
-
-    // Stores: List all (for select boxes)
-    if (path === '/retail/stores/list' && method === 'GET') {
-      res.writeHead(200);
-      res.end(apiResponse(mockStores));
-      return;
     }
 
     // Devices (supports both /retail/devices and /retail/devices/page)
@@ -548,7 +569,7 @@ const server = createServer(async (req, res) => {
       }
     }
 
-    // Inventory (supports both /retail/inventories and /retail/inventory/page)
+    // Inventory: List with pagination
     if ((path === '/retail/inventories' || path === '/retail/inventory/page') && method === 'GET') {
       const pageNum = Number(url.searchParams.get('pageNum')) || 1;
       const pageSize = Number(url.searchParams.get('pageSize')) || 10;
@@ -577,8 +598,62 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // Inventory: Single item by ID
+    const inventoryMatch = path.match(/^\/retail\/inventories\/(\d+)$/);
+    if (inventoryMatch) {
+      const id = Number(inventoryMatch[1]);
+      const inventory = mockInventory.find((i) => i.id === id);
+
+      if (method === 'GET') {
+        if (!inventory) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Inventory not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse(inventory));
+        return;
+      }
+
+      if (method === 'PUT') {
+        if (!inventory) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Inventory not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse({ ...inventory, ...body, updateTime: new Date().toISOString() }));
+        return;
+      }
+
+      if (method === 'DELETE') {
+        if (!inventory) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Inventory not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse(null));
+        return;
+      }
+    }
+
     // Inventory transactions: history list
+    if (path === '/retail/inventory-transactions' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse([]));
+      return;
+    }
+
+    // Inventory transactions: page
     if (path === '/retail/inventory-transactions/page' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse({ list: [], total: 0 }));
+      return;
+    }
+
+    // Inventory transactions: inbound page
+    if (path === '/retail/inventory-transactions/inbound/page' && method === 'GET') {
       res.writeHead(200);
       res.end(apiResponse({ list: [], total: 0 }));
       return;
@@ -591,10 +666,37 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    // Inventory transactions: outbound page
+    if (path === '/retail/inventory-transactions/outbound/page' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse({ list: [], total: 0 }));
+      return;
+    }
+
     // Inventory transactions: outbound (dispose)
     if (path === '/retail/inventory-transactions/outbound' && method === 'POST') {
       res.writeHead(200);
       res.end(apiResponse(null));
+      return;
+    }
+
+    // Inventory transactions: update
+    const inventoryTransactionMatch = path.match(/^\/retail\/inventory-transactions\/(\d+)$/);
+    if (inventoryTransactionMatch && (method === 'PUT' || method === 'GET')) {
+      res.writeHead(200);
+      res.end(apiResponse({ id: Number(inventoryTransactionMatch[1]), ...body }));
+      return;
+    }
+
+    // Transactions/Sales: List all
+    if (path === '/retail/sales' && method === 'GET' && !url.searchParams.has('pageNum')) {
+      const storeId = url.searchParams.get('storeId') || '';
+      let filtered = [...mockTransactions];
+      if (storeId) {
+        filtered = filtered.filter((t) => String(t.storeId) === storeId);
+      }
+      res.writeHead(200);
+      res.end(apiResponse(filtered));
       return;
     }
 
@@ -624,6 +726,114 @@ const server = createServer(async (req, res) => {
 
       res.writeHead(200);
       res.end(apiResponse({ list, total: filtered.length }));
+      return;
+    }
+
+    // Sales: Create
+    if (path === '/retail/sales' && method === 'POST') {
+      const newSale = {
+        id: mockTransactions.length + 1,
+        ...body,
+        createTime: new Date().toISOString(),
+        updateTime: new Date().toISOString(),
+      };
+      res.writeHead(200);
+      res.end(apiResponse(newSale));
+      return;
+    }
+
+    // Categories: List all
+    if (path === '/retail/categories' && method === 'GET') {
+      res.writeHead(200);
+      res.end(apiResponse(mockCategories));
+      return;
+    }
+
+    // Categories: Create
+    if (path === '/retail/categories' && method === 'POST') {
+      const newCategory = {
+        id: mockCategories.length + 1,
+        ...body,
+        createTime: new Date().toISOString(),
+        updateTime: new Date().toISOString(),
+      };
+      res.writeHead(200);
+      res.end(apiResponse(newCategory));
+      return;
+    }
+
+    // Categories: Single item by ID / Update / Delete
+    const categoryMatch = path.match(/^\/retail\/categories\/(\d+)$/);
+    if (categoryMatch) {
+      const id = Number(categoryMatch[1]);
+      const category = mockCategories.find((c) => c.id === id);
+
+      if (method === 'GET') {
+        if (!category) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Category not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse(category));
+        return;
+      }
+
+      if (method === 'PUT') {
+        if (!category) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Category not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse({ ...category, ...body, updateTime: new Date().toISOString() }));
+        return;
+      }
+
+      if (method === 'DELETE') {
+        if (!category) {
+          res.writeHead(404);
+          res.end(JSON.stringify({ code: 'B0001', msg: 'Category not found', data: null }));
+          return;
+        }
+        res.writeHead(200);
+        res.end(apiResponse(null));
+        return;
+      }
+    }
+
+    // Payments: Receive
+    if (path === '/retail/payments' && method === 'POST') {
+      res.writeHead(200);
+      res.end(apiResponse(mockTransactions.length + 1000));
+      return;
+    }
+
+    // Heartbeat: Simple
+    if (path === '/retail/heartbeat' && method === 'POST') {
+      res.writeHead(200);
+      res.end(apiResponse(null));
+      return;
+    }
+
+    // Heartbeat: Store
+    if (path === '/retail/heartbeat/store' && method === 'POST') {
+      res.writeHead(200);
+      res.end(apiResponse(null));
+      return;
+    }
+
+    // AI Alerts Priority
+    if (path === '/retail/ai/alerts/priority' && method === 'POST') {
+      res.writeHead(200);
+      res.end(
+        apiResponse({
+          prioritizedAlertIds: mockAlerts.map((a) => a.id),
+          summary: '在庫関連のアラートが優先度順に整理されています',
+          recommendedActions: ['在庫補充を確認', '期限切れ間近商品を優先'],
+          generatedAt: new Date().toISOString(),
+        })
+      );
       return;
     }
 

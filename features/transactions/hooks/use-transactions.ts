@@ -1,9 +1,9 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { transactionApiClient } from '../lib/transaction-api.client';
 import { buildTransactionQuery } from '../lib/transaction-query';
-import type { TransactionQuery, TransactionPageResult } from '../types/transaction';
+import type { TransactionQuery, TransactionPageResult, CreateSalesDto } from '../types/transaction';
 
 /**
  * Query Keys for transactions
@@ -41,5 +41,31 @@ export function useTransaction(id: number) {
     queryKey: transactionKeys.detail(id),
     queryFn: () => transactionApiClient.getById(id),
     enabled: !!id,
+  });
+}
+
+/**
+ * 売上一覧取得フック（リスト）
+ */
+export function useSalesList(storeId?: number) {
+  return useQuery({
+    queryKey: [...transactionKeys.all, 'sales-list', storeId ?? 'all'] as const,
+    queryFn: () => transactionApiClient.getList({ storeId }),
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
+/**
+ * 売上作成Mutation
+ */
+export function useCreateSale() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: CreateSalesDto) => transactionApiClient.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: transactionKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: [...transactionKeys.all, 'sales-list'] });
+    },
   });
 }

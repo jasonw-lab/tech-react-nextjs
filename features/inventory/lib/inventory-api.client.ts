@@ -2,6 +2,7 @@ import { fetchApi } from '@/lib/api/client';
 import type {
   Inventory,
   InventoryQuery,
+  InventoryListQuery,
   InventoryPageResult,
   InventoryPageItem,
   CreateInventoryDto,
@@ -10,6 +11,7 @@ import type {
   DisposeDto,
   InventoryTransactionQuery,
   InventoryTransaction,
+  InventoryTransactionForm,
   StockHistory,
 } from '../types/inventory';
 import {
@@ -42,7 +44,38 @@ function buildInventoryQueryParams(params: InventoryQuery): URLSearchParams {
   return searchParams;
 }
 
+function buildInventoryListQueryParams(params: InventoryListQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.productId) searchParams.set('productId', String(params.productId));
+  return searchParams;
+}
+
+function buildTransactionQueryParams(params: InventoryTransactionQuery): URLSearchParams {
+  const searchParams = new URLSearchParams({
+    pageNum: String(params.pageNum),
+    pageSize: String(params.pageSize),
+  });
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.productId) searchParams.set('productId', String(params.productId));
+  if (params.lotNumber) searchParams.set('lotNumber', params.lotNumber);
+  if (params.txnType) searchParams.set('txnType', params.txnType);
+  if (params.sourceType) searchParams.set('sourceType', params.sourceType);
+  if (params.referenceNo) searchParams.set('referenceNo', params.referenceNo);
+  return searchParams;
+}
+
 export const inventoryApiClient = {
+  /**
+   * 在庫リスト取得（ページングなし）
+   * Backendはロット単位のリストを返す
+   */
+  getList: async (params: InventoryListQuery): Promise<InventoryPageItem[]> => {
+    const searchParams = buildInventoryListQueryParams(params);
+    const query = searchParams.toString();
+    return fetchApi<InventoryPageItem[]>(`${BASE_URL}${query ? `?${query}` : ''}`);
+  },
+
   /**
    * 在庫一覧取得（ページング）
    * Backendはロット単位のリストを返すため、SKU単位に集約して返す
@@ -131,24 +164,60 @@ export const inventoryApiClient = {
   },
 
   /**
-   * 在庫トランザクション履歴取得
+   * 在庫トランザクションページ取得
    * Backend: GET /api/v1/retail/inventory-transactions/page
    */
-  getTransactions: async (params: InventoryTransactionQuery): Promise<StockHistory[]> => {
-    const searchParams = new URLSearchParams({
-      pageNum: String(params.pageNum),
-      pageSize: String(params.pageSize),
-    });
-    if (params.storeId) searchParams.set('storeId', String(params.storeId));
-    if (params.productId) searchParams.set('productId', String(params.productId));
-    if (params.lotNumber) searchParams.set('lotNumber', params.lotNumber);
-    if (params.txnType) searchParams.set('txnType', params.txnType);
-    if (params.sourceType) searchParams.set('sourceType', params.sourceType);
-    if (params.referenceNo) searchParams.set('referenceNo', params.referenceNo);
-
-    const result = await fetchApi<{ list: InventoryTransaction[]; total: number }>(
+  getTransactionsPage: async (
+    params: InventoryTransactionQuery
+  ): Promise<{ list: InventoryTransaction[]; total: number }> => {
+    const searchParams = buildTransactionQueryParams(params);
+    return fetchApi<{ list: InventoryTransaction[]; total: number }>(
       `${TXN_URL}/page?${searchParams.toString()}`
     );
+  },
+
+  /**
+   * 在庫トランザクション履歴取得（StockHistory へ変換）
+   */
+  getTransactions: async (params: InventoryTransactionQuery): Promise<StockHistory[]> => {
+    const result = await inventoryApiClient.getTransactionsPage(params);
     return (result.list || []).map(mapTransactionToHistory);
+  },
+
+  /**
+   * 入庫トランザクションページ取得
+   * Backend: GET /api/v1/retail/inventory-transactions/inbound/page
+   */
+  getInboundPage: async (
+    params: InventoryTransactionQuery
+  ): Promise<{ list: InventoryTransaction[]; total: number }> => {
+    const searchParams = buildTransactionQueryParams(params);
+    return fetchApi<{ list: InventoryTransaction[]; total: number }>(
+      `${TXN_URL}/inbound/page?${searchParams.toString()}`
+    );
+  },
+
+  /**
+   * 出庫トランザクションページ取得
+   * Backend: GET /api/v1/retail/inventory-transactions/outbound/page
+   */
+  getOutboundPage: async (
+    params: InventoryTransactionQuery
+  ): Promise<{ list: InventoryTransaction[]; total: number }> => {
+    const searchParams = buildTransactionQueryParams(params);
+    return fetchApi<{ list: InventoryTransaction[]; total: number }>(
+      `${TXN_URL}/outbound/page?${searchParams.toString()}`
+    );
+  },
+
+  /**
+   * 在庫トランザクション更新
+   * Backend: PUT /api/v1/retail/inventory-transactions/{id}
+   */
+  updateTransaction: async (id: number, data: InventoryTransactionForm): Promise<void> => {
+    await fetchApi<void>(`${TXN_URL}/${id}`, {
+      method: 'PUT',
+      body: data,
+    });
   },
 };

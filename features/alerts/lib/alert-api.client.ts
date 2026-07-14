@@ -17,6 +17,19 @@ const BASE_URL = '/api/proxy/api/v1/retail/alerts';
 
 export const alertApiClient = {
   /**
+   * アラートリスト取得
+   * Backend: GET /api/v1/retail/alerts?storeId=&status=
+   */
+  async getList(params: { storeId?: string; status?: string }): Promise<Alert[]> {
+    const searchParams = new URLSearchParams();
+    if (params.storeId) searchParams.set('storeId', params.storeId);
+    if (params.status) searchParams.set('status', params.status);
+    const query = searchParams.toString();
+    const data = await fetchApi<BackendAlertVO[]>(`${BASE_URL}${query ? `?${query}` : ''}`);
+    return (data || []).map(normalizeBackendAlert);
+  },
+
+  /**
    * アラート一覧取得（ページング）
    *
    * Backend は現状ページング未対応のため、クライアント側でページング・フィルタリングを行う。

@@ -252,6 +252,29 @@ export const mockAlertMonitoring = {
   ],
 };
 
+export const mockCategories = [
+  {
+    id: 1,
+    categoryCode: 'CAT-001',
+    categoryName: 'カテゴリA',
+    description: 'カテゴリAの説明',
+    sortOrder: 1,
+    status: 1,
+    createTime: '2026-01-01T00:00:00',
+    updateTime: '2026-01-01T00:00:00',
+  },
+  {
+    id: 2,
+    categoryCode: 'CAT-002',
+    categoryName: 'カテゴリB',
+    description: 'カテゴリBの説明',
+    sortOrder: 2,
+    status: 1,
+    createTime: '2026-01-02T00:00:00',
+    updateTime: '2026-01-02T00:00:00',
+  },
+];
+
 export const mockStores = [
   {
     id: 1,

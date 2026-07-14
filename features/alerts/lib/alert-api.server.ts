@@ -1,59 +1,69 @@
 import { fetchFromBackend } from '@/lib/api/server';
 import type {
+  BackendAlertVO,
   Alert,
-  AlertQuery,
   AlertPageResult,
   AlertMonitoringSummary,
-  BackendAlertVO,
+  AlertQuery,
 } from '../types/alert';
 import { normalizeBackendAlert } from '../types/alert';
 
-const BASE_PATH = 'retail/alerts';
+function buildAlertQuery(params: AlertQuery): URLSearchParams {
+  const searchParams = new URLSearchParams({
+    pageNum: String(params.pageNum),
+    pageSize: String(params.pageSize),
+  });
+  if (params.storeId) searchParams.set('storeId', params.storeId);
+  if (params.status) searchParams.set('status', params.status);
+  return searchParams;
+}
 
 /**
- * Server Component 専用の Alert API
- * Backend 直接 fetch（Route Handler 経由しない）
+ * Server Component専用のAlert API
+ * Backend直接fetch（Route Handler経由しない）
  */
 export const alertApiServer = {
   /**
-   * アラート一覧取得（ページネーション）
-   *
-   * Backend は現状ページング未対応のため、クライアント側ページング用に全件返却する。
+   * アラートリスト取得
    */
-  async getPage(params: AlertQuery): Promise<AlertPageResult> {
+  getList: (params: { storeId?: string; status?: string }): Promise<Alert[]> => {
     const searchParams = new URLSearchParams();
-    searchParams.set('pageNum', String(params.pageNum));
-    searchParams.set('pageSize', String(params.pageSize));
-    if (params.storeId) {
-      searchParams.set('storeId', params.storeId);
-    }
+    if (params.storeId) searchParams.set('storeId', params.storeId);
+    if (params.status) searchParams.set('status', params.status);
+    const query = searchParams.toString();
+    return fetchFromBackend<BackendAlertVO[]>(`retail/alerts${query ? `?${query}` : ''}`).then(
+      (data) => (data || []).map(normalizeBackendAlert)
+    );
+  },
 
-    const data = await fetchFromBackend<BackendAlertVO[]>(`${BASE_PATH}?${searchParams.toString()}`);
+  /**
+   * アラート一覧取得（ページング）
+   */
+  getPage: async (params: AlertQuery): Promise<AlertPageResult> => {
+    const searchParams = buildAlertQuery(params);
+    const data = await fetchFromBackend<BackendAlertVO[]>(
+      `retail/alerts?${searchParams.toString()}`
+    );
     const list = (data || []).map(normalizeBackendAlert).filter((alert) => {
       if (params.status && alert.status !== params.status) return false;
       if (params.priority && String(alert.priority) !== params.priority) return false;
       if (params.category && alert.category !== params.category) return false;
       return true;
     });
-
-    return {
-      list,
-      total: list.length,
-    };
+    return { list, total: list.length };
   },
 
   /**
    * アラート詳細取得
    */
-  async getById(id: string): Promise<Alert> {
-    const data = await fetchFromBackend<BackendAlertVO>(`${BASE_PATH}/${id}`);
-    return normalizeBackendAlert(data);
+  getById: (id: string): Promise<Alert> => {
+    return fetchFromBackend<BackendAlertVO>(`retail/alerts/${id}`).then(normalizeBackendAlert);
   },
 
   /**
-   * 監視サマリー取得
+   * アラート監視サマリー取得
    */
-  async getSummary(): Promise<AlertMonitoringSummary> {
-    return fetchFromBackend<AlertMonitoringSummary>(`${BASE_PATH}/monitoring`);
+  getSummary: (): Promise<AlertMonitoringSummary> => {
+    return fetchFromBackend<AlertMonitoringSummary>('retail/alerts/monitoring');
   },
 };

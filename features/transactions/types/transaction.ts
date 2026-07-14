@@ -76,6 +76,20 @@ export interface TransactionQuery extends PageQuery {
 }
 
 /**
+ * 売上作成DTO
+ */
+export interface CreateSalesDto {
+  storeId: number;
+  orderNumber?: string;
+  totalAmount: number;
+  paymentMethod: PaymentMethodType;
+  paymentProvider?: string;
+  referenceId?: string;
+  transactionTime?: string;
+  details?: TransactionDetail[];
+}
+
+/**
  * 決済サマリ
  */
 export interface TransactionSummary {

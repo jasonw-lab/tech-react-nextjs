@@ -27,7 +27,7 @@ export const storeApiClient = {
    * 全店舗リスト取得(セレクトボックス用)
    */
   async getAll(): Promise<Store[]> {
-    return fetchApi<Store[]>(`${BASE_URL}/list`);
+    return fetchApi<Store[]>(BASE_URL);
   },
 
   /**

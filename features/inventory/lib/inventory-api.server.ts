@@ -4,6 +4,9 @@ import type {
   InventoryQuery,
   InventoryPageResult,
   InventoryPageItem,
+  InventoryListQuery,
+  InventoryTransactionQuery,
+  InventoryTransaction,
 } from '../types/inventory';
 import { aggregateInventoryItems, mapInventoryItemToAggregate } from './inventory-mapper';
 
@@ -33,6 +36,28 @@ function buildInventoryQueryParams(params: InventoryQuery): URLSearchParams {
   return searchParams;
 }
 
+function buildInventoryListQuery(params: InventoryListQuery): string {
+  const searchParams = new URLSearchParams();
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.productId) searchParams.set('productId', String(params.productId));
+  const query = searchParams.toString();
+  return query ? `?${query}` : '';
+}
+
+function buildTransactionQuery(params: InventoryTransactionQuery): string {
+  const searchParams = new URLSearchParams({
+    pageNum: String(params.pageNum),
+    pageSize: String(params.pageSize),
+  });
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.productId) searchParams.set('productId', String(params.productId));
+  if (params.lotNumber) searchParams.set('lotNumber', params.lotNumber);
+  if (params.txnType) searchParams.set('txnType', params.txnType);
+  if (params.sourceType) searchParams.set('sourceType', params.sourceType);
+  if (params.referenceNo) searchParams.set('referenceNo', params.referenceNo);
+  return `?${searchParams.toString()}`;
+}
+
 /**
  * Server Component専用のInventory API
  * Backend直接fetch（Route Handler経由しない）
@@ -56,5 +81,25 @@ export const inventoryApiServer = {
   getById: async (id: number): Promise<Inventory> => {
     const item = await fetchFromBackend<InventoryPageItem>(`retail/inventories/${id}`);
     return mapInventoryItemToAggregate(item);
+  },
+
+  /**
+   * 在庫リスト取得（ページングなし）
+   */
+  getList: (params: InventoryListQuery): Promise<InventoryPageItem[]> => {
+    return fetchFromBackend<InventoryPageItem[]>(
+      `retail/inventories${buildInventoryListQuery(params)}`
+    );
+  },
+
+  /**
+   * 在庫トランザクションページ取得
+   */
+  getTransactionsPage: (
+    params: InventoryTransactionQuery
+  ): Promise<{ list: InventoryTransaction[]; total: number }> => {
+    return fetchFromBackend<{ list: InventoryTransaction[]; total: number }>(
+      `retail/inventory-transactions/page${buildTransactionQuery(params)}`
+    );
   },
 };

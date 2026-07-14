@@ -78,6 +78,14 @@ export interface InventoryQuery extends PageQuery {
 }
 
 /**
+ * 在庫リスト取得クエリ（ページングなし）
+ */
+export interface InventoryListQuery {
+  storeId?: number;
+  productId?: number;
+}
+
+/**
  * Backendから返却される在庫ページ項目（ロット単位）
  */
 export interface InventoryPageItem {
@@ -171,6 +179,21 @@ export interface InventoryTransaction {
   referenceNo?: string;
   note?: string;
   createTime?: string;
+}
+
+/**
+ * 在庫トランザクション作成・更新DTO
+ */
+export interface InventoryTransactionForm {
+  inventoryId?: number;
+  storeId: number;
+  productId: number;
+  lotNumber: string;
+  txnType: string;
+  quantityDelta: number;
+  sourceType?: string;
+  referenceNo?: string;
+  note?: string;
 }
 
 /**
