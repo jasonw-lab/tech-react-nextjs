@@ -160,6 +160,18 @@ export const TESTIDS = {
   INVENTORY_SUMMARY_EXPIRING: 'inventory-summary-expiring',
   INVENTORY_SUMMARY_TURNOVER: 'inventory-summary-turnover',
 
+  // Inventory Form
+  INVENTORY_FORM: 'inventory-form',
+  INVENTORY_FORM_STORE: 'inventory-form-store',
+  INVENTORY_FORM_PRODUCT: 'inventory-form-product',
+  INVENTORY_FORM_LOT: 'inventory-form-lot',
+  INVENTORY_FORM_QUANTITY: 'inventory-form-quantity',
+  INVENTORY_FORM_EXPIRY: 'inventory-form-expiry',
+  INVENTORY_FORM_LOCATION: 'inventory-form-location',
+  INVENTORY_FORM_REMARKS: 'inventory-form-remarks',
+  INVENTORY_FORM_SUBMIT: 'inventory-form-submit',
+  INVENTORY_FORM_CANCEL: 'inventory-form-cancel',
+
   // Inventory Dialogs
   INVENTORY_REPLENISH_DIALOG: 'inventory-replenish-dialog',
   INVENTORY_REPLENISH_QUANTITY: 'inventory-replenish-quantity',

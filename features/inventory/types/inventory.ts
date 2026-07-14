@@ -78,9 +78,51 @@ export interface InventoryQuery extends PageQuery {
 }
 
 /**
+ * Backendから返却される在庫ページ項目（ロット単位）
+ */
+export interface InventoryPageItem {
+  id: number;
+  storeId: number;
+  storeName: string;
+  productId: number;
+  productName: string;
+  productCode: string;
+  lotNumber: string;
+  quantity: number;
+  minStock: number;
+  maxStock: number;
+  expiryDate?: string;
+  location?: string;
+  status: string;
+  remarks?: string;
+  createTime?: string;
+  updateTime?: string;
+}
+
+/**
+ * 在庫作成DTO
+ */
+export interface CreateInventoryDto {
+  storeId: number;
+  productId: number;
+  lotNumber: string;
+  quantity: number;
+  expiryDate?: string;
+  location?: string;
+  status?: string;
+  remarks?: string;
+}
+
+/**
+ * 在庫更新DTO
+ */
+export type UpdateInventoryDto = Partial<CreateInventoryDto>;
+
+/**
  * 補充DTO
  */
 export interface ReplenishDto {
+  inventoryId?: number;
   storeId: number;
   productId: number;
   quantity: number;
@@ -94,9 +136,41 @@ export interface ReplenishDto {
  */
 export interface DisposeDto {
   lotId: number;
+  storeId: number;
+  productId: number;
+  lotNumber: string;
   quantity: number;
   reason: string;
   note?: string;
+}
+
+/**
+ * 在庫トランザクションクエリ
+ */
+export interface InventoryTransactionQuery extends PageQuery {
+  storeId?: number;
+  productId?: number;
+  lotNumber?: string;
+  txnType?: string;
+  sourceType?: string;
+  referenceNo?: string;
+}
+
+/**
+ * 在庫トランザクション（Backendレスポンス）
+ */
+export interface InventoryTransaction {
+  id: number;
+  inventoryId?: number;
+  storeId: number;
+  productId: number;
+  lotNumber: string;
+  txnType: string;
+  quantityDelta: number;
+  sourceType?: string;
+  referenceNo?: string;
+  note?: string;
+  createTime?: string;
 }
 
 /**
