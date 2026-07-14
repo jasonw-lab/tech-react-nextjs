@@ -325,6 +325,26 @@
     "settings": "設定",
     "language": "言語"
   },
+  "profile": {
+    "title": "プロフィール",
+    "information": "基本情報",
+    "update": "更新",
+    "passwordChange": "パスワード変更",
+    "currentPassword": "現在のパスワード",
+    "newPassword": "新しいパスワード",
+    "confirmPassword": "新しいパスワード（確認）",
+    "passwordChangeSubmit": "パスワードを変更",
+    "nickname": "ニックネーム",
+    "email": "メールアドレス",
+    "mobile": "電話番号",
+    "avatarUrl": "アバターURL",
+    "updateSuccess": "プロフィールを更新しました",
+    "updateFailed": "プロフィールの更新に失敗しました",
+    "passwordChangeSuccess": "パスワードを変更しました",
+    "passwordChangeFailed": "パスワードの変更に失敗しました",
+    "passwordMismatch": "新しいパスワードと確認用パスワードが一致しません",
+    "loadError": "プロフィール情報を取得できませんでした"
+  },
   "table": {
     "noResults": "結果がありません",
     "rowsPerPage": "表示件数",

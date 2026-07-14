@@ -2,8 +2,8 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { userApiClient } from '../lib/user-api.client';
-import type { UserQuery } from '../types/user';
-import type { UserFormValues } from '../schemas/user-schema';
+import type { UserQuery, PasswordChangeRequest } from '../types/user';
+import type { UserFormValues, ProfileFormValues } from '../schemas/user-schema';
 
 export function useUsers(params: UserQuery) {
   return useQuery({
@@ -55,5 +55,28 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: ({ userId, password }: { userId: number; password: string }) =>
       userApiClient.resetPassword(userId, password),
+  });
+}
+
+export function useProfile() {
+  return useQuery({
+    queryKey: ['profile'],
+    queryFn: () => userApiClient.getProfile(),
+  });
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: ProfileFormValues) => userApiClient.updateProfile(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+    },
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (data: PasswordChangeRequest) => userApiClient.changePassword(data),
   });
 }

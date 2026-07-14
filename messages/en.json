@@ -325,6 +325,26 @@
     "settings": "Settings",
     "language": "Language"
   },
+  "profile": {
+    "title": "Profile",
+    "information": "Basic Information",
+    "update": "Update",
+    "passwordChange": "Change Password",
+    "currentPassword": "Current Password",
+    "newPassword": "New Password",
+    "confirmPassword": "Confirm New Password",
+    "passwordChangeSubmit": "Change Password",
+    "nickname": "Nickname",
+    "email": "Email Address",
+    "mobile": "Phone Number",
+    "avatarUrl": "Avatar URL",
+    "updateSuccess": "Profile updated successfully",
+    "updateFailed": "Failed to update profile",
+    "passwordChangeSuccess": "Password changed successfully",
+    "passwordChangeFailed": "Failed to change password",
+    "passwordMismatch": "New password and confirmation do not match",
+    "loadError": "Failed to load profile information"
+  },
   "table": {
     "noResults": "No results found",
     "rowsPerPage": "Rows per page",
