@@ -20,6 +20,8 @@ import {
   FileText,
   ChevronDown,
   LogOut,
+  Cog,
+  Megaphone,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
@@ -57,6 +59,8 @@ const navSections: NavSection[] = [
       { titleKey: 'dept', href: '/system/dept', icon: Building2 },
       { titleKey: 'dict', href: '/system/dict', icon: Book },
       { titleKey: 'log', href: '/system/log', icon: FileText },
+      { titleKey: 'config', href: '/system/config', icon: Cog },
+      { titleKey: 'notice', href: '/system/notice', icon: Megaphone },
     ],
   },
 ];

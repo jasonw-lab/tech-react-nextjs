@@ -5,3 +5,5 @@ export * from './use-dept';
 export * from './use-role';
 export * from './use-menu';
 export * from './use-user';
+export * from './use-config';
+export * from './use-notice';
