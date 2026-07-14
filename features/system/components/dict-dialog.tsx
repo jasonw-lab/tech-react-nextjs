@@ -3,7 +3,6 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,16 +22,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCreateDict, useUpdateDict } from '../hooks/use-dict';
+import { dictFormSchema, type DictFormValues } from '../schemas/dict-schema';
 import type { Dict } from '../types/dict';
-
-const dictSchema = z.object({
-  name: z.string().min(1, '名前は必須です'),
-  dictCode: z.string().min(1, 'コードは必須です'),
-  status: z.number(),
-  remark: z.string().optional(),
-});
-
-type DictFormData = z.infer<typeof dictSchema>;
 
 interface DictDialogProps {
   open: boolean;
@@ -45,8 +36,8 @@ export function DictDialog({ open, onClose, dict }: DictDialogProps) {
   const updateMutation = useUpdateDict();
   const isEditing = !!dict;
 
-  const form = useForm<DictFormData>({
-    resolver: zodResolver(dictSchema),
+  const form = useForm<DictFormValues>({
+    resolver: zodResolver(dictFormSchema),
     defaultValues: {
       name: '',
       dictCode: '',
@@ -75,7 +66,7 @@ export function DictDialog({ open, onClose, dict }: DictDialogProps) {
     }
   }, [open, dict, form]);
 
-  const onSubmit = async (data: DictFormData) => {
+  const onSubmit = async (data: DictFormValues) => {
     if (isEditing) {
       await updateMutation.mutateAsync({ id: dict.id, data });
     } else {
