@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { TransactionTableClient } from '@/features/transactions/components/transaction-table-client';
 import { transactionApiServer } from '@/features/transactions/lib/transaction-api.server';
+import { buildTransactionQuery } from '@/features/transactions/lib/transaction-query';
 import type {
   TransactionQuery,
   TransactionPageResult,
@@ -16,7 +17,8 @@ interface SearchParams {
 }
 
 async function getTransactions(params: TransactionQuery): Promise<TransactionPageResult> {
-  return transactionApiServer.getPage(params);
+  const apiParams = buildTransactionQuery(params);
+  return transactionApiServer.getPage(apiParams);
 }
 
 export default async function TransactionsPage({
@@ -35,6 +37,7 @@ export default async function TransactionsPage({
   };
 
   const data = await getTransactions(params);
+  const initialParams = { ...params, ...buildTransactionQuery(params) };
 
   return (
     <div className="space-y-6">
@@ -44,7 +47,7 @@ export default async function TransactionsPage({
       </div>
 
       <Suspense fallback={<div>読み込み中...</div>}>
-        <TransactionTableClient initialData={data} initialParams={params} />
+        <TransactionTableClient initialData={data} initialParams={initialParams} />
       </Suspense>
     </div>
   );

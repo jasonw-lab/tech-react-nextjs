@@ -18,6 +18,12 @@ export const transactionApiServer = {
     if (params.storeId) {
       searchParams.set('storeId', String(params.storeId));
     }
+    if (params.paymentMethod) {
+      searchParams.set('paymentMethod', params.paymentMethod);
+    }
+    if (params.orderNumber) {
+      searchParams.set('orderNumber', params.orderNumber);
+    }
     if (params.startDate) {
       searchParams.set('startDate', params.startDate);
     }
