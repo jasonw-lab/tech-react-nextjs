@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { Plus, Trash2, Edit, ChevronRight, ChevronDown, Search, RotateCcw, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -59,6 +61,11 @@ export function MenuTableClient({ initialData }: MenuTableClientProps) {
   const { data = initialData, isLoading, isError } = useMenus(params);
   const displayData = isError ? initialData : data;
   const deleteMutation = useDeleteMenu();
+  const t = useTranslations('system.menu');
+
+  const countTotal = (menus: Menu[]): number =>
+    menus.reduce((acc, menu) => acc + 1 + (menu.children ? countTotal(menu.children) : 0), 0);
+  const totalItems = countTotal(displayData);
 
   const handleSearch = () => {
     setParams({ keywords: keywords || undefined });
@@ -96,7 +103,12 @@ export function MenuTableClient({ initialData }: MenuTableClientProps) {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    await deleteMutation.mutateAsync(deleteTarget);
+    try {
+      await deleteMutation.mutateAsync(deleteTarget);
+      toast.success(t('deleteSuccess'));
+    } catch {
+      toast.error(t('deleteFailed'));
+    }
     setDeleteTarget(null);
   };
 
@@ -336,7 +348,7 @@ export function MenuTableClient({ initialData }: MenuTableClientProps) {
 
       {/* Pagination Info */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">Showing 1 to 8 of 42 entries</p>
+        <p className="text-sm text-muted-foreground">Total {totalItems} items</p>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" disabled>
             Previous
@@ -344,17 +356,7 @@ export function MenuTableClient({ initialData }: MenuTableClientProps) {
           <Button variant="default" size="sm" className="bg-teal-600">
             1
           </Button>
-          <Button variant="outline" size="sm">
-            2
-          </Button>
-          <Button variant="outline" size="sm">
-            3
-          </Button>
-          <span className="px-2">...</span>
-          <Button variant="outline" size="sm">
-            6
-          </Button>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" disabled>
             Next
           </Button>
         </div>
@@ -388,9 +390,9 @@ export function MenuTableClient({ initialData }: MenuTableClientProps) {
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Delete Menu"
-        description="Are you sure you want to delete this menu? Child menus will also be deleted."
-        confirmLabel="Delete"
+        title={t('deleteConfirm')}
+        description={t('deleteConfirmMessage')}
+        confirmLabel={t('delete')}
         variant="destructive"
         isLoading={deleteMutation.isPending}
       />

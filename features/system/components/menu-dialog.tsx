@@ -3,7 +3,8 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,25 +18,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useCreateMenu, useUpdateMenu, useMenuOptionsQuery } from '../hooks/use-menu';
+import { menuFormSchema, type MenuFormValues } from '../schemas/menu-schema';
 import { MenuType, type Menu, type MenuForm, type MenuOption } from '../types/menu';
 
-const menuSchema = z.object({
-  parentId: z.number(),
-  name: z.string().min(1, 'メニュー名は必須です'),
-  type: z.number(),
-  routeName: z.string().optional(),
-  routePath: z.string().optional(),
-  component: z.string().optional(),
-  perm: z.string().optional(),
-  icon: z.string().optional(),
-  sort: z.number().min(0),
-  visible: z.number(),
-  redirect: z.string().optional(),
-  alwaysShow: z.number().optional(),
-  keepAlive: z.number().optional(),
-});
+const menuSchema = menuFormSchema;
 
-type MenuFormData = z.infer<typeof menuSchema>;
+type MenuFormData = MenuFormValues;
 
 interface MenuDialogProps {
   open: boolean;
@@ -45,6 +33,7 @@ interface MenuDialogProps {
 }
 
 export function MenuDialog({ open, onClose, parentId, menu }: MenuDialogProps) {
+  const t = useTranslations('system.menu');
   const createMutation = useCreateMenu();
   const updateMutation = useUpdateMenu();
   const { data: menuOptions = [] } = useMenuOptionsQuery(true);
@@ -111,12 +100,18 @@ export function MenuDialog({ open, onClose, parentId, menu }: MenuDialogProps) {
 
   const onSubmit = async (data: MenuFormData) => {
     const formData = data as MenuForm;
-    if (isEditing) {
-      await updateMutation.mutateAsync({ id: menu.id, data: formData });
-    } else {
-      await createMutation.mutateAsync(formData);
+    try {
+      if (isEditing) {
+        await updateMutation.mutateAsync({ id: menu.id, data: formData });
+        toast.success(t('updateSuccess'));
+      } else {
+        await createMutation.mutateAsync(formData);
+        toast.success(t('createSuccess'));
+      }
+      onClose();
+    } catch {
+      toast.error(isEditing ? t('updateFailed') : t('createFailed'));
     }
-    onClose();
   };
 
   const isLoading = createMutation.isPending || updateMutation.isPending;
