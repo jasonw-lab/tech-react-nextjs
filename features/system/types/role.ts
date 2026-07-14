@@ -37,8 +37,7 @@ export const DataScopeLabel: Record<number, string> = {
   4: '本人のみ',
 };
 
-export interface MenuOption {
+export interface RoleOption {
   value: number;
   label: string;
-  children?: MenuOption[];
 }

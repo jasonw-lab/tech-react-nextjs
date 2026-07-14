@@ -1,5 +1,5 @@
 import { fetchFromBackend } from '@/lib/api/server';
-import type { RoleQuery, RolePageResult } from '../types/role';
+import type { Role, RoleQuery, RolePageResult } from '../types/role';
 
 /**
  * Server Component専用のRole API
@@ -18,5 +18,12 @@ export const roleApiServer = {
       searchParams.set('keywords', params.keywords);
     }
     return fetchFromBackend<RolePageResult>(`roles/page?${searchParams.toString()}`);
+  },
+
+  /**
+   * 役割詳細取得（編集フォーム用）
+   */
+  getById: (id: number): Promise<Role> => {
+    return fetchFromBackend<Role>(`roles/${id}/form`);
   },
 };

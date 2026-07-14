@@ -8,7 +8,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/components/ui/sheet';
 import { ChevronRight, ChevronDown, Search } from 'lucide-react';
 import { useMenuOptions, useRoleMenuIds, useUpdateRoleMenus } from '../hooks/use-role';
-import type { Role, MenuOption } from '../types/role';
+import type { Role } from '../types/role';
+import type { MenuOption } from '../types/menu';
 
 interface RolePermissionDialogProps {
   open: boolean;
