@@ -1,6 +1,13 @@
 import { fetchApi } from '@/lib/api/client';
-import type { User, UserQuery, UserPageResult, UserForm } from '../types/user';
-import type { UserFormValues } from '../schemas/user-schema';
+import type {
+  User,
+  UserQuery,
+  UserPageResult,
+  UserForm,
+  UserProfile,
+  PasswordChangeRequest,
+} from '../types/user';
+import type { UserFormValues, ProfileFormValues } from '../schemas/user-schema';
 
 const BASE_URL = '/api/proxy/api/v1/users';
 
@@ -89,6 +96,33 @@ export const userApiClient = {
   resetPassword: async (id: number, password: string): Promise<void> => {
     await fetchApi<void>(`${BASE_URL}/${id}/password?password=${encodeURIComponent(password)}`, {
       method: 'PATCH',
+    });
+  },
+
+  /**
+   * ログインユーザーのプロフィール取得
+   */
+  getProfile: async (): Promise<UserProfile> => {
+    return fetchApi<UserProfile>(`${BASE_URL}/profile`);
+  },
+
+  /**
+   * ログインユーザーのプロフィール更新
+   */
+  updateProfile: async (data: ProfileFormValues): Promise<void> => {
+    await fetchApi<void>(`${BASE_URL}/profile`, {
+      method: 'PUT',
+      body: data,
+    });
+  },
+
+  /**
+   * ログインユーザーのパスワード変更
+   */
+  changePassword: async (data: PasswordChangeRequest): Promise<void> => {
+    await fetchApi<void>(`${BASE_URL}/password`, {
+      method: 'PUT',
+      body: data,
     });
   },
 

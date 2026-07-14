@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { fetchFromBackend, isRedirectError } from '@/lib/api/server';
+import { dashboardApiServer } from '@/features/dashboard/lib/dashboard-api.server';
 import {
   WelcomeMessage,
   KPICards,
@@ -10,31 +11,23 @@ import {
   type AlertItem,
   type SalesChartData,
 } from '@/features/dashboard/components';
+import type { UserInfo } from '@/types/api';
 
 export const metadata: Metadata = {
   title: 'ダッシュボード',
 };
 
-interface UserInfo {
-  userId: number;
-  username: string;
-  nickname?: string;
-  avatar?: string;
-  roles: string[];
-  perms: string[];
-}
-
 async function getDashboardKPI(): Promise<KPIData> {
-  return fetchFromBackend<KPIData>('retail/dashboard/kpi');
+  return dashboardApiServer.getKPI();
 }
 
 async function getDashboardAlerts(): Promise<AlertItem[]> {
-  return fetchFromBackend<AlertItem[]>('retail/dashboard/alerts');
+  return dashboardApiServer.getAlerts();
 }
 
-async function getDashboardSales(): Promise<SalesChartData | undefined> {
+async function getDashboardSalesTrend(): Promise<SalesChartData | undefined> {
   try {
-    return await fetchFromBackend<SalesChartData>('retail/dashboard/sales');
+    return await dashboardApiServer.getSalesTrend();
   } catch {
     return undefined;
   }
@@ -42,8 +35,7 @@ async function getDashboardSales(): Promise<SalesChartData | undefined> {
 
 async function getUserInfo(): Promise<UserInfo | null> {
   try {
-    const data = await fetchFromBackend<UserInfo>('users/me');
-    return data;
+    return await fetchFromBackend<UserInfo>('users/me');
   } catch (error) {
     // 認証エラーは再throw（ログインへリダイレクト）
     if (isRedirectError(error)) {
@@ -58,7 +50,7 @@ export default async function DashboardPage() {
     getUserInfo(),
     getDashboardKPI(),
     getDashboardAlerts(),
-    getDashboardSales(),
+    getDashboardSalesTrend(),
   ]);
 
   const userName = userInfo?.nickname || userInfo?.username || 'ユーザー';
@@ -66,7 +58,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* ウェルカムメッセージ */}
-      <WelcomeMessage userName={userName} />
+      <WelcomeMessage userName={userName} avatarUrl={userInfo?.avatar} />
 
       {/* KPIカード (上段4つ) */}
       <KPICards data={kpiData} />

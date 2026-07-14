@@ -3,7 +3,7 @@
 import { useRouter, usePathname } from '@/i18n/navigation';
 import { Link } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
-import { LogOut, Bell, Maximize, ChevronDown, Menu } from 'lucide-react';
+import { LogOut, Bell, Maximize, ChevronDown, Menu, User } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +30,7 @@ export function Header({ user }: HeaderProps) {
   const { toggleSidebarCollapse } = useAppStore();
   const t = useTranslations('navigation');
   const tAuth = useTranslations('auth');
+  const tHeader = useTranslations('header');
 
   // Breadcrumb mapping using translation keys
   const pathTitleMap: Record<string, string> = {
@@ -47,6 +48,7 @@ export function Header({ user }: HeaderProps) {
     '/system/dept': t('dept'),
     '/system/dict': t('dict'),
     '/system/log': t('log'),
+    '/profile': tHeader('profile'),
   };
 
   function getBreadcrumbs(currentPath: string): { label: string; href: string }[] {
@@ -174,6 +176,12 @@ export function Header({ user }: HeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild className="cursor-pointer">
+              <Link href="/profile" className="flex items-center">
+                <User className="mr-2 h-4 w-4" />
+                {tHeader('profile')}
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem
               data-testid={TESTIDS.HEADER_LOGOUT}
               onClick={handleLogout}
