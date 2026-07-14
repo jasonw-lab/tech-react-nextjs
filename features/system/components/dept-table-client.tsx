@@ -16,6 +16,8 @@ import {
   FileText,
   X,
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -74,6 +76,7 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
   const { data = initialData, isLoading, isError } = useDepts(params);
   const displayData = isError ? initialData : data;
   const deleteMutation = useDeleteDepts();
+  const t = useTranslations('system.dept');
 
   // Calculate stats
   const stats = useMemo(() => {
@@ -144,7 +147,12 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    await deleteMutation.mutateAsync(deleteTarget.join(','));
+    try {
+      await deleteMutation.mutateAsync(deleteTarget.join(','));
+      toast.success(t('deleteSuccess'));
+    } catch {
+      toast.error(t('deleteFailed'));
+    }
     setDeleteTarget(null);
     setSelectedIds([]);
   };
@@ -393,7 +401,7 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
           <Button variant="default" size="sm" className="bg-teal-600">
             1
           </Button>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" disabled>
             Next
           </Button>
         </div>
@@ -466,9 +474,9 @@ export function DeptTableClient({ initialData }: DeptTableClientProps) {
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Delete Department"
-        description="Are you sure you want to delete the selected department(s)? Child departments will also be deleted."
-        confirmLabel="Delete"
+        title={t('deleteConfirm')}
+        description={t('deleteConfirmMessage')}
+        confirmLabel={t('delete')}
         variant="destructive"
         isLoading={deleteMutation.isPending}
       />

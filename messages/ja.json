@@ -227,14 +227,32 @@
       "title": "部門管理",
       "deptName": "部門名",
       "parentDept": "親部門",
-      "orderNum": "表示順"
+      "orderNum": "表示順",
+      "createSuccess": "部門を作成しました",
+      "updateSuccess": "部門を更新しました",
+      "deleteSuccess": "部門を削除しました",
+      "createFailed": "部門の作成に失敗しました",
+      "updateFailed": "部門の更新に失敗しました",
+      "deleteFailed": "部門の削除に失敗しました",
+      "deleteConfirm": "部門を削除",
+      "deleteConfirmMessage": "選択した部門を削除してもよろしいですか？子部門も削除されます。",
+      "delete": "削除"
     },
     "menu": {
       "title": "メニュー管理",
       "menuName": "メニュー名",
       "path": "パス",
       "icon": "アイコン",
-      "orderNum": "表示順"
+      "orderNum": "表示順",
+      "createSuccess": "メニューを作成しました",
+      "updateSuccess": "メニューを更新しました",
+      "deleteSuccess": "メニューを削除しました",
+      "createFailed": "メニューの作成に失敗しました",
+      "updateFailed": "メニューの更新に失敗しました",
+      "deleteFailed": "メニューの削除に失敗しました",
+      "deleteConfirm": "メニューを削除",
+      "deleteConfirmMessage": "このメニューを削除してもよろしいですか？子メニューも削除されます。",
+      "delete": "削除"
     },
     "dict": {
       "title": "辞書管理",
