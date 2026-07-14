@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { roleApiClient } from '../lib/role-api.client';
 import { getMenuOptions } from '../lib/menu-api.client';
 import type { RoleQuery, RoleForm } from '../types/role';
+import type { MenuOption } from '../types/menu';
 
 export function useRoles(params: RoleQuery) {
   return useQuery({
@@ -80,7 +81,7 @@ export function useUpdateRoleMenus() {
 }
 
 export function useMenuOptions() {
-  return useQuery({
+  return useQuery<MenuOption[]>({
     queryKey: ['menu-options'],
     queryFn: () => getMenuOptions(),
   });
