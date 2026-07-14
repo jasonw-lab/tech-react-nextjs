@@ -1,27 +1,21 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  getUsers,
-  getUser,
-  createUser,
-  updateUser,
-  deleteUsers,
-  resetPassword,
-} from '../lib/user-api.client';
-import type { UserQuery, UserForm } from '../types/user';
+import { userApiClient } from '../lib/user-api.client';
+import type { UserQuery } from '../types/user';
+import type { UserFormValues } from '../schemas/user-schema';
 
 export function useUsers(params: UserQuery) {
   return useQuery({
     queryKey: ['users', params],
-    queryFn: () => getUsers(params),
+    queryFn: () => userApiClient.getPage(params),
   });
 }
 
 export function useUser(id: number | null) {
   return useQuery({
     queryKey: ['user', id],
-    queryFn: () => getUser(id!),
+    queryFn: () => userApiClient.getById(id!),
     enabled: !!id,
   });
 }
@@ -29,7 +23,7 @@ export function useUser(id: number | null) {
 export function useCreateUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: UserForm) => createUser(data),
+    mutationFn: (data: UserFormValues) => userApiClient.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
@@ -39,7 +33,8 @@ export function useCreateUser() {
 export function useUpdateUser() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: UserForm }) => updateUser(id, data),
+    mutationFn: ({ id, data }: { id: number; data: UserFormValues }) =>
+      userApiClient.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
@@ -49,7 +44,7 @@ export function useUpdateUser() {
 export function useDeleteUsers() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (ids: string) => deleteUsers(ids),
+    mutationFn: (ids: string) => userApiClient.delete(ids),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
@@ -59,6 +54,6 @@ export function useDeleteUsers() {
 export function useResetPassword() {
   return useMutation({
     mutationFn: ({ userId, password }: { userId: number; password: string }) =>
-      resetPassword(userId, password),
+      userApiClient.resetPassword(userId, password),
   });
 }
