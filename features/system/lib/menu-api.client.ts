@@ -71,3 +71,10 @@ export const menuApiClient = {
     });
   },
 };
+
+/**
+ * 役割権限ダイアログ等で利用するメニュードロップダウン取得ヘルパー
+ */
+export async function getMenuOptions(onlyParent?: boolean): Promise<MenuOption[]> {
+  return menuApiClient.getOptions(onlyParent);
+}
