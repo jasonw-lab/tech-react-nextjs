@@ -11,6 +11,8 @@ interface AlertState {
   addAlert: (alert: Alert) => void;
   markAsRead: (id: string) => void;
   markAllAsRead: () => void;
+  updateAlertStatus: (id: string, status: Alert['status']) => void;
+  removeAlert: (id: string) => void;
   clearAll: () => void;
   setAlerts: (alerts: Alert[]) => void;
 }
@@ -45,6 +47,34 @@ export const useAlertStore = create<AlertState>((set) => ({
       alerts: state.alerts.map((a) => ({ ...a, read: true })),
       unreadCount: 0,
     })),
+
+  updateAlertStatus: (id, status) =>
+    set((state) => {
+      const alerts = state.alerts.map((a) =>
+        a.id === id
+          ? {
+              ...a,
+              status,
+              read: status !== 'unread',
+            }
+          : a
+      );
+
+      return {
+        alerts,
+        unreadCount: countUnread(alerts),
+      };
+    }),
+
+  removeAlert: (id) =>
+    set((state) => {
+      const alerts = state.alerts.filter((a) => a.id !== id);
+
+      return {
+        alerts,
+        unreadCount: countUnread(alerts),
+      };
+    }),
 
   clearAll: () => set({ alerts: [], unreadCount: 0 }),
 

@@ -1,7 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Bell, Wifi, Store, RefreshCw } from 'lucide-react';
+import { useMemo, useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { Bell, Wifi, Store, RefreshCw, Eye, EyeOff, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +12,8 @@ import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { DataTable, type Column } from '@/components/ui/data-table';
 import { useAlertSubscription } from '../hooks/use-alert-subscription';
 import { useAlertStore } from '../store/alert-store';
-import type { Alert, AlertMonitoringSummary, AlertPriority } from '../types/alert';
+import { useAlerts, useUpdateAlertStatus, useDeleteAlert } from '../hooks/use-alerts';
+import type { Alert, AlertMonitoringSummary, AlertPriority, AlertQuery } from '../types/alert';
 import { AlertPriorityLabel, AlertPriorityColor } from '../types/alert';
 import { cn } from '@/lib/utils';
 import { TESTIDS } from '@/lib/testing/testids';
@@ -29,13 +32,30 @@ const alertTypeLabels: Record<string, string> = {
 };
 
 export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListClientProps) {
+  const t = useTranslations('alerts');
+  const tc = useTranslations('common');
+
   // STOMP connection
   const { isConnected } = useAlertSubscription();
 
   // Zustand store
   const realtimeAlerts = useAlertStore((state) => state.alerts);
+  const updateAlertStatusInStore = useAlertStore((state) => state.updateAlertStatus);
+  const removeAlertFromStore = useAlertStore((state) => state.removeAlert);
 
-  // State
+  // REST API
+  const [query, setQuery] = useState<AlertQuery>({
+    pageNum: 1,
+    pageSize: 1000,
+    storeId: '',
+  });
+  const { data: alertPage, isLoading } = useAlerts(query, {
+    placeholderData: { list: initialAlerts, total: initialAlerts.length },
+  });
+  const updateStatus = useUpdateAlertStatus();
+  const deleteAlert = useDeleteAlert();
+
+  // Local UI state
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
   const [filterValues, setFilterValues] = useState({
     priority: '',
@@ -43,12 +63,31 @@ export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListC
     category: '',
     storeId: '',
   });
+  const [pageNum, setPageNum] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
-  // Merge initial and realtime alerts
+  // 店舗フィルタ変更時は REST 再取得
+  useEffect(() => {
+    setQuery((prev) => ({ ...prev, storeId: filterValues.storeId }));
+  }, [filterValues.storeId]);
+
+  // フィルタ・ページサイズ変更時はページ番号をリセット
+  useEffect(() => {
+    setPageNum(1);
+  }, [selectedPriority, filterValues, pageSize]);
+
+  // Merge initial, REST and realtime alerts (realtime wins on duplicate id)
   const allAlerts = useMemo(() => {
     const alertMap = new Map<string, Alert>();
 
     for (const alert of initialAlerts) {
+      alertMap.set(alert.id, {
+        ...alert,
+        priority: alert.priority || 2,
+        status: alert.status || 'unread',
+      });
+    }
+    for (const alert of alertPage?.list ?? []) {
       alertMap.set(alert.id, {
         ...alert,
         priority: alert.priority || 2,
@@ -65,17 +104,37 @@ export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListC
     return Array.from(alertMap.values()).sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-  }, [initialAlerts, realtimeAlerts]);
+  }, [initialAlerts, alertPage, realtimeAlerts]);
 
-  // Filter alerts by priority tab
+  // Filter alerts by priority tab and filter bar
   const filteredAlerts = useMemo(() => {
     let filtered = allAlerts;
     if (selectedPriority !== 'all') {
       const priority = parseInt(selectedPriority) as AlertPriority;
       filtered = filtered.filter((a) => a.priority === priority);
     }
+    if (filterValues.priority) {
+      const priority = parseInt(filterValues.priority) as AlertPriority;
+      filtered = filtered.filter((a) => a.priority === priority);
+    }
+    if (filterValues.status) {
+      filtered = filtered.filter((a) => a.status === filterValues.status);
+    }
+    if (filterValues.category) {
+      filtered = filtered.filter((a) => a.category === filterValues.category);
+    }
+    if (filterValues.storeId) {
+      filtered = filtered.filter((a) => String(a.storeId) === filterValues.storeId);
+    }
     return filtered;
-  }, [allAlerts, selectedPriority]);
+  }, [allAlerts, selectedPriority, filterValues]);
+
+  // Client-side pagination
+  const total = filteredAlerts.length;
+  const paginatedAlerts = useMemo(() => {
+    const start = (pageNum - 1) * pageSize;
+    return filteredAlerts.slice(start, start + pageSize);
+  }, [filteredAlerts, pageNum, pageSize]);
 
   // Count by priority
   const priorityCounts = useMemo(() => {
@@ -138,6 +197,36 @@ export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListC
       ],
     },
   ];
+
+  const handleToggleRead = (alert: Alert) => {
+    const nextStatus = alert.status === 'unread' ? 'acknowledged' : 'unread';
+    updateStatus.mutate(
+      { id: alert.id, data: { status: nextStatus } },
+      {
+        onSuccess: () => {
+          updateAlertStatusInStore(alert.id, nextStatus);
+          toast.success(t('statusUpdateSuccess'));
+        },
+        onError: () => {
+          toast.error(t('statusUpdateFailed'));
+        },
+      }
+    );
+  };
+
+  const handleDelete = (alert: Alert) => {
+    if (!window.confirm(t('deleteConfirmMessage'))) return;
+
+    deleteAlert.mutate(alert.id, {
+      onSuccess: () => {
+        removeAlertFromStore(alert.id);
+        toast.success(t('deleteSuccess'));
+      },
+      onError: () => {
+        toast.error(t('deleteFailed'));
+      },
+    });
+  };
 
   // Table columns
   const columns: Column<Alert>[] = [
@@ -220,6 +309,41 @@ export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListC
         </div>
       ),
     },
+    {
+      key: 'actions',
+      header: 'アクション',
+      width: '100px',
+      render: (_, row) => (
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={row.read ? t('markAsUnread') : t('markAsRead')}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleToggleRead(row);
+            }}
+            disabled={updateStatus.isPending}
+          >
+            {row.read ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={tc('delete')}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleDelete(row);
+            }}
+            disabled={deleteAlert.isPending}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </div>
+      ),
+    },
   ];
 
   const derivedIncidentStores = Array.from(
@@ -240,6 +364,9 @@ export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListC
     typeof monitoringSummary?.networkStability === 'number'
       ? `${monitoringSummary.networkStability.toFixed(1)}%`
       : undefined;
+
+  const startItem = total === 0 ? 0 : (pageNum - 1) * pageSize + 1;
+  const endItem = Math.min(pageNum * pageSize, total);
 
   return (
     <div data-testid={TESTIDS.ALERT_PAGE} className="space-y-6">
@@ -292,15 +419,17 @@ export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListC
             fields={filterFields}
             values={filterValues}
             onChange={setFilterValues}
-            onSearch={() => {}}
-            onReset={() =>
+            onSearch={() => setPageNum(1)}
+            onReset={() => {
+              setSelectedPriority('all');
               setFilterValues({
                 priority: '',
                 status: '',
                 category: '',
                 storeId: '',
-              })
-            }
+              });
+              setPageNum(1);
+            }}
           />
         </div>
 
@@ -308,14 +437,17 @@ export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListC
           <DataTable
             dataTestId={TESTIDS.ALERT_TABLE}
             columns={columns}
-            data={filteredAlerts}
+            data={paginatedAlerts}
+            isLoading={isLoading}
             getRowKey={(row) => row.id}
             emptyMessage="アラートはありません"
             pagination={{
-              pageNum: 1,
-              pageSize: 20,
-              total: filteredAlerts.length,
-              onPageChange: () => {},
+              pageNum,
+              pageSize,
+              total,
+              onPageChange: setPageNum,
+              onPageSizeChange: setPageSize,
+              pageSizeOptions: [10, 20, 50, 100],
             }}
           />
         </TabsContent>
@@ -323,7 +455,9 @@ export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListC
 
       {/* Footer Info */}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>表示中 1-20件 / 全件 20</span>
+        <span>
+          表示中 {startItem}-{endItem}件 / 全件 {total}
+        </span>
         <div data-testid={TESTIDS.ALERT_CONNECTION_STATUS} className="flex items-center gap-2">
           <span
             className={cn('h-2 w-2 rounded-full', isConnected ? 'bg-success' : 'bg-destructive')}
