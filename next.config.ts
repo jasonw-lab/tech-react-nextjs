@@ -9,8 +9,7 @@ const withAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 });
 
-// Content Security Policy
-const ContentSecurityPolicy = `
+const developmentContentSecurityPolicy = `
   default-src 'self';
   script-src 'self' 'unsafe-eval' 'unsafe-inline';
   style-src 'self' 'unsafe-inline';
@@ -30,10 +29,14 @@ const securityHeaders = [
     key: 'Reporting-Endpoints',
     value: 'csp-endpoint="/api/report"',
   },
-  {
-    key: 'Content-Security-Policy',
-    value: ContentSecurityPolicy.replace(/\s{2,}/g, ' ').trim(),
-  },
+  ...(process.env.NODE_ENV === 'development'
+    ? [
+        {
+          key: 'Content-Security-Policy',
+          value: developmentContentSecurityPolicy.replace(/\s{2,}/g, ' ').trim(),
+        },
+      ]
+    : []),
   {
     key: 'X-Frame-Options',
     value: 'DENY',

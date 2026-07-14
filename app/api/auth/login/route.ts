@@ -1,8 +1,10 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateLocalMockUser, isLocalMockAuthEnabled } from '@/lib/auth/mock-auth';
+import { clearRefreshRetryCookie, setAuthCookies } from '@/lib/auth/cookies';
 import { serverEnv } from '@/lib/env/server';
 import { getClientIp, isRateLimited } from '@/lib/security/rate-limit';
+import * as Sentry from '@sentry/nextjs';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
 
@@ -25,28 +27,6 @@ interface ApiResponse<T> {
   code: string;
   msg: string;
   data: T;
-}
-
-async function setAuthCookies(token: AuthToken) {
-  const cookieStore = await cookies();
-
-  const isSecure = process.env.NODE_ENV === 'production';
-
-  cookieStore.set('access_token', token.accessToken, {
-    httpOnly: true,
-    secure: isSecure,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: token.expiresIn || 3600,
-  });
-
-  cookieStore.set('refresh_token', token.refreshToken, {
-    httpOnly: true,
-    secure: isSecure,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 7 * 24 * 60 * 60,
-  });
 }
 
 export async function POST(request: NextRequest) {
@@ -85,7 +65,9 @@ export async function POST(request: NextRequest) {
         throw error;
       }
 
-      await setAuthCookies(mockToken);
+      const cookieStore = await cookies();
+      setAuthCookies(cookieStore, mockToken);
+      clearRefreshRetryCookie(cookieStore);
       return NextResponse.json({ success: true, mock: true });
     }
 
@@ -97,11 +79,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: result.msg || 'Authentication failed' }, { status: 401 });
     }
 
-    await setAuthCookies(result.data);
+    const cookieStore = await cookies();
+    setAuthCookies(cookieStore, result.data);
+    clearRefreshRetryCookie(cookieStore);
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Login error:', error);
+    Sentry.captureException(error, { tags: { source: 'auth-login' } });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

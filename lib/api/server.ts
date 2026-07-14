@@ -1,15 +1,14 @@
 import 'server-only';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { getLocalMockUserFromToken } from '@/lib/auth/mock-auth';
-import { unwrapApiResponse } from '@/lib/api/result';
+import { BackendApiError, unwrapApiResponse } from '@/lib/api/result';
 import { serverEnv } from '@/lib/env/server';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
 
 /**
- * redirect()が投げるエラーかどうかを判定
- * Next.jsのredirect()はNEXT_REDIRECTというdigestを持つエラーを投げる
+ * Compatibility helper for callers that may invoke next/navigation redirect.
+ * fetchFromBackend itself no longer redirects so its use is intentionally rare.
  */
 export function isRedirectError(error: unknown): boolean {
   return (
@@ -23,14 +22,15 @@ export function isRedirectError(error: unknown): boolean {
 /**
  * Server Component用のBackend直接fetch
  * httpOnly CookieからJWTを取得してBackendに転送
- * Result<T>のunwrapを内部で行い、dataのみを返す
+ * Result<T>のunwrapを内部で行い、dataのみを返す。認証画面への遷移は
+ * 呼び出し側のpage/layoutに委譲し、Route Handlerからの利用も安全にする。
  */
 export async function fetchFromBackend<T>(path: string, options?: RequestInit): Promise<T> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get('access_token')?.value;
 
   if (!accessToken) {
-    redirect('/login');
+    throw new BackendApiError('Authentication required', 401);
   }
 
   const mockUser = getLocalMockUserFromToken(accessToken);
@@ -50,11 +50,6 @@ export async function fetchFromBackend<T>(path: string, options?: RequestInit): 
       ...options?.headers,
     },
   });
-
-  if (response.status === 401) {
-    // トークン期限切れ - ログインページへリダイレクト
-    redirect('/login');
-  }
 
   return unwrapApiResponse<T>(response);
 }

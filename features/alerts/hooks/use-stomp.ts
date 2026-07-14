@@ -28,8 +28,10 @@ interface SubscriptionRequest {
 
 export function useStomp(options: UseStompOptions) {
   const clientRef = useRef<Client | null>(null);
-  const pendingSubscriptionsRef = useRef<SubscriptionRequest[]>([]);
+  const subscriptionsRef = useRef<Map<string, SubscriptionRequest>>(new Map());
   const activeSubscriptionsRef = useRef<Map<string, StompSubscription>>(new Map());
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const connectionGenerationRef = useRef(0);
 
   // Store callbacks in refs to avoid re-renders
   const optionsRef = useRef(options);
@@ -76,11 +78,12 @@ export function useStomp(options: UseStompOptions) {
     }
   }, []);
 
-  // 保留中の購読を実行
-  const executePendingSubscriptions = useCallback(() => {
+  // Re-register every requested subscription after a new connection.
+  const executeSubscriptions = useCallback(() => {
     if (!clientRef.current?.connected) return;
 
-    for (const { destination, callback } of pendingSubscriptionsRef.current) {
+    for (const { destination, callback } of subscriptionsRef.current.values()) {
+      if (activeSubscriptionsRef.current.has(destination)) continue;
       try {
         const subscription = clientRef.current.subscribe(destination, callback);
         activeSubscriptionsRef.current.set(destination, subscription);
@@ -89,7 +92,6 @@ export function useStomp(options: UseStompOptions) {
         console.error(`購読失敗(${destination}):`, error);
       }
     }
-    pendingSubscriptionsRef.current = [];
   }, []);
 
   const connect = useCallback(async () => {
@@ -98,11 +100,15 @@ export function useStomp(options: UseStompOptions) {
       return;
     }
 
+    const generation = connectionGenerationRef.current;
     const token = await getConnectionToken();
     if (!token) {
       console.error('WebSocket接続失敗: トークン取得不可');
       return;
     }
+
+    // A token request may resolve after StrictMode cleanup or an explicit reconnect.
+    if (generation !== connectionGenerationRef.current || clientRef.current?.active) return;
 
     const client = new Client({
       brokerURL: stableOptions.brokerURL,
@@ -116,13 +122,16 @@ export function useStomp(options: UseStompOptions) {
     });
 
     client.onConnect = () => {
+      if (generation !== connectionGenerationRef.current) {
+        void client.deactivate();
+        return;
+      }
       setConnected(true);
       setReconnectCount(0);
       logDebug('WebSocket接続確立');
       optionsRef.current.onConnect?.();
 
-      // 接続確立後に保留中の購読を実行
-      executePendingSubscriptions();
+      executeSubscriptions();
     };
 
     client.onDisconnect = () => {
@@ -132,7 +141,9 @@ export function useStomp(options: UseStompOptions) {
     };
 
     client.onWebSocketClose = async (event) => {
+      if (generation !== connectionGenerationRef.current) return;
       setConnected(false);
+      activeSubscriptionsRef.current.clear();
       logDebug(`WebSocket Close: ${event?.code}`);
 
       // 再接続処理
@@ -141,7 +152,8 @@ export function useStomp(options: UseStompOptions) {
         incrementReconnectCount();
         logDebug(`再接続試行 (${reconnectCount + 1}/${stableOptions.maxReconnectAttempts})`);
 
-        setTimeout(async () => {
+        reconnectTimerRef.current = setTimeout(async () => {
+          if (generation !== connectionGenerationRef.current) return;
           // 再接続時は新しいトークンを取得
           clientRef.current = null;
           await connect();
@@ -162,17 +174,22 @@ export function useStomp(options: UseStompOptions) {
     setConnected,
     setReconnectCount,
     incrementReconnectCount,
-    executePendingSubscriptions,
+    executeSubscriptions,
     // options is intentionally excluded - callbacks are stable via refs
   ]);
 
   const disconnect = useCallback(() => {
+    connectionGenerationRef.current += 1;
+    if (reconnectTimerRef.current) {
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
     // アクティブな購読を全て解除
     for (const subscription of activeSubscriptionsRef.current.values()) {
       subscription.unsubscribe();
     }
     activeSubscriptionsRef.current.clear();
-    pendingSubscriptionsRef.current = [];
+    subscriptionsRef.current.clear();
 
     clientRef.current?.deactivate();
     clientRef.current = null;
@@ -180,11 +197,28 @@ export function useStomp(options: UseStompOptions) {
     setReconnectCount(0);
   }, [setConnected, setReconnectCount]);
 
+  const reconnect = useCallback(async () => {
+    connectionGenerationRef.current += 1;
+    if (reconnectTimerRef.current) {
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+
+    const client = clientRef.current;
+    clientRef.current = null;
+    activeSubscriptionsRef.current.clear();
+    setConnected(false);
+    setReconnectCount(0);
+    await client?.deactivate();
+    await connect();
+  }, [connect, setConnected, setReconnectCount]);
+
   // 購読登録（接続前でも呼び出し可能）
   const subscribe = useCallback((destination: string, callback: (message: IMessage) => void) => {
-    // 既に購読済みの場合はスキップ
+    subscriptionsRef.current.set(destination, { destination, callback });
+
+    // Already-subscribed destinations retain their subscription and update the desired callback.
     if (activeSubscriptionsRef.current.has(destination)) {
-      logDebug(`既に購読中: ${destination}`);
       return;
     }
 
@@ -198,8 +232,7 @@ export function useStomp(options: UseStompOptions) {
         console.error(`購読失敗(${destination}):`, error);
       }
     } else {
-      // 未接続なら保留リストに追加
-      pendingSubscriptionsRef.current.push({ destination, callback });
+      // 未接続なら接続確立時にsubscriptionsRefから登録される
       logDebug(`購読保留: ${destination}`);
     }
   }, []);
@@ -210,10 +243,7 @@ export function useStomp(options: UseStompOptions) {
       subscription.unsubscribe();
       activeSubscriptionsRef.current.delete(destination);
     }
-    // 保留リストからも削除
-    pendingSubscriptionsRef.current = pendingSubscriptionsRef.current.filter(
-      (s) => s.destination !== destination
-    );
+    subscriptionsRef.current.delete(destination);
   }, []);
 
   // コンポーネントアンマウント時にクリーンアップ
@@ -223,11 +253,26 @@ export function useStomp(options: UseStompOptions) {
     };
   }, [disconnect]);
 
+  useEffect(() => {
+    const resumeConnection = () => {
+      if (document.visibilityState === 'hidden' || !navigator.onLine) return;
+      if (!clientRef.current?.connected) void reconnect();
+    };
+
+    window.addEventListener('online', resumeConnection);
+    document.addEventListener('visibilitychange', resumeConnection);
+    return () => {
+      window.removeEventListener('online', resumeConnection);
+      document.removeEventListener('visibilitychange', resumeConnection);
+    };
+  }, [reconnect]);
+
   // Get isConnected at hook level (correct hook usage)
   const isConnected = useConnectionStore((state) => state.isConnected);
 
   return {
     connect,
+    reconnect,
     disconnect,
     subscribe,
     unsubscribe,

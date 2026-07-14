@@ -1,10 +1,11 @@
 import { Suspense } from 'react';
 import { dictApiServer } from '@/features/system/lib/dict-api.server';
 import { DictTableClient } from '@/features/system/components/dict-table-client';
-import type { DictQuery, DictPageResult } from '@/features/system/types/dict';
+import type { DictQuery } from '@/features/system/types/dict';
 
 interface SearchParams {
   page?: string;
+  pageSize?: string;
   keywords?: string;
 }
 
@@ -12,16 +13,11 @@ export default async function DictPage({ searchParams }: { searchParams: Promise
   const resolvedSearchParams = await searchParams;
   const params: DictQuery = {
     pageNum: parseInt(resolvedSearchParams.page || '1', 10),
-    pageSize: 10,
+    pageSize: parseInt(resolvedSearchParams.pageSize || '10', 10),
     keywords: resolvedSearchParams.keywords,
   };
 
-  let data: DictPageResult;
-  try {
-    data = await dictApiServer.getPage(params);
-  } catch {
-    data = { list: [], total: 0 };
-  }
+  const data = await dictApiServer.getPage(params);
 
   return (
     <div className="space-y-6">
@@ -31,7 +27,7 @@ export default async function DictPage({ searchParams }: { searchParams: Promise
       </div>
 
       <Suspense fallback={<div>Loading...</div>}>
-        <DictTableClient initialData={data} initialParams={params} />
+        <DictTableClient initialData={data} />
       </Suspense>
     </div>
   );

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { usePathname, useRouter } from '@/i18n/navigation';
+import { useEffect, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Eye, Download, TrendingUp, Receipt, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,8 +12,8 @@ import { Progress } from '@/components/ui/progress';
 import { formatCurrency, formatRelativeTime, formatDateTime } from '@/lib/format';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { TESTIDS, testId } from '@/lib/testing/testids';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
-import { useTransactions } from '../hooks/use-transactions';
 import { TransactionDetailDialog } from './transaction-detail-dialog';
 import {
   PaymentMethod,
@@ -26,7 +27,29 @@ import {
 
 interface TransactionTableClientProps {
   initialData: TransactionPageResult;
-  initialParams: TransactionQuery;
+}
+
+function parseTransactionQuery(searchParams: ReadonlyURLSearchParams): TransactionQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 20,
+    orderNumber: searchParams.get('order') || undefined,
+    storeId: searchParams.get('storeId')
+      ? positiveInteger(searchParams.get('storeId'), 1)
+      : undefined,
+    paymentMethod: searchParams.get('method') as TransactionQuery['paymentMethod'] | undefined,
+    period: searchParams.get('period') || 'today',
+  };
+}
+
+function serializeTransactionQuery(params: TransactionQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.orderNumber) searchParams.set('order', params.orderNumber);
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.paymentMethod) searchParams.set('method', params.paymentMethod);
+  if (params.period && params.period !== 'today') searchParams.set('period', params.period);
+  return searchParams;
 }
 
 const periodOptions = [
@@ -36,34 +59,32 @@ const periodOptions = [
   { value: '30days', label: '過去30日' },
 ];
 
-export function TransactionTableClient({
-  initialData,
-  initialParams,
-}: TransactionTableClientProps) {
+export function TransactionTableClient({ initialData }: TransactionTableClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseTransactionQuery,
+    serializeTransactionQuery
+  );
 
   const { data: stores = [] } = useStoreOptions();
 
-  const [params, setParams] = useState<TransactionQuery>(initialParams);
   const [filterValues, setFilterValues] = useState({
-    storeId: initialParams.storeId ? String(initialParams.storeId) : '',
-    paymentMethod: initialParams.paymentMethod || '',
-    period: initialParams.period || 'today',
-    orderNumber: initialParams.orderNumber || '',
+    storeId: params.storeId ? String(params.storeId) : '',
+    paymentMethod: params.paymentMethod || '',
+    period: params.period || 'today',
+    orderNumber: params.orderNumber || '',
   });
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const displayData = initialData;
 
-  const {
-    data = initialData,
-    isLoading,
-    isError,
-  } = useTransactions(params, {
-    placeholderData: initialData,
-  });
-
-  // エラー時は初期データを使用し続ける（SSRで取得したデータ）
-  const displayData = isError ? initialData : data;
+  useEffect(() => {
+    setFilterValues({
+      storeId: params.storeId ? String(params.storeId) : '',
+      paymentMethod: params.paymentMethod || '',
+      period: params.period || 'today',
+      orderNumber: params.orderNumber || '',
+    });
+  }, [params.orderNumber, params.paymentMethod, params.period, params.storeId]);
 
   const filterFields: FilterField[] = [
     {
@@ -111,8 +132,7 @@ export function TransactionTableClient({
       paymentMethod: (filterValues.paymentMethod as TransactionQuery['paymentMethod']) || undefined,
       period: filterValues.period,
     };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleReset = () => {
@@ -127,24 +147,12 @@ export function TransactionTableClient({
       pageSize: params.pageSize,
       period: 'today',
     };
-    setParams(newParams);
-    window.history.replaceState(null, '', window.location.pathname);
+    replace(newParams);
   };
 
   const handlePageChange = (page: number) => {
     const newParams = { ...params, pageNum: page };
-    setParams(newParams);
-    updateURL(newParams);
-  };
-
-  const updateURL = (params: TransactionQuery) => {
-    const urlParams = new URLSearchParams();
-    urlParams.set('page', String(params.pageNum));
-    if (params.orderNumber) urlParams.set('order', params.orderNumber);
-    if (params.storeId) urlParams.set('storeId', String(params.storeId));
-    if (params.paymentMethod) urlParams.set('method', params.paymentMethod);
-    if (params.period) urlParams.set('period', params.period);
-    router.push(`${pathname}?${urlParams.toString()}`);
+    push(newParams);
   };
 
   const handleExportCSV = () => {
@@ -344,22 +352,13 @@ export function TransactionTableClient({
         }
       />
 
-      {isError && (
-        <div
-          role="alert"
-          className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          データ取得に失敗しました。表示中の内容は最後に取得できたデータです。
-        </div>
-      )}
-
       {/* Data Table */}
       <DataTable
         dataTestId={TESTIDS.TRANSACTION_TABLE}
         columns={columns}
         data={displayData?.list || []}
         getRowKey={(row) => row.id}
-        isLoading={isLoading}
+        isLoading={isPending}
         emptyMessage="決済履歴が見つかりません"
         rowClickable
         onRowClick={(row) => setSelectedTransaction(row)}

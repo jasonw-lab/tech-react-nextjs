@@ -429,3 +429,14 @@ test.describe('商品管理', () => {
 | CI           | GitHub Actions workflow 追加 |
 | ディレクトリ | e2e/ 追加                    |
 | package.json | test:e2e スクリプト追加      |
+
+## 2026-07-14 改訂: テスト層
+
+E2Eだけでは401競合、Result unwrap、timeout、WebSocket再接続のようなタイミング依存分岐を十分に検証できない。軽量なユニット層を追加し、Node.js組み込みtest runnerを`tsx --test`でTypeScript実行する。
+
+| 層 | 対象 | 例 |
+| -- | ---- | -- |
+| Unit | `lib/api/**`, `lib/auth/**`, 純粋なhookロジック | Result code mapping、並行401のsingle-flight、refresh応答 |
+| E2E | 画面遷移、RSC + proxy + mock server | login、商品CRUD、権限導線 |
+
+`pnpm test:unit`は外部ランナーを追加せず、既存の`tsx`を利用する。DOMを要するコンポーネントテストは必要性が生じた時点で別途導入を判断する。

@@ -1,15 +1,9 @@
 import { Suspense } from 'react';
 import { deptApiServer } from '@/features/system/lib/dept-api.server';
 import { DeptTableClient } from '@/features/system/components/dept-table-client';
-import type { Dept } from '@/features/system/types/dept';
 
 export default async function DeptPage() {
-  let data: Dept[];
-  try {
-    data = await deptApiServer.getList();
-  } catch {
-    data = [];
-  }
+  const data = await deptApiServer.getList();
 
   return (
     <div className="space-y-6">

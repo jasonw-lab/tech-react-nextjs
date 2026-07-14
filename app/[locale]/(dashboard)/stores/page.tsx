@@ -6,6 +6,7 @@ import type { StoreQuery, StorePageResult, StoreStatusType } from '@/features/st
 interface SearchParams {
   page?: string;
   name?: string;
+  address?: string;
   status?: string;
 }
 
@@ -23,6 +24,7 @@ export default async function StoresPage({
     pageNum: parseInt(resolvedSearchParams.page || '1', 10),
     pageSize: 10,
     storeName: resolvedSearchParams.name,
+    address: resolvedSearchParams.address,
     status: resolvedSearchParams.status as StoreStatusType | undefined,
   };
 
@@ -44,7 +46,7 @@ export default async function StoresPage({
       </div>
 
       <Suspense fallback={<div>読み込み中...</div>}>
-        <StoreTableClient initialData={data} initialParams={params} />
+        <StoreTableClient initialData={data} />
       </Suspense>
     </div>
   );

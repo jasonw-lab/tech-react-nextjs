@@ -44,7 +44,7 @@ export default async function InventoryPage({
       </div>
 
       <Suspense fallback={<div>読み込み中...</div>}>
-        <InventoryTableClient initialData={data} initialParams={params} />
+        <InventoryTableClient initialData={data} />
       </Suspense>
     </div>
   );

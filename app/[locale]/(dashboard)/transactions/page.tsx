@@ -44,7 +44,7 @@ export default async function TransactionsPage({
       </div>
 
       <Suspense fallback={<div>読み込み中...</div>}>
-        <TransactionTableClient initialData={data} initialParams={params} />
+        <TransactionTableClient initialData={data} />
       </Suspense>
     </div>
   );

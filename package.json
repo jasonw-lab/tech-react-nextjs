@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "prepare": "husky",
     "typecheck": "tsc --noEmit",
+    "test:unit": "tsx --test lib/api/*.test.ts lib/auth/*.test.ts",
     "audit": "pnpm audit",
     "audit:fix": "pnpm audit --fix",
     "mock:server": "npx tsx e2e/mocks/mock-server.ts",

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture Review Response 0714 | SmartRetail Pro</title>
+    <style>
+      :root { --ink:#182321; --muted:#5f716d; --line:#d8e4e1; --bg:#f5f8f7; --panel:#fff; --nav:#21312f; --accent:#007f72; --ok:#067645; --warn:#a45e00; --code:#11201d; }
+      * { box-sizing:border-box; }
+      html { scroll-behavior:smooth; }
+      body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+      .layout { display:grid; grid-template-columns:252px minmax(0,1fr); min-height:100vh; }
+      aside { position:sticky; top:0; height:100vh; overflow:auto; padding:24px 16px; background:var(--nav); color:#e5f0ee; }
+      aside h1 { margin:0 0 4px; font-size:16px; } aside p { margin:0 0 20px; color:#b7cbc7; font-size:12px; }
+      aside a { display:block; padding:7px 9px; color:#d7e7e4; text-decoration:none; border-radius:6px; } aside a:hover { background:#344946; }
+      aside .category { margin:18px 9px 5px; color:#9eb7b2; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+      main { min-width:0; max-width:1240px; margin:0 auto; padding:38px 44px 80px; }
+      .hero, article, .files { background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+      .hero { padding:26px; } .hero h2 { margin:0 0 8px; font-size:26px; } .hero p { margin:6px 0; color:var(--muted); }
+      .summary { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; } .badge { padding:4px 9px; border-radius:999px; font-size:12px; font-weight:700; background:#e5f6ed; color:var(--ok); } .badge.partial { background:#fff4df; color:var(--warn); }
+      .toc { position:fixed; z-index:2; right:24px; top:20px; max-height:calc(100vh - 40px); overflow:auto; padding:12px; background:#ffffffeb; border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px #1b39301a; } .toc strong { display:block; margin-bottom:4px; font-size:12px; } .toc a { display:block; padding:2px 0; color:var(--accent); font-size:12px; text-decoration:none; }
+      article { margin-top:22px; padding:24px; scroll-margin-top:20px; } article h2 { margin:0 0 14px; font-size:20px; } article h3 { margin:20px 0 5px; font-size:14px; } article p, article li { margin:5px 0; } article ul { padding-left:20px; }
+      .status { color:var(--ok); font-size:12px; font-weight:800; } .status.partial { color:var(--warn); }
+      pre { overflow:auto; margin:10px 0; padding:14px; border-radius:6px; background:var(--code); color:#d9ece7; font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; } code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+      .files { margin-top:22px; padding:24px; } .files ul { columns:2; padding-left:20px; } .files li { break-inside:avoid; margin:3px 0; font-size:12px; }
+      @media (max-width:900px) { .layout { display:block; } aside { position:static; height:auto; } main { padding:24px 16px 60px; } .toc { display:none; } .files ul { columns:1; } }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside>
+        <h1>SmartRetail Pro</h1><p>Architecture review response<br />2026-07-14</p>
+        <div class="category">対応済み</div>
+        <a href="#issue-31">31. RBAC</a><a href="#issue-32">32. URL状態</a><a href="#issue-33">33. Refresh/Cookie</a><a href="#issue-34">34. SSR認証遷移</a><a href="#issue-35">35. CSP</a><a href="#issue-36">36. Streaming</a><a href="#issue-37">37. 監視</a><a href="#issue-38">38. Proxy</a><a href="#issue-39">39. テスト層</a><a href="#issue-40">40. Locale</a><a href="#issue-41">41. STOMP復帰</a>
+        <div class="category">変更一覧</div><a href="#files">変更ファイル</a>
+      </aside>
+      <main>
+        <section class="hero"><h2>Architecture Review Response</h2><p>対象: <code>_review/review_0714_architecture.claude.md</code></p><p>認可、URL状態、認証共通化、CSP、監視、proxy、ストリーミング、テスト、STOMP再接続を現行実装とADRへ反映した。</p><div class="summary"><span class="badge">11件対応</span><span class="badge">typecheck / unit / production compilation passed</span><span class="badge partial">lintは依存欠落で未実行</span></div></section>
+        <nav class="toc"><strong>Issues</strong><a href="#issue-31">31</a><a href="#issue-32">32</a><a href="#issue-33">33</a><a href="#issue-34">34</a><a href="#issue-35">35</a><a href="#issue-36">36</a><a href="#issue-37">37</a><a href="#issue-38">38</a><a href="#issue-39">39</a><a href="#issue-40">40</a><a href="#issue-41">41</a></nav>
+
+        <article id="issue-31"><h2>31. RBAC <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>認証済みなら全ユーザーがsystem配下のUIとURLへ到達でき、<code>roles</code> / <code>perms</code>が未使用だった。</p><h3>対応理由</h3><p>Backend認可を最終防衛線として維持しつつ、無権限ユーザーに管理機能を露出しない。</p><h3>対応方法</h3><p><code>ADMIN</code>、<code>SYSTEM_ADMIN</code>、システム権限を共通関数で判定し、system layoutをServer Componentガードにした。サイドバーも同じ判定でフィルタする。</p><h3>主要なコード変更</h3><pre class="language-ts">export function canManageSystem(user: AuthorizationUser | null | undefined): boolean {
+  return roles.includes('ADMIN') || roles.includes('SYSTEM_ADMIN') ||
+    permissions.includes('*') || permissions.includes('SYSTEM:*');
+}</pre></article>
+        <article id="issue-32"><h2>32. 一覧URL状態 <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>一覧の<code>useState(initialParams)</code>とURLが逆方向同期せず、バック・リロード・共有URLで乖離し、初期SSRとClient Queryが二重取得していた。</p><h3>対応理由</h3><p>検索条件はURLを単一の正とし、SSRの取得条件と一致させる。</p><h3>対応方法</h3><p><code>useTableQueryParams</code>を追加し、products/devices/inventory/stores/transactions/user/role/dict/logへ展開した。確定済み一覧はServer propsのみを表示し、mutation後は<code>router.refresh()</code>する。</p><h3>主要なコード変更</h3><pre class="language-ts">const { params, push, replace, isPending } = useTableQueryParams(parseProductQuery, serializeProductQuery);
+push({ ...params, pageNum: 1, categoryId });
+replace({ pageNum: 1, pageSize: 10 });</pre></article>
+        <article id="issue-33"><h2>33. Refresh/Cookie重複 <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>middlewareの並行refreshと、login/refresh/middlewareのCookie属性・Backend refresh呼び出しが重複していた。</p><h3>対応理由</h3><p>属性変更漏れとrefresh rotation競合を局所化する。</p><h3>対応方法</h3><p><code>lib/auth/cookies.ts</code>と<code>lib/auth/refresh.ts</code>へ集約した。prefetchではrefreshを行わず、Edgeで共有single-flightが不可能な競合は一度だけ同URLを再試行する。</p><h3>主要なコード変更</h3><pre class="language-ts">if (refreshToken &amp;&amp; !isPrefetch(request)) {
+  const token = await refreshAccessToken(BACKEND_URL, refreshToken);
+  if (token) setAuthCookies(retryResponse.cookies, token);
+}</pre></article>
+        <article id="issue-34"><h2>34. SSR認証遷移 <span class="status">対応済み</span></h2><h3>指摘内容</h3><p><code>fetchFromBackend</code>が素の<code>redirect('/login')</code>を内包し、locale・復帰動線とRoute Handler利用時の例外処理が不整合だった。</p><h3>対応理由</h3><p>データ取得はデータ/エラーを返し、画面遷移は画面層が判断する。</p><h3>対応方法</h3><p>401は<code>BackendApiError</code>として返し、dashboard layoutがlocale付きloginへ遷移する。既存編集画面との互換用にredirect判定関数は維持した。</p><h3>主要なコード変更</h3><pre class="language-ts">if (!accessToken) throw new BackendApiError('Authentication required', 401);
+if (error instanceof BackendApiError &amp;&amp; error.status === 401) {
+  redirect({ href: { pathname: '/login', query: { redirect: '/' } }, locale });
+}</pre></article>
+        <article id="issue-35"><h2>35. CSP <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>本番でもscriptの<code>unsafe-inline</code> / <code>unsafe-eval</code>と任意WebSocket接続を許可していた。</p><h3>対応理由</h3><p>httpOnly CookieとWebSocketチケットの防御水準をCSPでも維持する。</p><h3>対応方法</h3><p>本番はmiddlewareでnonce付きCSPを生成し、scriptのunsafe許可を除去した。connect-srcはselfと設定済みWebSocket originへ限定し、開発時だけ緩和CSPを使う。</p><h3>主要なコード変更</h3><pre class="language-ts">script-src 'self' 'nonce-${nonce}' 'strict-dynamic';
+connect-src 'self' ${wsOrigin};</pre></article>
+        <article id="issue-36"><h2>36. Suspense/streaming <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>dashboard内にloading境界がなく、一覧データをawaitしてから画面全体を描画していた。</p><h3>対応理由</h3><p>共有レイアウトを保ち、データ領域だけを待機表示にする。</p><h3>対応方法</h3><p><code>(dashboard)/loading.tsx</code>を追加し、商品一覧でデータ取得をSuspense配下へ分離した。標準パターンをADR-003に記録した。</p><h3>主要なコード変更</h3><pre class="language-ts">&lt;Suspense fallback={&lt;div className="h-80 animate-pulse rounded-md bg-muted" /&gt;}&gt;
+  &lt;ProductTable searchParams={searchParams} /&gt;
+&lt;/Suspense&gt;</pre></article>
+        <article id="issue-37"><h2>37. エラー監視 <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>locale error boundary、Route Handler catch、Client Queryの失敗がSentryへ届かなかった。</p><h3>対応理由</h3><p>SSR、Route Handler、Client Queryのどこで失敗しても運用観測できるようにする。</p><h3>対応方法</h3><p><code>error.tsx</code>、auth/proxy catch、QueryCacheのonErrorからSentryへ送る。既にある<code>onRequestError</code>と重複しないよう、Queryはデータを持たない失敗だけを送る。</p><h3>主要なコード変更</h3><pre class="language-ts">if (query.state.data !== undefined) return;
+Sentry.captureException(error, { tags: { source: 'react-query' } });</pre></article>
+        <article id="issue-38"><h2>38. Proxy非JSON応答 <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>proxyがJSON Result前提で、CSV/PDF/画像とContent-Disposition等のレスポンスヘッダを破棄していた。</p><h3>対応理由</h3><p>Client Component経由でもダウンロードと非JSON APIを利用できるようにする。</p><h3>対応方法</h3><p>JSONだけunwrapし、非JSONはhop-by-hop headerを除いてbody streamとステータスを透過する。リクエストもarrayBuffer化せずstream転送する。</p><h3>主要なコード変更</h3><pre class="language-ts">if (!isJsonResponse(backendResponse)) {
+  return new NextResponse(backendResponse.body, {
+    status: backendResponse.status, headers: passthroughHeaders(backendResponse)
+  });
+}</pre></article>
+        <article id="issue-39"><h2>39. テスト層 <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>E2Eだけではsingle-flight、Result code、refreshなどのタイミング依存ロジックを守れなかった。</p><h3>対応理由</h3><p>壊れた実績のある共通ロジックに短い回帰テストを置く。</p><h3>対応方法</h3><p>既存の<code>tsx</code>でNode標準test runnerを実行する<code>pnpm test:unit</code>を追加した。Vitestを新規導入せず依存を増やさない判断はADR-008に明記した。</p><h3>主要なコード変更</h3><pre class="language-ts">test('fetchApi shares one refresh request across concurrent 401 responses', async () =&gt; {
+  const [first, second] = await Promise.all([fetchApi('/products'), fetchApi('/stores')]);
+  assert.equal(refreshRequests, 1);
+});</pre></article>
+        <article id="issue-40"><h2>40. Locale定義とpublic path <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>middlewareがlocaleを正規表現に二重定義し、<code>/login-history</code>もpublic扱いになり得た。</p><h3>対応理由</h3><p>ロケール追加と認証スキップで静かな破綻を防ぐ。</p><h3>対応方法</h3><p><code>i18n/config.ts</code>の<code>locales</code>からprefix regexを構築し、public判定を完全一致またはセグメント境界に限定した。</p><h3>主要なコード変更</h3><pre class="language-ts">const localePrefix = new RegExp(`^/(${locales.join('|')})(?=/|$)`);
+return publicPaths.some((path) =&gt; pathname === path || pathname.startsWith(`${path}/`));</pre></article>
+        <article id="issue-41"><h2>41. STOMP復帰 <span class="status">対応済み</span></h2><h3>指摘内容</h3><p>再接続上限後の復帰、オンライン/タブ復帰、手動再接続がなかった。</p><h3>対応理由</h3><p>常時表示のアラート画面が切断したままになることを避ける。</p><h3>対応方法</h3><p>接続世代と購読要求を保持し、online/visibilitychangeで再接続する。切断バナーには再接続コマンドを配置した。差分REST取得はBackend API追加時の要件としてADRへ記録した。</p><h3>主要なコード変更</h3><pre class="language-ts">window.addEventListener('online', resumeConnection);
+document.addEventListener('visibilitychange', resumeConnection);
+if (!clientRef.current?.connected) void reconnect();</pre></article>
+
+        <section class="files" id="files"><h2>変更ファイル（全件）</h2><ul>
+          <li>package.json</li><li>middleware.ts</li><li>next.config.ts</li><li>app/[locale]/error.tsx</li><li>app/[locale]/(dashboard)/layout.tsx</li><li>app/[locale]/(dashboard)/loading.tsx</li><li>app/[locale]/(dashboard)/system/layout.tsx</li><li>app/[locale]/(dashboard)/products/page.tsx</li><li>app/[locale]/(dashboard)/devices/page.tsx</li><li>app/[locale]/(dashboard)/inventory/page.tsx</li><li>app/[locale]/(dashboard)/stores/page.tsx</li><li>app/[locale]/(dashboard)/transactions/page.tsx</li><li>app/[locale]/(dashboard)/system/user/page.tsx</li><li>app/[locale]/(dashboard)/system/role/page.tsx</li><li>app/[locale]/(dashboard)/system/menu/page.tsx</li><li>app/[locale]/(dashboard)/system/dept/page.tsx</li><li>app/[locale]/(dashboard)/system/dict/page.tsx</li><li>app/[locale]/(dashboard)/system/log/page.tsx</li><li>app/api/auth/login/route.ts</li><li>app/api/auth/logout/route.ts</li><li>app/api/auth/refresh/route.ts</li><li>app/api/proxy/[...path]/route.ts</li><li>components/layout/sidebar.tsx</li><li>components/providers/query-provider.tsx</li><li>e2e/specs/system.spec.ts</li><li>features/alerts/components/alert-list-client.tsx</li><li>features/alerts/hooks/use-alert-subscription.ts</li><li>features/alerts/hooks/use-stomp.ts</li><li>features/products/components/product-table-client.tsx</li><li>features/devices/components/device-table-client.tsx</li><li>features/inventory/components/inventory-table-client.tsx</li><li>features/stores/components/store-table-client.tsx</li><li>features/transactions/components/transaction-table-client.tsx</li><li>features/system/components/user-table-client.tsx</li><li>features/system/components/role-table-client.tsx</li><li>features/system/components/dict-table-client.tsx</li><li>features/system/components/log-table-client.tsx</li><li>lib/api/server.ts</li><li>lib/api/client.test.ts</li><li>lib/api/result.test.ts</li><li>lib/auth/authorization.ts</li><li>lib/auth/cookies.ts</li><li>lib/auth/current-user.ts</li><li>lib/auth/refresh.ts</li><li>lib/auth/refresh.test.ts</li><li>lib/hooks/use-table-query-params.ts</li><li>_docs/adr/ADR-002-jwt-authentication.md</li><li>_docs/adr/ADR-003-server-client-boundary.md</li><li>_docs/adr/ADR-005-stomp-realtime.md</li><li>_docs/adr/ADR-008-e2e-testing.md</li><li>_docs/adr/ADR-011-frontend-authorization.md</li><li>_docs/e2e-test-policy.md</li><li>_review/review_0714_architecture.claude.html</li>
+        </ul></section>
+      </main>
+    </div>
+  </body>
+</html>

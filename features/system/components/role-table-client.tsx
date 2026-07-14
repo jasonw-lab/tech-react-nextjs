@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Plus, Trash2, Edit, Shield, Search, RotateCcw, Download, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,19 +25,35 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useRoles, useDeleteRoles } from '../hooks/use-role';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
+import { useDeleteRoles } from '../hooks/use-role';
 import { RoleDialog } from './role-dialog';
 import { RolePermissionDialog } from './role-permission-dialog';
 import { DataScopeLabel, type Role, type RoleQuery, type RolePageResult } from '../types/role';
 
 interface RoleTableClientProps {
   initialData: RolePageResult;
-  initialParams: RoleQuery;
 }
 
-export function RoleTableClient({ initialData, initialParams }: RoleTableClientProps) {
-  const [params, setParams] = useState<RoleQuery>(initialParams);
-  const [keywords, setKeywords] = useState(initialParams.keywords || '');
+function parseRoleQuery(searchParams: ReadonlyURLSearchParams): RoleQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 10,
+    keywords: searchParams.get('keywords') || undefined,
+  };
+}
+
+function serializeRoleQuery(params: RoleQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.keywords) searchParams.set('keywords', params.keywords);
+  return searchParams;
+}
+
+export function RoleTableClient({ initialData }: RoleTableClientProps) {
+  const router = useRouter();
+  const { params, push, replace, isPending } = useTableQueryParams(parseRoleQuery, serializeRoleQuery);
+  const [keywords, setKeywords] = useState(params.keywords || '');
   const [status, setStatus] = useState<string>('');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [editTarget, setEditTarget] = useState<Role | null>(null);
@@ -43,22 +61,23 @@ export function RoleTableClient({ initialData, initialParams }: RoleTableClientP
   const [permTarget, setPermTarget] = useState<Role | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<number[] | null>(null);
 
-  const { data = initialData, isLoading, isError } = useRoles(params);
-  const displayData = isError ? initialData : data;
+  const displayData = initialData;
   const deleteMutation = useDeleteRoles();
 
+  useEffect(() => setKeywords(params.keywords || ''), [params.keywords]);
+
   const handleSearch = () => {
-    setParams({ ...params, pageNum: 1, keywords: keywords || undefined });
+    push({ ...params, pageNum: 1, keywords: keywords || undefined });
   };
 
   const handleReset = () => {
     setKeywords('');
     setStatus('');
-    setParams({ pageNum: 1, pageSize: params.pageSize });
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
-    setParams({ ...params, pageNum: page });
+    push({ ...params, pageNum: page });
   };
 
   const handleSelectAll = (checked: boolean) => {
@@ -82,6 +101,7 @@ export function RoleTableClient({ initialData, initialParams }: RoleTableClientP
     await deleteMutation.mutateAsync(deleteTarget.join(','));
     setDeleteTarget(null);
     setSelectedIds([]);
+    router.refresh();
   };
 
   const totalPages = Math.ceil((displayData.total || 0) / params.pageSize);
@@ -188,21 +208,21 @@ export function RoleTableClient({ initialData, initialParams }: RoleTableClientP
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && (
+              {isPending && (
                 <TableRow>
                   <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                     Loading...
                   </TableCell>
                 </TableRow>
               )}
-              {!isLoading && displayData.list.length === 0 && (
+              {!isPending && displayData.list.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                     No roles found
                   </TableCell>
                 </TableRow>
               )}
-              {!isLoading &&
+              {!isPending &&
                 displayData.list.map((role) => (
                   <TableRow key={role.id}>
                     <TableCell>
@@ -317,16 +337,20 @@ export function RoleTableClient({ initialData, initialParams }: RoleTableClientP
       {/* Dialogs */}
       <RoleDialog
         open={dialogOpen}
-        onClose={() => {
-          setDialogOpen(false);
-          setEditTarget(null);
-        }}
+          onClose={() => {
+            setDialogOpen(false);
+            setEditTarget(null);
+            router.refresh();
+          }}
         role={editTarget}
       />
 
       <RolePermissionDialog
         open={!!permTarget}
-        onClose={() => setPermTarget(null)}
+        onClose={() => {
+          setPermTarget(null);
+          router.refresh();
+        }}
         role={permTarget}
       />
 

@@ -30,7 +30,7 @@ const alertTypeLabels: Record<string, string> = {
 
 export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListClientProps) {
   // STOMP connection
-  const { isConnected } = useAlertSubscription();
+  const { isConnected, reconnect } = useAlertSubscription();
 
   // Zustand store
   const realtimeAlerts = useAlertStore((state) => state.alerts);
@@ -243,6 +243,18 @@ export function AlertListClient({ initialAlerts, monitoringSummary }: AlertListC
 
   return (
     <div data-testid={TESTIDS.ALERT_PAGE} className="space-y-6">
+      {!isConnected && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning"
+        >
+          <span>リアルタイム更新が停止しています。</span>
+          <Button variant="outline" size="sm" onClick={() => void reconnect()}>
+            <RefreshCw className="mr-2 h-4 w-4" />
+            再接続
+          </Button>
+        </div>
+      )}
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1 text-sm text-muted-foreground">
         <span>Dashboard</span>

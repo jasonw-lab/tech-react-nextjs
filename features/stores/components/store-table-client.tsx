@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { usePathname, useRouter } from '@/i18n/navigation';
+import { useEffect, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Edit, Trash2, Plus, Boxes, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,8 @@ import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/format';
 import { TESTIDS, testId } from '@/lib/testing/testids';
-import { useStores, useDeleteStore } from '../hooks/use-stores';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
+import { useDeleteStore } from '../hooks/use-stores';
 import {
   StoreStatus,
   StoreStatusLabel,
@@ -23,7 +25,25 @@ import {
 
 interface StoreTableClientProps {
   initialData: StorePageResult;
-  initialParams: StoreQuery;
+}
+
+function parseStoreQuery(searchParams: ReadonlyURLSearchParams): StoreQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 10,
+    storeName: searchParams.get('name') || undefined,
+    address: searchParams.get('address') || undefined,
+    status: searchParams.get('status') as StoreQuery['status'] | undefined,
+  };
+}
+
+function serializeStoreQuery(params: StoreQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.storeName) searchParams.set('name', params.storeName);
+  if (params.address) searchParams.set('address', params.address);
+  if (params.status) searchParams.set('status', params.status);
+  return searchParams;
 }
 
 const filterFields: FilterField[] = [
@@ -54,28 +74,27 @@ const filterFields: FilterField[] = [
   },
 ];
 
-export function StoreTableClient({ initialData, initialParams }: StoreTableClientProps) {
+export function StoreTableClient({ initialData }: StoreTableClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
-
-  const [params, setParams] = useState<StoreQuery>(initialParams);
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseStoreQuery,
+    serializeStoreQuery
+  );
   const [filterValues, setFilterValues] = useState({
-    storeName: initialParams.storeName || '',
-    address: initialParams.address || '',
-    status: initialParams.status || '',
+    storeName: params.storeName || '',
+    address: params.address || '',
+    status: params.status || '',
   });
   const [deleteTarget, setDeleteTarget] = useState<Store | null>(null);
+  const displayData = initialData;
 
-  const {
-    data = initialData,
-    isLoading,
-    isError,
-  } = useStores(params, {
-    placeholderData: initialData,
-  });
-
-  // エラー時は初期データを使用し続ける（SSRで取得したデータ）
-  const displayData = isError ? initialData : data;
+  useEffect(() => {
+    setFilterValues({
+      storeName: params.storeName || '',
+      address: params.address || '',
+      status: params.status || '',
+    });
+  }, [params.address, params.status, params.storeName]);
 
   const deleteStore = useDeleteStore();
 
@@ -87,30 +106,17 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
       address: filterValues.address || undefined,
       status: (filterValues.status as StoreQuery['status']) || undefined,
     };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleReset = () => {
     setFilterValues({ storeName: '', address: '', status: '' });
-    const newParams = { pageNum: 1, pageSize: params.pageSize };
-    setParams(newParams);
-    window.history.replaceState(null, '', window.location.pathname);
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
     const newParams = { ...params, pageNum: page };
-    setParams(newParams);
-    updateURL(newParams);
-  };
-
-  const updateURL = (params: StoreQuery) => {
-    const urlParams = new URLSearchParams();
-    urlParams.set('page', String(params.pageNum));
-    if (params.storeName) urlParams.set('name', params.storeName);
-    if (params.address) urlParams.set('address', params.address);
-    if (params.status) urlParams.set('status', params.status);
-    router.push(`${pathname}?${urlParams.toString()}`);
+    push(newParams);
   };
 
   const handleDelete = async () => {
@@ -119,6 +125,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
       await deleteStore.mutateAsync(deleteTarget.id);
       toast.success('店舗を削除しました');
       setDeleteTarget(null);
+      router.refresh();
     } catch {
       toast.error('削除に失敗しました');
     }
@@ -278,7 +285,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
         columns={columns}
         data={displayData?.list || []}
         getRowKey={(row) => row.id}
-        isLoading={isLoading}
+        isLoading={isPending}
         emptyMessage="店舗が見つかりません"
         pagination={{
           pageNum: params.pageNum,
@@ -305,14 +312,6 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
         )}
       </ConfirmDialog>
 
-      {isError && (
-        <div
-          role="alert"
-          className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          データ取得に失敗しました。表示中の内容は最後に取得できたデータです。
-        </div>
-      )}
     </div>
   );
 }

@@ -45,7 +45,7 @@ export default async function DevicesPage({
       </div>
 
       <Suspense fallback={<div>読み込み中...</div>}>
-        <DeviceTableClient initialData={data} initialParams={params} />
+        <DeviceTableClient initialData={data} />
       </Suspense>
     </div>
   );

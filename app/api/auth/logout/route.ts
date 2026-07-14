@@ -1,6 +1,8 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import { clearAuthCookies } from '@/lib/auth/cookies';
 import { serverEnv } from '@/lib/env/server';
+import * as Sentry from '@sentry/nextjs';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
 
@@ -24,12 +26,12 @@ export async function POST() {
     }
 
     // Cookieをクリア
-    cookieStore.delete('access_token');
-    cookieStore.delete('refresh_token');
+    clearAuthCookies(cookieStore);
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Logout error:', error);
+    Sentry.captureException(error, { tags: { source: 'auth-logout' } });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

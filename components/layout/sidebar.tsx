@@ -24,7 +24,9 @@ import {
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { useAppStore } from '@/store/app-store';
+import { canManageSystem } from '@/lib/auth/authorization';
 import { TESTIDS, testId } from '@/lib/testing/testids';
+import type { UserInfo } from '@/types/api';
 
 interface NavItem {
   titleKey: string;
@@ -120,7 +122,7 @@ function NavItemComponent({
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ user }: { user: UserInfo }) {
   const pathname = usePathname();
   const router = useRouter();
   const { sidebarCollapsed, toggleSidebarCollapse } = useAppStore();
@@ -142,6 +144,7 @@ export function Sidebar() {
   };
 
   const isSystemActive = pathname.startsWith('/system');
+  const showSystemNavigation = canManageSystem(user);
 
   return (
     <TooltipProvider delayDuration={0}>
@@ -180,7 +183,7 @@ export function Sidebar() {
           ))}
 
           {/* System Management Section */}
-          <div className="pt-4">
+          {showSystemNavigation && <div className="pt-4">
             {!sidebarCollapsed ? (
               <>
                 <button
@@ -233,7 +236,7 @@ export function Sidebar() {
                 <TooltipContent side="right">{t('system')}</TooltipContent>
               </Tooltip>
             )}
-          </div>
+          </div>}
         </nav>
 
         {/* Bottom Section */}

@@ -3,8 +3,34 @@ import { NextRequest, NextResponse } from 'next/server';
 import { API_SUCCESS_CODE, statusFromApiCode, type ApiResponse } from '@/lib/api/result';
 import { serverEnv } from '@/lib/env/server';
 import { validateCsrfToken } from '@/lib/security/csrf';
+import * as Sentry from '@sentry/nextjs';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
+const hopByHopHeaders = new Set([
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+  'set-cookie',
+]);
+
+function isJsonResponse(response: Response): boolean {
+  return response.headers.get('content-type')?.toLowerCase().includes('application/json') ?? false;
+}
+
+function passthroughHeaders(response: Response): Headers {
+  const headers = new Headers();
+  response.headers.forEach((value, key) => {
+    if (!hopByHopHeaders.has(key.toLowerCase())) {
+      headers.set(key, value);
+    }
+  });
+  return headers;
+}
 
 /**
  * Client Component用のProxy Route Handler
@@ -51,12 +77,15 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ pat
     if (accept) headers.set('Accept', accept);
     headers.set('Authorization', `Bearer ${accessToken}`);
 
-    const backendResponse = await fetch(url.toString(), {
+    const requestOptions: RequestInit & { duplex?: 'half' } = {
       method: request.method,
       headers,
-      body: hasBody ? await request.arrayBuffer() : undefined,
+      body: hasBody ? request.body : undefined,
       cache: 'no-store',
-    });
+    };
+    if (hasBody) requestOptions.duplex = 'half';
+
+    const backendResponse = await fetch(url.toString(), requestOptions);
 
     if (backendResponse.status === 401) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -65,6 +94,14 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ pat
     // 204 No Content
     if (backendResponse.status === 204) {
       return new NextResponse(null, { status: 204 });
+    }
+
+    // Binary downloads, CSV exports and images retain both body and response headers.
+    if (!isJsonResponse(backendResponse)) {
+      return new NextResponse(backendResponse.body, {
+        status: backendResponse.status,
+        headers: passthroughHeaders(backendResponse),
+      });
     }
 
     const result: ApiResponse<unknown> = await backendResponse.json();
@@ -82,6 +119,7 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ pat
     return NextResponse.json(result.data);
   } catch (error) {
     console.error('Proxy error:', error);
+    Sentry.captureException(error, { tags: { source: 'api-proxy' } });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

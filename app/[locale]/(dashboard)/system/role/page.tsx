@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { roleApiServer } from '@/features/system/lib/role-api.server';
 import { RoleTableClient } from '@/features/system/components/role-table-client';
-import type { RoleQuery, RolePageResult } from '@/features/system/types/role';
+import type { RoleQuery } from '@/features/system/types/role';
 
 interface SearchParams {
   page?: string;
@@ -16,12 +16,7 @@ export default async function RolePage({ searchParams }: { searchParams: Promise
     keywords: resolvedSearchParams.keywords,
   };
 
-  let data: RolePageResult;
-  try {
-    data = await roleApiServer.getPage(params);
-  } catch {
-    data = { list: [], total: 0 };
-  }
+  const data = await roleApiServer.getPage(params);
 
   return (
     <div className="space-y-6">
@@ -31,7 +26,7 @@ export default async function RolePage({ searchParams }: { searchParams: Promise
       </div>
 
       <Suspense fallback={<div>Loading...</div>}>
-        <RoleTableClient initialData={data} initialParams={params} />
+        <RoleTableClient initialData={data} />
       </Suspense>
     </div>
   );

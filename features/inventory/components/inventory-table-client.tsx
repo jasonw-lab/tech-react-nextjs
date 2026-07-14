@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { usePathname, useRouter } from '@/i18n/navigation';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import {
   ChevronRight,
   ChevronDown,
@@ -28,8 +29,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { TESTIDS, testId } from '@/lib/testing/testids';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
-import { useInventory } from '../hooks/use-inventory';
 import { ReplenishDialog } from './replenish-dialog';
 import { DisposeDialog } from './dispose-dialog';
 import { HistoryDialog } from './history-dialog';
@@ -45,20 +46,42 @@ import {
 
 interface InventoryTableClientProps {
   initialData: InventoryPageResult;
-  initialParams: InventoryQuery;
 }
 
-export function InventoryTableClient({ initialData, initialParams }: InventoryTableClientProps) {
+function parseInventoryQuery(searchParams: ReadonlyURLSearchParams): InventoryQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 10,
+    storeId: searchParams.get('storeId')
+      ? positiveInteger(searchParams.get('storeId'), 1)
+      : undefined,
+    productName: searchParams.get('product') || undefined,
+    status: searchParams.get('status') as InventoryQuery['status'] | undefined,
+  };
+}
+
+function serializeInventoryQuery(params: InventoryQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.productName) searchParams.set('product', params.productName);
+  if (params.status) searchParams.set('status', params.status);
+  return searchParams;
+}
+
+export function InventoryTableClient({ initialData }: InventoryTableClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseInventoryQuery,
+    serializeInventoryQuery
+  );
 
   const { data: stores = [] } = useStoreOptions();
 
-  const [params, setParams] = useState<InventoryQuery>(initialParams);
   const [filterValues, setFilterValues] = useState({
-    storeId: initialParams.storeId ? String(initialParams.storeId) : '',
-    productName: initialParams.productName || '',
-    status: initialParams.status || '',
+    storeId: params.storeId ? String(params.storeId) : '',
+    productName: params.productName || '',
+    status: params.status || '',
   });
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
 
@@ -70,16 +93,15 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
   } | null>(null);
   const [historyTarget, setHistoryTarget] = useState<Inventory | null>(null);
 
-  const {
-    data = initialData,
-    isLoading,
-    isError,
-  } = useInventory(params, {
-    placeholderData: initialData,
-  });
+  const displayData = initialData;
 
-  // エラー時は初期データを使用し続ける（SSRで取得したデータ）
-  const displayData = isError ? initialData : data;
+  useEffect(() => {
+    setFilterValues({
+      storeId: params.storeId ? String(params.storeId) : '',
+      productName: params.productName || '',
+      status: params.status || '',
+    });
+  }, [params.productName, params.status, params.storeId]);
 
   // Calculate inventory summary
   const summary = useMemo(() => {
@@ -139,30 +161,17 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
       productName: filterValues.productName || undefined,
       status: (filterValues.status as InventoryQuery['status']) || undefined,
     };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleReset = () => {
     setFilterValues({ storeId: '', productName: '', status: '' });
-    const newParams = { pageNum: 1, pageSize: params.pageSize };
-    setParams(newParams);
-    window.history.replaceState(null, '', window.location.pathname);
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
     const newParams = { ...params, pageNum: page };
-    setParams(newParams);
-    updateURL(newParams);
-  };
-
-  const updateURL = (params: InventoryQuery) => {
-    const urlParams = new URLSearchParams();
-    urlParams.set('page', String(params.pageNum));
-    if (params.storeId) urlParams.set('storeId', String(params.storeId));
-    if (params.productName) urlParams.set('product', params.productName);
-    if (params.status) urlParams.set('status', params.status);
-    router.push(`${pathname}?${urlParams.toString()}`);
+    push(newParams);
   };
 
   const handleExportCSV = () => {
@@ -304,15 +313,6 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
         }
       />
 
-      {isError && (
-        <div
-          role="alert"
-          className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          データ取得に失敗しました。表示中の内容は最後に取得できたデータです。
-        </div>
-      )}
-
       <div data-testid={TESTIDS.INVENTORY_TABLE} className="rounded-md border">
         <Table>
           <TableHeader>
@@ -328,22 +328,22 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && (
+            {isPending && (
               <TableRow>
                 <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                   読み込み中...
                 </TableCell>
               </TableRow>
             )}
-            {!isLoading && displayData?.list?.length === 0 && (
+            {!isPending && displayData.list.length === 0 && (
               <TableRow>
                 <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                   在庫データが見つかりません
                 </TableCell>
               </TableRow>
             )}
-            {!isLoading &&
-              displayData?.list?.map((item) => {
+            {!isPending &&
+              displayData.list.map((item) => {
                 const isExpanded = expandedRows.has(item.id);
                 const hasLots = item.lots && item.lots.length > 0;
                 const firstLot = item.lots?.[0];
@@ -532,13 +532,19 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
       <ReplenishDialog
         inventory={replenishTarget}
         open={!!replenishTarget}
-        onClose={() => setReplenishTarget(null)}
+        onClose={() => {
+          setReplenishTarget(null);
+          router.refresh();
+        }}
       />
       <DisposeDialog
         inventory={disposeTarget?.inventory || null}
         lot={disposeTarget?.lot || null}
         open={!!disposeTarget}
-        onClose={() => setDisposeTarget(null)}
+        onClose={() => {
+          setDisposeTarget(null);
+          router.refresh();
+        }}
       />
       <HistoryDialog
         inventory={historyTarget}

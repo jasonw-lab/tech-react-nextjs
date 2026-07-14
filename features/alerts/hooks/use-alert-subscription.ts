@@ -9,7 +9,7 @@ import type { Alert } from '../types/alert';
 export function useAlertSubscription() {
   const isInitializedRef = useRef(false);
 
-  const { connect, subscribe, disconnect, isConnected } = useStomp({
+  const { connect, reconnect, subscribe, disconnect, isConnected } = useStomp({
     brokerURL: clientEnv.NEXT_PUBLIC_WS_ENDPOINT,
     onError: (error) => console.error('STOMP接続エラー:', error),
   });
@@ -39,5 +39,5 @@ export function useAlertSubscription() {
     };
   }, [connect, subscribe, disconnect, addAlert]);
 
-  return { isConnected };
+  return { isConnected, reconnect };
 }

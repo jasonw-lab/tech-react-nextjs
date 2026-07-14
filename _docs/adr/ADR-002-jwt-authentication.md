@@ -574,3 +574,12 @@ httpOnly Cookie + SameSite=Lax を採用するため、追加のCSRF対策が必
 | 日付       | 内容                                                                      |
 | ---------- | ------------------------------------------------------------------------- |
 | 2026-07-10 | SSR refresh、client single-flight、CSRF、no-store、モック認証ガードを追記 |
+| 2026-07-14 | Cookie/refresh共通化、Edge refresh競合緩和、proxy透過、CSP方針を追記 |
+
+## 2026-07-14 改訂
+
+- Cookie属性とBackend refresh呼び出しは `lib/auth/cookies.ts` / `lib/auth/refresh.ts` に集約する。access tokenのみが更新された場合、既存refresh token Cookieの期限は延長しない。
+- Edge middlewareはLink prefetchでrefresh tokenを消費しない。並行refreshで失敗した要求は短いretry markerを付けて1回だけ同URLを再試行し、別要求のCookie更新を反映できるようにする。マルチインスタンスで厳密なsingle-flightが必要になった場合はBackend側のrefresh rotation仕様とRedisロックを合わせて設計する。
+- `fetchFromBackend()` はリダイレクトを内包せず401の `BackendApiError` を返す。localeと復帰先を伴う画面遷移はlayout/pageが判断する。
+- proxyは`application/json`のResultだけをunwrapする。CSV、PDF、画像などはbodyと安全なレスポンスヘッダを透過する。大容量リクエストはrequest streamを転送し、proxy内で全量をバッファリングしない。
+- 本番のCSPはmiddlewareでnonce付き`script-src`を発行し、`unsafe-eval` / scriptの`unsafe-inline`を許可しない。開発時のみ既存の緩和CSPを使う。

@@ -354,3 +354,11 @@ features/products/
 | 日付       | 内容                                          |
 | ---------- | --------------------------------------------- |
 | 2026-07-10 | 一覧ページ標準、URL状態、エラー表示方針を追記 |
+| 2026-07-14 | URL主導一覧とSuspense/streaming方針を追記 |
+
+## 2026-07-14 改訂
+
+- 一覧の確定済み検索条件とページ番号はURLだけをsource of truthとする。`useTableQueryParams()` がNext Router経由でURLを更新し、ブラウザバック・リロード・共有URLでも同じ検索条件を復元する。
+- 一覧の表示データはServer ComponentがURLから取得してpropsで渡す。初期一覧に対するClient ComponentのTanStack Query再取得は行わず、mutation後は`router.refresh()`でRSCデータを更新する。TanStack Queryは詳細・局所的なClientデータとmutationキャッシュに限定する。
+- 各一覧のpage側のquery parserはClient側serializerと同じ項目を扱う。新しいフィルタを追加する変更では両者を同時に更新する。
+- `(dashboard)/loading.tsx` は共有レイアウトを維持したコンテンツ領域のloading境界とする。重い画面は商品一覧と同様に、データ取得コンポーネントを`Suspense`配下へ分離してシェルを先行表示する。

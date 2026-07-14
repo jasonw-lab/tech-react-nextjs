@@ -1,22 +1,12 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { refreshLocalMockToken } from '@/lib/auth/mock-auth';
+import { clearAuthCookies, clearRefreshRetryCookie, setAuthCookies } from '@/lib/auth/cookies';
+import { refreshAccessToken } from '@/lib/auth/refresh';
 import { serverEnv } from '@/lib/env/server';
+import * as Sentry from '@sentry/nextjs';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
-
-interface AuthToken {
-  accessToken: string;
-  refreshToken: string;
-  tokenType: string;
-  expiresIn: number;
-}
-
-interface ApiResponse<T> {
-  code: string;
-  msg: string;
-  data: T;
-}
 
 export async function POST() {
   try {
@@ -29,23 +19,8 @@ export async function POST() {
 
     const mockToken = refreshLocalMockToken(refreshToken);
     if (mockToken) {
-      const isSecure = process.env.NODE_ENV === 'production';
-
-      cookieStore.set('access_token', mockToken.accessToken, {
-        httpOnly: true,
-        secure: isSecure,
-        sameSite: 'lax',
-        path: '/',
-        maxAge: mockToken.expiresIn || 3600,
-      });
-
-      cookieStore.set('refresh_token', mockToken.refreshToken, {
-        httpOnly: true,
-        secure: isSecure,
-        sameSite: 'lax',
-        path: '/',
-        maxAge: 7 * 24 * 60 * 60,
-      });
+      setAuthCookies(cookieStore, mockToken);
+      clearRefreshRetryCookie(cookieStore);
 
       return NextResponse.json({
         success: true,
@@ -53,59 +28,19 @@ export async function POST() {
       });
     }
 
-    // Backend refresh API呼び出し (refreshToken をクエリパラメータで送信)
-    // BACKEND_URL already includes /api/v1 prefix
-    const response = await fetch(
-      `${BACKEND_URL}/auth/refresh-token?refreshToken=${encodeURIComponent(refreshToken)}`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      }
-    );
-
-    if (!response.ok) {
+    const token = await refreshAccessToken(BACKEND_URL, refreshToken);
+    if (!token) {
       // リフレッシュ失敗 - Cookieをクリア
-      cookieStore.delete('access_token');
-      cookieStore.delete('refresh_token');
+      clearAuthCookies(cookieStore);
       return NextResponse.json({ error: 'Token refresh failed' }, { status: 401 });
     }
+    setAuthCookies(cookieStore, token);
+    clearRefreshRetryCookie(cookieStore);
 
-    const result: ApiResponse<AuthToken> = await response.json();
-
-    if (result.code !== '00000') {
-      cookieStore.delete('access_token');
-      cookieStore.delete('refresh_token');
-      return NextResponse.json({ error: result.msg || 'Token refresh failed' }, { status: 401 });
-    }
-
-    const { accessToken, refreshToken: newRefreshToken, expiresIn } = result.data;
-
-    const isSecure = process.env.NODE_ENV === 'production';
-
-    // 新しいトークンをCookieに保存
-    cookieStore.set('access_token', accessToken, {
-      httpOnly: true,
-      secure: isSecure,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: expiresIn || 3600,
-    });
-
-    if (newRefreshToken) {
-      cookieStore.set('refresh_token', newRefreshToken, {
-        httpOnly: true,
-        secure: isSecure,
-        sameSite: 'lax',
-        path: '/',
-        maxAge: 7 * 24 * 60 * 60,
-      });
-    }
-
-    return NextResponse.json({ success: true, expiresIn });
+    return NextResponse.json({ success: true, expiresIn: token.expiresIn });
   } catch (error) {
     console.error('Refresh error:', error);
+    Sentry.captureException(error, { tags: { source: 'auth-refresh' } });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -1,21 +1,9 @@
-import { cookies } from 'next/headers';
 import { redirect } from '@/i18n/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Sidebar } from '@/components/layout/sidebar';
 import { MainContent } from '@/components/layout/main-content';
-import { fetchFromBackend, isRedirectError } from '@/lib/api/server';
-import type { UserInfo } from '@/types/api';
-
-async function getUser(): Promise<UserInfo | null> {
-  try {
-    return await fetchFromBackend<UserInfo>('users/me');
-  } catch (error) {
-    if (isRedirectError(error)) {
-      throw error;
-    }
-    return null;
-  }
-}
+import { BackendApiError } from '@/lib/api/result';
+import { getCurrentUser } from '@/lib/auth/current-user';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -26,19 +14,20 @@ export default async function DashboardLayout({ children, params }: DashboardLay
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const cookieStore = await cookies();
-  const accessToken = cookieStore.get('access_token')?.value;
-
-  if (!accessToken) {
-    redirect({ href: '/login', locale });
+  let user;
+  try {
+    user = await getCurrentUser();
+  } catch (error) {
+    if (error instanceof BackendApiError && error.status === 401) {
+      redirect({ href: { pathname: '/login', query: { redirect: '/' } }, locale });
+    }
+    throw error;
   }
-
-  const user = await getUser();
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface">
-      <Sidebar />
-      <MainContent user={user ?? undefined}>{children}</MainContent>
+      <Sidebar user={user} />
+      <MainContent user={user}>{children}</MainContent>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { usePathname, useRouter } from '@/i18n/navigation';
+import { useEffect, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Plus, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -11,12 +12,30 @@ import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/format';
 import { TESTIDS, testId } from '@/lib/testing/testids';
-import { useProducts, useDeleteProduct } from '../hooks/use-products';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
+import { useDeleteProduct } from '../hooks/use-products';
 import type { Product, ProductQuery, ProductPageResult } from '../types/product';
 
 interface ProductTableClientProps {
   initialData: ProductPageResult;
-  initialParams: ProductQuery;
+}
+
+function parseProductQuery(searchParams: ReadonlyURLSearchParams): ProductQuery {
+  const category = searchParams.get('category');
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 10,
+    productName: searchParams.get('search') || undefined,
+    categoryId: category ? positiveInteger(category, 1) : undefined,
+  };
+}
+
+function serializeProductQuery(params: ProductQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.productName) searchParams.set('search', params.productName);
+  if (params.categoryId) searchParams.set('category', String(params.categoryId));
+  return searchParams;
 }
 
 // Category badge colors
@@ -29,27 +48,24 @@ const categoryColors: Record<string, string> = {
   default: 'bg-gray-100 text-gray-800',
 };
 
-export function ProductTableClient({ initialData, initialParams }: ProductTableClientProps) {
+export function ProductTableClient({ initialData }: ProductTableClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
-
-  const [params, setParams] = useState<ProductQuery>(initialParams);
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseProductQuery,
+    serializeProductQuery
+  );
   const [filterValues, setFilterValues] = useState({
-    productName: initialParams.productName || '',
-    categoryId: initialParams.categoryId ? String(initialParams.categoryId) : '',
+    productName: params.productName || '',
+    categoryId: params.categoryId ? String(params.categoryId) : '',
   });
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
-  const {
-    data = initialData,
-    isLoading,
-    isError,
-  } = useProducts(params, {
-    placeholderData: initialData,
-  });
-
-  // エラー時は初期データを使用し続ける（SSRで取得したデータ）
-  const displayData = isError ? initialData : data;
+  useEffect(() => {
+    setFilterValues({
+      productName: params.productName || '',
+      categoryId: params.categoryId ? String(params.categoryId) : '',
+    });
+  }, [params.categoryId, params.productName]);
 
   const deleteProduct = useDeleteProduct();
 
@@ -83,29 +99,17 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
       productName: filterValues.productName || undefined,
       categoryId: filterValues.categoryId ? parseInt(filterValues.categoryId, 10) : undefined,
     };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleReset = () => {
     setFilterValues({ productName: '', categoryId: '' });
-    const newParams = { pageNum: 1, pageSize: params.pageSize };
-    setParams(newParams);
-    window.history.replaceState(null, '', window.location.pathname);
-  };
-
-  const updateURL = (params: ProductQuery) => {
-    const urlParams = new URLSearchParams();
-    urlParams.set('page', String(params.pageNum));
-    if (params.productName) urlParams.set('search', params.productName);
-    if (params.categoryId) urlParams.set('category', String(params.categoryId));
-    router.push(`${pathname}?${urlParams.toString()}`);
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
     const newParams = { ...params, pageNum: page };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleDelete = async () => {
@@ -114,6 +118,7 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
       await deleteProduct.mutateAsync(deleteTarget.id);
       toast.success('商品を削除しました');
       setDeleteTarget(null);
+      router.refresh();
     } catch {
       toast.error('削除に失敗しました');
     }
@@ -254,27 +259,18 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
         <h2 className="text-lg font-semibold">商品一覧</h2>
       </div>
 
-      {isError && (
-        <div
-          role="alert"
-          className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-        >
-          データ取得に失敗しました。表示中の内容は最後に取得できたデータです。
-        </div>
-      )}
-
       {/* Data Table */}
       <DataTable
         dataTestId={TESTIDS.PRODUCT_TABLE}
         columns={columns}
-        data={displayData?.list || []}
+        data={initialData.list}
         getRowKey={(row) => row.id}
-        isLoading={isLoading}
+        isLoading={isPending}
         emptyMessage="商品が見つかりません"
         pagination={{
           pageNum: params.pageNum,
           pageSize: params.pageSize,
-          total: displayData?.total || 0,
+          total: initialData.total,
           onPageChange: handlePageChange,
         }}
       />
