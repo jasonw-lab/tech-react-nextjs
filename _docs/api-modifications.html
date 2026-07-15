@@ -288,6 +288,17 @@
           <td><span class="badge doc">Document</span></td>
           <td class="reason">各 DTO の責務が異なる。統一は任意</td>
         </tr>
+        <tr>
+          <td class="domain">inventory</td>
+          <td class="field">list response format</td>
+          <td>Backend 本来の契約はロット単位 raw 配列。UI・E2E は SKU 集約形式（lots プロパティ付き）を期待</td>
+          <td>
+            暫定措置: frontend の aggregateInventoryItems は既に集約形式のレスポンスをパススルーする。<br />
+            最終的には Backend を集約形式 /retail/inventories に統一するか、専用集約エンドポイントを追加する
+          </td>
+          <td><span class="badge both">両方</span></td>
+          <td class="reason">E2E で集約 ID=1・ロット ID=101 を期待しており、raw 配列では行 ID・ロット ID が一致しなくなる</td>
+        </tr>
 
         <!-- transactions -->
         <tr>

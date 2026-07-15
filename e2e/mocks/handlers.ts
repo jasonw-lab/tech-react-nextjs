@@ -324,6 +324,7 @@ export const mockDevices = [
   },
 ];
 
+// Aggregate-format inventory used by UI/tests. Backend returns the same aggregate format.
 export const mockInventory = [
   {
     id: 1,
@@ -353,7 +354,7 @@ export const mockInventory = [
     reorderPoint: 10,
     upperLimit: 100,
     oldestExpiryDate: '2026-06-25',
-    status: 'OUT_OF_STOCK',
+    status: 'LOW_STOCK',
     turnoverRate: 0.8,
     lots: [{ id: 102, lotNumber: 'LOT-002', quantity: 5, expiryDate: '2026-06-25' }],
     createTime: '2026-01-01T00:00:00',

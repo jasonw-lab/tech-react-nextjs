@@ -605,9 +605,8 @@ const server = createServer(async (req, res) => {
     }
 
     // Inventory: List with pagination
+    // 本プロジェクトの在庫UIはSKU集約形式を正とするため、Backendからも集約形式を返す
     if ((path === '/retail/inventories' || path === '/retail/inventory/page') && method === 'GET') {
-      const pageNum = Number(url.searchParams.get('pageNum')) || 1;
-      const pageSize = Number(url.searchParams.get('pageSize')) || 10;
       const storeId = url.searchParams.get('storeId') || '';
       const productName = url.searchParams.get('productName') || '';
       const status = url.searchParams.get('status') || '';
@@ -625,11 +624,8 @@ const server = createServer(async (req, res) => {
         filtered = filtered.filter((i) => i.status === status);
       }
 
-      const start = (pageNum - 1) * pageSize;
-      const list = filtered.slice(start, start + pageSize);
-
       res.writeHead(200);
-      res.end(apiResponse({ list, total: filtered.length }));
+      res.end(apiResponse(filtered));
       return;
     }
 
