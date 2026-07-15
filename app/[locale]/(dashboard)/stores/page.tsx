@@ -7,6 +7,7 @@ interface SearchParams {
   page?: string;
   name?: string;
   status?: string;
+  address?: string;
 }
 
 async function getStores(params: StoreQuery): Promise<StorePageResult> {
@@ -23,6 +24,7 @@ export default async function StoresPage({
     pageNum: parseInt(resolvedSearchParams.page || '1', 10),
     pageSize: 10,
     storeName: resolvedSearchParams.name,
+    address: resolvedSearchParams.address,
     status: resolvedSearchParams.status as StoreStatusType | undefined,
   };
 

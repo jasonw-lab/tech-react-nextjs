@@ -71,6 +71,8 @@ export interface BackendAlertVO {
   deviceId?: number;
   deviceName?: string;
   alertType: string;
+  /** Backend が category を返す場合はそれを優先 */
+  category?: string;
   priority: string;
   status: string;
   message: string;
@@ -81,6 +83,8 @@ export interface BackendAlertVO {
   resolvedAt?: string;
   closedAt?: string;
   resolutionNote?: string;
+  /** Backend が既読フラグを返す場合 */
+  read?: boolean;
   createTime?: string;
   updateTime?: string;
 }
@@ -231,7 +235,7 @@ export function normalizeBackendAlert(vo: BackendAlertVO): Alert {
   return {
     id: String(vo.id),
     type,
-    category: getCategoryFromAlertType(type),
+    category: (vo.category as AlertCategory) || getCategoryFromAlertType(type),
     message: vo.message,
     productId: vo.productId,
     productName: vo.productName,
@@ -242,7 +246,7 @@ export function normalizeBackendAlert(vo: BackendAlertVO): Alert {
     severity: priority <= 2 ? 'error' : priority === 3 ? 'warning' : 'info',
     priority,
     status,
-    read: status !== 'unread',
+    read: vo.read ?? status !== 'unread',
     createdAt: vo.detectedAt || vo.createTime || new Date().toISOString(),
     acknowledgedAt: vo.acknowledgedAt,
     resolvedAt: vo.resolvedAt,

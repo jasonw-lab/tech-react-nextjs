@@ -261,9 +261,55 @@ E2E 実行時は `E2E_PORT` / `MOCK_PORT` でポートを上書き可能です�
 - **脆弱性スキャン**: `npm audit` / Snyk 等の自動化は未導入です。
 - **next.config.ts**: `reactCompiler: false` を明示設定しています（Next.js 16 移行時は `next lint` の廃止に注意）。
 
+## UI-first API 項目整合フロー
+
+本プロジェクトは Next.js フロントエンドへの移行版であり、Backend API は既存 Vue 版からの継続または新規整備が進行中です。そのため、**UI レイアウト・フォーム・テーブルに表示/入力されている項目を正として**、Backend API と frontend 型定義を整合させる作業を継続的に実施します。
+
+### 基本方針
+
+1. **UI を正とする**
+   - フォーム入力項目、テーブル列、フィルター条件、詳細ダイアログに含まれる項目を収集します。
+   - これらを API レスポンス/リクエストの必須項目と見なします。
+
+2. **API 項目の照合**
+   - 各機能の `features/<domain>/types/*.ts`、`lib/*-api.client.ts`、`lib/*-api.server.ts` と比較します。
+   - 必要に応じて `smart-dx-backend/docs/api-interface-design.html` または Backend ソースを参照します。
+
+3. **frontend 側の先行追加**
+   - API 項目が不足している場合、まず frontend 側の TypeScript 型・API クライアント・Zod スキーマに追加します。
+   - Backend 未修正時でも、frontend 型を整合状態に保ち、後続の Backend 改修に備えます。
+
+4. **Backend 修正の記録（docs/html 出力）**
+   - Backend 改修が必要な項目は `_docs/api-modifications.html` に一覧化します。
+   - 各項目に対して「何を追加/変更するか」「なぜ必要か」を明記します。
+   - Backend 修正後、設計書 `api-interface-design.html` を同じ変更で更新します。
+
+5. **E2E mock server の更新**
+   - 追加項目があれば `e2e/mocks/mock-server.ts` および `e2e/mocks/handlers.ts` の mock データも更新します。
+   - ただし既存 E2E テストを壊さないよう、既存フィールドは維持します。
+
+### 作業手順
+
+```
+1. UI 項目収集（forms / tables / dialogs / filters）
+2. 現状の API 型・Backend 設計書と照合
+3. 差分（不足項目・型不一致・名称不一致）をリスト化
+4. frontend 型/API クライアントを更新
+5. _docs/api-modifications.html を生成・更新
+6. E2E mock server を更新
+7. pnpm typecheck / lint / build で検証
+```
+
+### 注意点
+
+- Backend コード（`smart-dx-backend` プロジェクト）を修正する場合は、別途明示的な指示または PR 作成を行います。
+- UI 項目を正としますが、明らかにフロントエンド側の未実装や誤りと思われる場合は `_docs/api-modifications.html` に「Frontend 要修正」として明記します。
+- 新規機能追加時は、必ず上記フローを適用し、API 項目の抜け漏れを防ぎます。
+
 ## 関連ドキュメント
 
 - `README.md`: プロジェクト概要、技術スタック比較（Vue 版との差分）
 - `CLAUDE.md`: 関連リソース（Backend パス等）
 - `_docs/adr/ADR-*.md`: アーキテクチャ決定記録（8件）
 - `_docs/e2e-test-policy.md`: E2E テスト方針書
+- `_docs/api-modifications.html`: UI-first 整合で判明した Backend API 修正一覧

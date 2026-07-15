@@ -19,6 +19,9 @@ export const roleApiClient = {
     if (params.keywords) {
       searchParams.set('keywords', params.keywords);
     }
+    if (params.status !== undefined) {
+      searchParams.set('status', String(params.status));
+    }
     return fetchApi<RolePageResult>(`${BASE_URL}/page?${searchParams.toString()}`);
   },
 

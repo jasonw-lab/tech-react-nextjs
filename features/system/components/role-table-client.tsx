@@ -36,7 +36,9 @@ interface RoleTableClientProps {
 export function RoleTableClient({ initialData, initialParams }: RoleTableClientProps) {
   const [params, setParams] = useState<RoleQuery>(initialParams);
   const [keywords, setKeywords] = useState(initialParams.keywords || '');
-  const [status, setStatus] = useState<string>('');
+  const [status, setStatus] = useState<string>(
+    initialParams.status !== undefined ? String(initialParams.status) : ''
+  );
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [editTarget, setEditTarget] = useState<Role | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -48,7 +50,12 @@ export function RoleTableClient({ initialData, initialParams }: RoleTableClientP
   const deleteMutation = useDeleteRoles();
 
   const handleSearch = () => {
-    setParams({ ...params, pageNum: 1, keywords: keywords || undefined });
+    setParams({
+      ...params,
+      pageNum: 1,
+      keywords: keywords || undefined,
+      status: status ? parseInt(status, 10) : undefined,
+    });
   };
 
   const handleReset = () => {

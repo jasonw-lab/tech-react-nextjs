@@ -42,13 +42,16 @@ interface LogTableClientProps {
 }
 
 const MODULE_COLORS: Record<string, string> = {
-  'Login Events': '#2dd4bf',
-  'Inventory Updates': '#f97316',
-  'System Config': '#ef4444',
-  User: '#3b82f6',
-  Product: '#22c55e',
-  Role: '#8b5cf6',
-  Alert: '#ec4899',
+  LOGIN: '#2dd4bf',
+  USER: '#3b82f6',
+  ROLE: '#8b5cf6',
+  MENU: '#f97316',
+  DEPT: '#22c55e',
+  DICTIONARY: '#ef4444',
+  NOTICE: '#ec4899',
+  CONFIG: '#06b6d4',
+  認証: '#2dd4bf',
+  商品: '#22c55e',
 };
 
 export function LogTableClient({ initialData, initialParams }: LogTableClientProps) {
@@ -334,27 +337,7 @@ export function LogTableClient({ initialData, initialParams }: LogTableClientPro
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-                      data={
-                        moduleStats.length > 0
-                          ? moduleStats
-                          : [
-                              {
-                                name: 'Login Events',
-                                value: 24,
-                                color: '#2dd4bf',
-                              },
-                              {
-                                name: 'Inventory Updates',
-                                value: 47,
-                                color: '#f97316',
-                              },
-                              {
-                                name: 'System Config',
-                                value: 12,
-                                color: '#ef4444',
-                              },
-                            ]
-                      }
+                      data={moduleStats}
                       cx="50%"
                       cy="50%"
                       innerRadius={30}
@@ -362,26 +345,7 @@ export function LogTableClient({ initialData, initialParams }: LogTableClientPro
                       paddingAngle={2}
                       dataKey="value"
                     >
-                      {(moduleStats.length > 0
-                        ? moduleStats
-                        : [
-                            {
-                              name: 'Login Events',
-                              value: 24,
-                              color: '#2dd4bf',
-                            },
-                            {
-                              name: 'Inventory Updates',
-                              value: 47,
-                              color: '#f97316',
-                            },
-                            {
-                              name: 'System Config',
-                              value: 12,
-                              color: '#ef4444',
-                            },
-                          ]
-                      ).map((entry, index) => (
+                      {moduleStats.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
@@ -389,22 +353,20 @@ export function LogTableClient({ initialData, initialParams }: LogTableClientPro
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-teal-500" />
-                  <span className="text-sm">Login Events</span>
-                  <span className="text-sm font-medium ml-auto">24%</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-orange-500" />
-                  <span className="text-sm">Inventory Updates</span>
-                  <span className="text-sm font-medium ml-auto">47%</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-red-500" />
-                  <span className="text-sm">System Config</span>
-                  <span className="text-sm font-medium ml-auto">12%</span>
-                </div>
+              <div className="space-y-2 flex-1">
+                {moduleStats.length === 0 && (
+                  <div className="text-sm text-muted-foreground">No data</div>
+                )}
+                {moduleStats.map((entry) => (
+                  <div key={entry.name} className="flex items-center gap-2">
+                    <span
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: entry.color }}
+                    />
+                    <span className="text-sm">{entry.name}</span>
+                    <span className="text-sm font-medium ml-auto">{entry.value}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </CardContent>

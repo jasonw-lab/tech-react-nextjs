@@ -28,6 +28,7 @@ export interface NoticeForm {
   title: string;
   content?: string;
   type?: number;
+  priority?: number;
   level?: string;
   targetType?: number;
   targetUserIds?: string;

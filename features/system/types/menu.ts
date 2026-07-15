@@ -44,6 +44,7 @@ export interface Menu {
 
 export interface MenuQuery {
   keywords?: string;
+  visible?: number;
 }
 
 export interface MenuForm {

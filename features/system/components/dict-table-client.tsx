@@ -49,7 +49,9 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
   const router = useRouter();
   const [params, setParams] = useState<DictQuery>(initialParams);
   const [keywords, setKeywords] = useState(initialParams.keywords || '');
-  const [status, setStatus] = useState<string>('');
+  const [status, setStatus] = useState<string>(
+    initialParams.status !== undefined ? String(initialParams.status) : ''
+  );
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [editTarget, setEditTarget] = useState<Dict | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -60,7 +62,12 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
   const deleteMutation = useDeleteDicts();
 
   const handleSearch = () => {
-    setParams({ ...params, pageNum: 1, keywords: keywords || undefined });
+    setParams({
+      ...params,
+      pageNum: 1,
+      keywords: keywords || undefined,
+      status: status ? parseInt(status, 10) : undefined,
+    });
   };
 
   const handleReset = () => {

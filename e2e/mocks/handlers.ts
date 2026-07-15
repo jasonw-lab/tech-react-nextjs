@@ -44,6 +44,7 @@ export const mockProducts = [
     categoryName: 'カテゴリA',
     unitPrice: 1000,
     description: 'テスト商品1の説明',
+    imageUrl: 'https://picsum.photos/seed/prd001/200/200',
     stockQuantity: 173,
     salesCount: 453,
     status: 1,
@@ -58,6 +59,7 @@ export const mockProducts = [
     categoryName: 'カテゴリA',
     unitPrice: 2000,
     description: 'テスト商品2の説明',
+    imageUrl: 'https://picsum.photos/seed/prd002/200/200',
     stockQuantity: 136,
     salesCount: 320,
     status: 1,
@@ -72,6 +74,7 @@ export const mockProducts = [
     categoryName: 'カテゴリB',
     unitPrice: 1500,
     description: 'サンプル商品の説明',
+    imageUrl: '',
     stockQuantity: 1,
     salesCount: 314,
     status: 0,
@@ -252,6 +255,29 @@ export const mockAlertMonitoring = {
   ],
 };
 
+export const mockCategories = [
+  {
+    id: 1,
+    categoryCode: 'CAT-001',
+    categoryName: 'カテゴリA',
+    description: 'カテゴリAの説明',
+    sortOrder: 1,
+    status: 1,
+    createTime: '2026-01-01T00:00:00',
+    updateTime: '2026-01-01T00:00:00',
+  },
+  {
+    id: 2,
+    categoryCode: 'CAT-002',
+    categoryName: 'カテゴリB',
+    description: 'カテゴリBの説明',
+    sortOrder: 2,
+    status: 1,
+    createTime: '2026-01-02T00:00:00',
+    updateTime: '2026-01-02T00:00:00',
+  },
+];
+
 export const mockStores = [
   {
     id: 1,
@@ -298,6 +324,7 @@ export const mockDevices = [
   },
 ];
 
+// Aggregate-format inventory used by UI/tests. Backend returns the same aggregate format.
 export const mockInventory = [
   {
     id: 1,
@@ -311,6 +338,7 @@ export const mockInventory = [
     upperLimit: 200,
     oldestExpiryDate: '2026-12-31',
     status: 'NORMAL',
+    turnoverRate: 1.2,
     lots: [{ id: 101, lotNumber: 'LOT-001', quantity: 100, expiryDate: '2026-12-31' }],
     createTime: '2026-01-01T00:00:00',
     updateTime: '2026-05-29T08:00:00',
@@ -326,7 +354,8 @@ export const mockInventory = [
     reorderPoint: 10,
     upperLimit: 100,
     oldestExpiryDate: '2026-06-25',
-    status: 'OUT_OF_STOCK',
+    status: 'LOW_STOCK',
+    turnoverRate: 0.8,
     lots: [{ id: 102, lotNumber: 'LOT-002', quantity: 5, expiryDate: '2026-06-25' }],
     createTime: '2026-01-01T00:00:00',
     updateTime: '2026-05-29T08:30:00',

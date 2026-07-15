@@ -5,8 +5,11 @@ import { inventoryApiClient } from '../lib/inventory-api.client';
 import type {
   Inventory,
   InventoryQuery,
+  InventoryListQuery,
   InventoryPageResult,
   InventoryTransactionQuery,
+  InventoryTransaction,
+  InventoryTransactionForm,
   ReplenishDto,
   DisposeDto,
   CreateInventoryDto,
@@ -24,6 +27,12 @@ export const inventoryKeys = {
   detail: (id: number) => [...inventoryKeys.details(), id] as const,
   history: (storeId: number, productId: number) =>
     [...inventoryKeys.all, 'history', storeId, productId] as const,
+  transactions: (params: InventoryTransactionQuery) =>
+    [...inventoryKeys.all, 'transactions', params] as const,
+  inbound: (params: InventoryTransactionQuery) =>
+    [...inventoryKeys.all, 'inbound', params] as const,
+  outbound: (params: InventoryTransactionQuery) =>
+    [...inventoryKeys.all, 'outbound', params] as const,
 };
 
 /**
@@ -67,6 +76,66 @@ export function useInventoryHistory(storeId: number, productId: number) {
     queryKey: inventoryKeys.history(storeId, productId),
     queryFn: () => inventoryApiClient.getTransactions(params),
     enabled: !!storeId && !!productId,
+  });
+}
+
+/**
+ * 在庫トランザクションページ取得フック
+ */
+export function useInventoryTransactions(
+  params: InventoryTransactionQuery,
+  options?: { placeholderData?: { list: InventoryTransaction[]; total: number } }
+) {
+  return useQuery({
+    queryKey: inventoryKeys.transactions(params),
+    queryFn: () => inventoryApiClient.getTransactionsPage(params),
+    placeholderData: options?.placeholderData,
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+/**
+ * 入庫トランザクションページ取得フック
+ */
+export function useInboundTransactions(
+  params: InventoryTransactionQuery,
+  options?: { placeholderData?: { list: InventoryTransaction[]; total: number } }
+) {
+  return useQuery({
+    queryKey: inventoryKeys.inbound(params),
+    queryFn: () => inventoryApiClient.getInboundPage(params),
+    placeholderData: options?.placeholderData,
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+/**
+ * 出庫トランザクションページ取得フック
+ */
+export function useOutboundTransactions(
+  params: InventoryTransactionQuery,
+  options?: { placeholderData?: { list: InventoryTransaction[]; total: number } }
+) {
+  return useQuery({
+    queryKey: inventoryKeys.outbound(params),
+    queryFn: () => inventoryApiClient.getOutboundPage(params),
+    placeholderData: options?.placeholderData,
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+/**
+ * 在庫トランザクション更新Mutation
+ */
+export function useUpdateInventoryTransaction() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: InventoryTransactionForm }) =>
+      inventoryApiClient.updateTransaction(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all });
+    },
   });
 }
 

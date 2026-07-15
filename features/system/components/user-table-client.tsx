@@ -245,7 +245,7 @@ export function UserTableClient({ initialData, initialParams }: UserTableClientP
                   <TableHead className="w-20">Gender</TableHead>
                   <TableHead className="w-[120px]">Department</TableHead>
                   <TableHead className="w-[130px]">Mobile Number</TableHead>
-                  <TableHead className="w-20">En</TableHead>
+                  <TableHead className="w-20">Status</TableHead>
                   <TableHead className="w-[180px]">Operations</TableHead>
                 </TableRow>
               </TableHeader>
@@ -284,7 +284,7 @@ export function UserTableClient({ initialData, initialParams }: UserTableClientP
                       <TableCell className="font-mono text-sm">{user.mobile || '-'}</TableCell>
                       <TableCell>
                         <StatusBadge variant={user.status === 1 ? 'success' : 'muted'}>
-                          {user.status === 1 ? 'ye' : 'no'}
+                          {user.status === 1 ? 'Active' : 'Disabled'}
                         </StatusBadge>
                       </TableCell>
                       <TableCell>

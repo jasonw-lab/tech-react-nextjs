@@ -1,5 +1,10 @@
 import { fetchApi } from '@/lib/api/client';
-import type { Transaction, TransactionQuery, TransactionPageResult } from '../types/transaction';
+import type {
+  Transaction,
+  TransactionQuery,
+  TransactionPageResult,
+  CreateSalesDto,
+} from '../types/transaction';
 
 // Backend: /api/v1/retail/sales (売上履歴)
 const BASE_URL = '/api/proxy/api/v1/retail/sales';
@@ -18,6 +23,17 @@ function buildSearchParams(params: TransactionQuery): URLSearchParams {
 
 export const transactionApiClient = {
   /**
+   * 売上一覧取得（リスト）
+   * Backend: GET /api/v1/retail/sales?storeId=
+   */
+  async getList(params: { storeId?: number }): Promise<Transaction[]> {
+    const searchParams = new URLSearchParams();
+    if (params.storeId) searchParams.set('storeId', String(params.storeId));
+    const query = searchParams.toString();
+    return fetchApi<Transaction[]>(`${BASE_URL}${query ? `?${query}` : ''}`);
+  },
+
+  /**
    * 決済履歴一覧取得(ページング)
    * Note: Backend uses "sales" terminology
    */
@@ -31,6 +47,17 @@ export const transactionApiClient = {
    */
   async getById(id: number): Promise<Transaction> {
     return fetchApi<Transaction>(`${BASE_URL}/${id}`);
+  },
+
+  /**
+   * 売上作成
+   * Backend: POST /api/v1/retail/sales
+   */
+  async create(data: CreateSalesDto): Promise<Transaction> {
+    return fetchApi<Transaction>(BASE_URL, {
+      method: 'POST',
+      body: data,
+    });
   },
 
   /**

@@ -7,6 +7,13 @@ import type { Product, ProductQuery, ProductPageResult } from '../types/product'
  */
 export const productApiServer = {
   /**
+   * 商品全件一覧取得
+   */
+  getAll: (): Promise<Product[]> => {
+    return fetchFromBackend<Product[]>('retail/products');
+  },
+
+  /**
    * 商品一覧取得（ページネーション）
    */
   getPage: (params: ProductQuery): Promise<ProductPageResult> => {

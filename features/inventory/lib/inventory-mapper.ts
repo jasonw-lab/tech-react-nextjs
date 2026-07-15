@@ -41,6 +41,28 @@ function createLot(item: InventoryPageItem): InventoryLot {
 }
 
 export function mapInventoryItemToAggregate(item: InventoryPageItem): Inventory {
+  // Backendが既に集約形式（lotsを持つ）で返している場合はそのまま利用する
+  const aggregateInput = item as Partial<Inventory>;
+  if (aggregateInput.lots && aggregateInput.lots.length > 0) {
+    return {
+      id: item.id,
+      storeId: item.storeId,
+      storeName: item.storeName,
+      productId: item.productId,
+      productCode: item.productCode,
+      productName: item.productName,
+      totalQuantity: aggregateInput.totalQuantity ?? item.quantity,
+      reorderPoint: aggregateInput.reorderPoint ?? item.minStock,
+      upperLimit: aggregateInput.upperLimit ?? item.maxStock,
+      oldestExpiryDate: aggregateInput.oldestExpiryDate ?? item.expiryDate,
+      status: mapBackendStatus(item.status),
+      lots: aggregateInput.lots,
+      turnoverRate: aggregateInput.turnoverRate ?? item.turnoverRate,
+      createTime: item.createTime,
+      updateTime: item.updateTime,
+    };
+  }
+
   return {
     id: item.id,
     storeId: item.storeId,
@@ -54,6 +76,7 @@ export function mapInventoryItemToAggregate(item: InventoryPageItem): Inventory 
     oldestExpiryDate: item.expiryDate,
     status: mapBackendStatus(item.status),
     lots: [createLot(item)],
+    turnoverRate: item.turnoverRate,
     createTime: item.createTime,
     updateTime: item.updateTime,
   };
@@ -62,6 +85,13 @@ export function mapInventoryItemToAggregate(item: InventoryPageItem): Inventory 
 export function aggregateInventoryItems(items: InventoryPageItem[]): InventoryPageResult {
   if (!items || items.length === 0) {
     return { list: [], total: 0 };
+  }
+
+  // Backendが既に集約形式（lotsを持つ）で返している場合はそのまま返す
+  const first = items[0] as Partial<Inventory>;
+  if (first.lots && first.lots.length > 0) {
+    const list = items.map((item) => mapInventoryItemToAggregate(item));
+    return { list, total: list.length };
   }
 
   const groups = new Map<string, Inventory>();
@@ -78,7 +108,10 @@ export function aggregateInventoryItems(items: InventoryPageItem[]): InventoryPa
       existing.lots = existing.lots ?? [];
       existing.lots.push(lot);
 
-      if (item.expiryDate && (!existing.oldestExpiryDate || item.expiryDate < existing.oldestExpiryDate)) {
+      if (
+        item.expiryDate &&
+        (!existing.oldestExpiryDate || item.expiryDate < existing.oldestExpiryDate)
+      ) {
         existing.oldestExpiryDate = item.expiryDate;
       }
 
