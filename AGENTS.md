@@ -2,6 +2,10 @@
 
 このファイルは、AIコーディングエージェントが本プロジェクトを安全かつ効率的に作業するためのガイドです。人間の開発者が既知とする前提で記載しています。
 
+## 共通ルール
+
+- `~/ai-rules/ai-common.md`: 全プロジェクト共通の AI 運用ルール（言語・記述方針、設計変更時の修正履歴、レビュー記録、テスト・品質確認、コミット・PR 等）。本ファイルと衝突する場合は本ファイルを優先します。
+
 ## プロジェクト概要
 
 SmartRetail Pro は小売店舗向けDXソリューションの管理画面フロントエンドです。既存の Vue3 + Vite 版から Next.js 15 App Router への移行版として開発されています。
@@ -300,6 +304,8 @@ E2E 実行時は `E2E_PORT` / `MOCK_PORT` でポートを上書き可能です�
 7. pnpm typecheck / lint / build で検証
 ```
 
+実装の進め方（機能単位・backend e2e → frontend e2e の逐次フロー）は `_docs/workflow.md` を参照してください。機能別 issue の内容と対応状態は `_docs/issues.html` が正本であり、機能完了後に issues.html をメンテナンスします。
+
 ### 注意点
 
 - Backend コード（`smart-dx-backend` プロジェクト）を修正する場合は、別途明示的な指示または PR 作成を行います。
@@ -310,6 +316,8 @@ E2E 実行時は `E2E_PORT` / `MOCK_PORT` でポートを上書き可能です�
 
 - `README.md`: プロジェクト概要、技術スタック比較（Vue 版との差分）
 - `CLAUDE.md`: 関連リソース（Backend パス等）
-- `_docs/adr/ADR-*.md`: アーキテクチャ決定記録（8件）
+- `_docs/adr/ADR-*.md`: アーキテクチャ決定記録
 - `_docs/e2e-test-policy.md`: E2E テスト方針書
 - `_docs/api-modifications.html`: UI-first 整合で判明した Backend API 修正一覧
+- `_docs/workflow.md`: 機能単位の段階的実装ワークフロー
+- `_docs/issues.html`: 機能単位 issue の内容と対応状態（正本）
