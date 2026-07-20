@@ -174,7 +174,7 @@
           <td class="domain">products</td>
           <td class="field">imageUrl</td>
           <td>Product.imageUrl は存在するが、productFormSchema / ProductForm に存在しない</td>
-          <td>productFormSchema と ProductForm に imageUrl 入力欄を追加</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。productFormSchema / ProductForm に imageUrl 入力欄が存在</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">一覧でサムネイルを表示しているが、入力・編集 UI がなくデータが埋められない</td>
         </tr>
@@ -182,7 +182,7 @@
           <td class="domain">products</td>
           <td class="field">status</td>
           <td>ProductForm の defaultValues で status=1 を暗黙設定。入力欄なし</td>
-          <td>ProductForm にステータス切替（有効/無効）を追加</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。ProductForm にステータス切替（有効/無効）が存在</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">ユーザーが意図的に無効化できない。schema には既に定義済み</td>
         </tr>
@@ -190,7 +190,7 @@
           <td class="domain">products</td>
           <td class="field">productCode (更新時)</td>
           <td>編集時は disabled だが updateProduct.mutateAsync(values) で送信。UpdateProductDto には存在しない</td>
-          <td>更新送信前に productCode を omit するか、UpdateProductDto に追加</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。更新送信前に productCode を omit 済み</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">編集不可コードを誤って送信するとバックエンドで無視/エラーになりうる</td>
         </tr>
@@ -198,7 +198,7 @@
           <td class="domain">products</td>
           <td class="field">categoryId フィルタ</td>
           <td>フィルタは数値 ID 1〜5 のハードコード。Category API は存在する</td>
-          <td>categoryApiClient.getAll() から取得した選択肢を使用</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。useCategories() による動的選択肢を使用</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">カテゴリ追加時にフィルタが陳腐化する。API からの動的選択が正しい</td>
         </tr>
@@ -216,7 +216,7 @@
           <td class="domain">stores</td>
           <td class="field">address フィルタ</td>
           <td>UI では address 入力欄あり・URL も書き換えるが、page.tsx と API クライアントが受け渡していない</td>
-          <td>StoreQuery.address を getPage (client/server) と page.tsx の SearchParams に追加</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。UI → URL → page.tsx → StoreQuery → client/server getPage まで接続済み（実 Backend の address 受付は backend 側で要確認）</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">フィルタ UI が機能していない。SSR リロード時も値が落ちる</td>
         </tr>
@@ -252,17 +252,17 @@
           <td class="domain">inventory</td>
           <td class="field">turnoverRate</td>
           <td>在庫回転率サマリーカードは UI 上 null でハードコード</td>
-          <td>Inventory / InventoryPageItem に turnoverRate?: number を追加し表示に接続</td>
+          <td>対応済み（ISSUE-001）。Backend は summaries の turnoverRate を null で返し、frontend 型は number | null、UI は `-` 表示を維持</td>
           <td><span class="badge both">両方</span></td>
-          <td class="reason">UI 項目が API 応答に無い。backend が値を返すようになるまで placeholder 維持</td>
+          <td class="reason">計算式が業務上確定するまで null 固定（ADR-011 §2/§6）。実計算は別途 ADR で扱う</td>
         </tr>
         <tr>
           <td class="domain">inventory</td>
           <td class="field">Dispose reason</td>
           <td>廃棄ダイアログで reason 選択あり。DisposeDto / InventoryTransaction に reason フィールドがない</td>
-          <td>DisposeDto / InventoryTransaction / InventoryTransactionForm に reason?: string を追加し送信</td>
+          <td>対応済み（ISSUE-001）。廃棄は POST /retail/inventories/{lotId}/discard の {quantity, reason, remarks} 契約へ切替。outbound への note 埋め込みは廃止</td>
           <td><span class="badge both">両方</span></td>
-          <td class="reason">現状は note へ "reason: note" 形式で埋め込むハック。正規化が必要</td>
+          <td class="reason">Backend が数量減算と reason 付き DISPOSAL 履歴を同一トランザクションで登録する（ADR-011 §2）</td>
         </tr>
         <tr>
           <td class="domain">inventory</td>
@@ -276,9 +276,9 @@
           <td class="domain">inventory</td>
           <td class="field">inventoryId (dispose)</td>
           <td>dispose API で lotId を inventoryId として送信</td>
-          <td>backend の語義を確認し、必要なら lotId/inventoryId 分離を明確化</td>
+          <td>対応済み（ISSUE-001）。inventoryId は一貫してロット単位の在庫レコード ID（lots[].id）と確定。集約行は数値 id を持たず summaryKey で識別</td>
           <td><span class="badge backend">Backend</span></td>
-          <td class="reason">lotId と集約在庫 ID の混同リスク。backend 契約を確認</td>
+          <td class="reason">ADR-011 §2 で語義を固定。discard エンドポイントも {inventoryId}=ロット ID で実装済み</td>
         </tr>
         <tr>
           <td class="domain">inventory</td>
@@ -293,11 +293,11 @@
           <td class="field">list response format</td>
           <td>Backend 本来の契約はロット単位 raw 配列。UI・E2E は SKU 集約形式（lots プロパティ付き）を期待</td>
           <td>
-            暫定措置: frontend の aggregateInventoryItems は既に集約形式のレスポンスをパススルーする。<br />
-            最終的には Backend を集約形式 /retail/inventories に統一するか、専用集約エンドポイントを追加する
+            対応済み（ISSUE-001）。集約専用の GET /retail/inventory-summaries を追加し、/retail/inventories はロット単位契約を維持。<br />
+            frontend は summaries を利用しクライアント側でページング。E2E mock もロット正本＋summaries 導出に修正
           </td>
           <td><span class="badge both">両方</span></td>
-          <td class="reason">E2E で集約 ID=1・ロット ID=101 を期待しており、raw 配列では行 ID・ロット ID が一致しなくなる</td>
+          <td class="reason">ADR-011 §2 の追加型拡張で解決。集約行の識別は summaryKey、ロット操作は lots[].id を使用</td>
         </tr>
 
         <!-- transactions -->
@@ -393,7 +393,7 @@
           <td class="domain">system/user</td>
           <td class="field">exportUsers で startTime/endTime</td>
           <td>UserQuery は日付範囲をサポートするが exportUsers では転送しない</td>
-          <td>exportUsers に startTime/endTime を追加</td>
+          <td>対応済み（ISSUE-006）。exportUsers の startTime/endTime 転送に加え、Export ボタンへ exportUsers + Blob ダウンロードを接続</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">日付フィルタがエクスポートに反映されない</td>
         </tr>
@@ -401,7 +401,7 @@
           <td class="domain">system/user</td>
           <td class="field">UserForm.password</td>
           <td>UserForm 型には password? があるが schema/UI にはない</td>
-          <td>UserForm から password を削除し schema/UI と一致させる</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。UserForm 型から password は削除済み</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">作成時もパスワード入力がない。backend が自動生成する前提なら型から除外</td>
         </tr>
@@ -409,7 +409,7 @@
           <td class="domain">system/user</td>
           <td class="field">ステータス列ラベル</td>
           <td>user-table-client のヘッダーが "En"、セルが "ye"/"no"</td>
-          <td>Active/Disabled または日本語 有効/無効 に修正</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。ヘッダー Status、セル Active/Disabled に修正済み</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">明らかな表示崩れ</td>
         </tr>
@@ -419,7 +419,7 @@
           <td class="domain">system/role</td>
           <td class="field">status フィルタ</td>
           <td>role-table-client に Status ドロップダウンあり。RoleQuery / API 送信にない</td>
-          <td>RoleQuery.status?: number を追加し getPage / table で送信</td>
+          <td>対応済み（ISSUE-007）。client 側は接続済みのため、server getPage への status 付与・page.tsx の SearchParams 受け渡し・MSW mock のフィルタを追加</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">フィルタ UI が未接続</td>
         </tr>
@@ -429,7 +429,7 @@
           <td class="domain">system/menu</td>
           <td class="field">visible フィルタ</td>
           <td>menu-table-client に Status ドロップダウン（Visible/Hidden）あり。MenuQuery / API 送信にない</td>
-          <td>MenuQuery.visible?: number を追加し getList / table で送信</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。MenuQuery・client・table・E2E mock まで接続済み</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">フィルタ UI が未接続</td>
         </tr>
@@ -447,7 +447,7 @@
           <td class="domain">system/dict</td>
           <td class="field">status フィルタ</td>
           <td>dict-table-client に Status ドロップダウンあり。handleSearch で status を params に入れていない</td>
-          <td>handleSearch / handleReset で status を DictQuery に渡す</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。handleSearch で status を DictQuery に接続済み</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">dictApiClient.getPage は status を既に送信可能。UI 接続のみ不足</td>
         </tr>
@@ -455,7 +455,7 @@
           <td class="domain">system/dict</td>
           <td class="field">Go to ページ入力</td>
           <td>ページネーションの Go to 入力欄が onChange/Enter 未実装</td>
-          <td>入力値を handlePageChange に接続</td>
+          <td>対応済み（ISSUE-008）。Go to 入力を handlePageChange に接続（1〜totalPages にクランプ）。Next ボタンの onClick/disabled、ページ番号表示もあわせて修正</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">UI 部品はあるが機能していない</td>
         </tr>
@@ -465,7 +465,7 @@
           <td class="domain">system/notice</td>
           <td class="field">priority / level</td>
           <td>フォームは level（L/M/H）、一覧は priority（0/1/2）。NoticeForm に priority がない</td>
-          <td>NoticeFormValues に priority を追加し level→priority 変換して送信。または backend を level 主体に</td>
+          <td>対応済み（ISSUE-003 / ADR-011 §4）。Backend/Vue 版の level 契約に統一。数値 priority を廃止し作成・更新は level のみ送信、一覧も level ベースのラベル/badge に変更</td>
           <td><span class="badge both">両方</span></td>
           <td class="reason">保存と表示で別フィールドを使うとデータ不整合の原因になる</td>
         </tr>
@@ -483,7 +483,7 @@
           <td class="domain">system/log</td>
           <td class="field">module 円グラフ</td>
           <td>円グラフが固定ラベル。table/badge は API 値（DICTIONARY/DEPT/MENU 等）</td>
-          <td>moduleStats から動的にラベル/比率を生成</td>
+          <td>対応済み（2026-07-19 コード確認で実装済み）。moduleStats から円グラフ・凡例を動的生成済み。なお Avg. Response Time の固定モックは ISSUE-009 で除去</td>
           <td><span class="badge frontend">Frontend</span></td>
           <td class="reason">固定データは実データと矛盾する可能性がある</td>
         </tr>
