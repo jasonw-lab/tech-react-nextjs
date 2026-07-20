@@ -3,6 +3,8 @@ import { login } from '../fixtures/auth';
 
 test.describe('ダッシュボードUI構造', () => {
   test.beforeEach(async ({ page }) => {
+    // 挨拶文が時刻で変わるため、VRT を時刻非依存にする目的で固定時刻（午前）を使用
+    await page.clock.setFixedTime(new Date('2026-07-20T09:00:00+09:00'));
     await login(page);
   });
 
