@@ -32,16 +32,8 @@ interface NoticeDialogProps {
   notice: Notice | null;
 }
 
-function resolveLevel(notice: Notice): string {
-  if (notice.level) return notice.level;
-  switch (notice.priority) {
-    case 0:
-      return 'L';
-    case 2:
-      return 'H';
-    default:
-      return 'M';
-  }
+function resolveLevel(notice: Notice): 'L' | 'M' | 'H' {
+  return notice.level ?? 'M';
 }
 
 export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
@@ -58,7 +50,7 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
       content: '',
       type: 1 as const,
       level: 'M' as const,
-      targetType: 0 as const,
+      targetType: 1 as const,
       targetUserIds: '',
     },
   });
@@ -70,8 +62,8 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
           title: notice.title,
           content: notice.content || '',
           type: (notice.type as 1 | 2) ?? (1 as const),
-          level: (resolveLevel(notice) as 'L' | 'M' | 'H') ?? ('M' as const),
-          targetType: (notice.targetType as 0 | 1) ?? (0 as const),
+          level: resolveLevel(notice),
+          targetType: notice.targetType ?? (1 as const),
           targetUserIds: notice.targetUserIds || '',
         });
       } else {
@@ -80,31 +72,19 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
           content: '',
           type: 1 as const,
           level: 'M' as const,
-          targetType: 0 as const,
+          targetType: 1 as const,
           targetUserIds: '',
         });
       }
     }
   }, [open, notice, form]);
 
-  const levelToPriority = (level: string): number => {
-    switch (level) {
-      case 'L':
-        return 0;
-      case 'H':
-        return 2;
-      case 'M':
-      default:
-        return 1;
-    }
-  };
-
   const onSubmit = async (data: NoticeFormValues) => {
-    const payload = { ...data, priority: levelToPriority(data.level) };
+    // Backend/Vue 版の正規契約は level / targetType: 1|2。数値 priority は送信しない
     if (isEditing) {
-      await updateMutation.mutateAsync({ id: notice.id, data: payload });
+      await updateMutation.mutateAsync({ id: notice.id, data });
     } else {
-      await createMutation.mutateAsync(payload);
+      await createMutation.mutateAsync(data);
     }
     onClose();
   };
@@ -175,20 +155,20 @@ export function NoticeDialog({ open, onClose, notice }: NoticeDialogProps) {
               <Label>{t('targetTypeLabel')}</Label>
               <Select
                 value={String(form.watch('targetType'))}
-                onValueChange={(v) => form.setValue('targetType', parseInt(v, 10) as 0 | 1)}
+                onValueChange={(v) => form.setValue('targetType', parseInt(v, 10) as 1 | 2)}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="0">{t('targetAll')}</SelectItem>
-                  <SelectItem value="1">{t('targetSpecific')}</SelectItem>
+                  <SelectItem value="1">{t('targetAll')}</SelectItem>
+                  <SelectItem value="2">{t('targetSpecific')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
-          {form.watch('targetType') === 1 && (
+          {form.watch('targetType') === 2 && (
             <div className="space-y-2">
               <Label htmlFor="targetUserIds">{t('targetUserIds')}</Label>
               <Input
