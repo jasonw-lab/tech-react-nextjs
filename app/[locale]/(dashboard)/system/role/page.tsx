@@ -6,6 +6,7 @@ import type { RoleQuery, RolePageResult } from '@/features/system/types/role';
 interface SearchParams {
   page?: string;
   keywords?: string;
+  status?: string;
 }
 
 export default async function RolePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -14,6 +15,7 @@ export default async function RolePage({ searchParams }: { searchParams: Promise
     pageNum: parseInt(resolvedSearchParams.page || '1', 10),
     pageSize: 10,
     keywords: resolvedSearchParams.keywords,
+    status: resolvedSearchParams.status ? parseInt(resolvedSearchParams.status, 10) : undefined,
   };
 
   let data: RolePageResult;

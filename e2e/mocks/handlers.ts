@@ -845,11 +845,26 @@ export const handlers = [
     const url = new URL(request.url);
     const pageNum = Number(url.searchParams.get('pageNum')) || 1;
     const pageSize = Number(url.searchParams.get('pageSize')) || 10;
+    const keywords = url.searchParams.get('keywords') || '';
+    const status = url.searchParams.get('status') || '';
+
+    // standalone mock-server と同じフィルタ（keywords: name/code 部分一致、status: 完全一致）
+    let filtered = [...mockRoles];
+    if (keywords) {
+      const kw = keywords.toLowerCase();
+      filtered = filtered.filter(
+        (r) => r.name.toLowerCase().includes(kw) || r.code.toLowerCase().includes(kw)
+      );
+    }
+    if (status) {
+      const s = parseInt(status, 10);
+      filtered = filtered.filter((r) => r.status === s);
+    }
 
     const start = (pageNum - 1) * pageSize;
-    const list = mockRoles.slice(start, start + pageSize);
+    const list = filtered.slice(start, start + pageSize);
 
-    return apiResponse({ list, total: mockRoles.length });
+    return apiResponse({ list, total: filtered.length });
   }),
 
   // System: Departments
