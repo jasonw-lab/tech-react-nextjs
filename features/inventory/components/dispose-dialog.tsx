@@ -68,12 +68,9 @@ export function DisposeDialog({ inventory, lot, open, onClose }: DisposeDialogPr
     try {
       await dispose.mutateAsync({
         lotId: lot.id,
-        storeId: inventory.storeId,
-        productId: inventory.productId,
-        lotNumber: lot.lotNumber,
         quantity,
         reason: form.reason,
-        note: form.note || undefined,
+        remarks: form.note || undefined,
       });
       toast.success('廃棄を記録しました');
       setForm({ quantity: '', reason: '', note: '' });

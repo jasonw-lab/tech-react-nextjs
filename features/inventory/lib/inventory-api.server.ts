@@ -5,10 +5,11 @@ import type {
   InventoryPageResult,
   InventoryPageItem,
   InventoryListQuery,
+  InventorySummaryVO,
   InventoryTransactionQuery,
   InventoryTransaction,
 } from '../types/inventory';
-import { aggregateInventoryItems, mapInventoryItemToAggregate } from './inventory-mapper';
+import { mapSummariesToPage, mapInventoryItemToAggregate } from './inventory-mapper';
 
 const frontendToBackendStatus: Record<string, string> = {
   EXPIRED: 'EXPIRED',
@@ -19,10 +20,7 @@ const frontendToBackendStatus: Record<string, string> = {
 };
 
 function buildInventoryQueryParams(params: InventoryQuery): URLSearchParams {
-  const searchParams = new URLSearchParams({
-    pageNum: String(params.pageNum),
-    pageSize: String(params.pageSize),
-  });
+  const searchParams = new URLSearchParams();
   if (params.storeId) {
     searchParams.set('storeId', String(params.storeId));
   }
@@ -65,14 +63,16 @@ function buildTransactionQuery(params: InventoryTransactionQuery): string {
 export const inventoryApiServer = {
   /**
    * 在庫一覧取得（ページネーション）
-   * Backendはロット単位のリストを返すため、SKU単位に集約して返す
+   * GET /retail/inventory-summaries（店舗・SKU集約）を利用する。
+   * Backend は全件配列を返すため、ページングはクライアント側で行う（ADR-011 §2）
    */
   getPage: async (params: InventoryQuery): Promise<InventoryPageResult> => {
     const searchParams = buildInventoryQueryParams(params);
-    const items = await fetchFromBackend<InventoryPageItem[]>(
-      `retail/inventories?${searchParams.toString()}`
+    const query = searchParams.toString();
+    const summaries = await fetchFromBackend<InventorySummaryVO[]>(
+      `retail/inventory-summaries${query ? `?${query}` : ''}`
     );
-    return aggregateInventoryItems(items);
+    return mapSummariesToPage(summaries, params.pageNum, params.pageSize);
   },
 
   /**

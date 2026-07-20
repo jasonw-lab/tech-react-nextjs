@@ -42,13 +42,18 @@ export function ReplenishDialog({ inventory, open, onClose }: ReplenishDialogPro
       return;
     }
 
+    // ADR-011: ロット番号の入力がある場合は新規ロットとして補充し、
+    // 未入力の場合は既存の先頭ロット（lots[].id）への補充とする
+    const isNewLot = form.lotNumber.trim() !== '';
+    const targetLot = inventory.lots?.[0];
+
     try {
       await replenish.mutateAsync({
-        inventoryId: inventory.id,
+        inventoryId: isNewLot ? undefined : targetLot?.id,
         storeId: inventory.storeId,
         productId: inventory.productId,
         quantity,
-        lotNumber: form.lotNumber || undefined,
+        lotNumber: isNewLot ? form.lotNumber : targetLot?.lotNumber,
         expiryDate: form.expiryDate || undefined,
         note: form.note || undefined,
       });

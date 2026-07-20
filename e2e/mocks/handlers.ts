@@ -324,43 +324,260 @@ export const mockDevices = [
   },
 ];
 
-// Aggregate-format inventory used by UI/tests. Backend returns the same aggregate format.
-export const mockInventory = [
-  {
-    id: 1,
+// 在庫ロット（Backend InventoryPageVO 相当）。ロット単位が正本で、
+// 集約（/retail/inventory-summaries）は buildInventorySummaries で導出する（ADR-011 §2）
+export interface MockInventoryLot {
+  id: number;
+  storeId: number;
+  storeName: string;
+  productId: number;
+  productName: string;
+  productCode: string;
+  lotNumber: string;
+  quantity: number;
+  minStock: number;
+  maxStock: number;
+  expiryDate?: string;
+  location?: string;
+  status: string;
+  statusLabel: string;
+  statusColor: string;
+  hasExpiredLot: boolean;
+  daysUntilExpiry: number | null;
+  lastCountDate?: string;
+  remarks?: string;
+  createTime: string;
+  updateTime: string;
+}
+
+function daysUntilExpiry(expiryDate?: string): number | null {
+  if (!expiryDate) return null;
+  return Math.ceil((new Date(expiryDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+}
+
+function createMockInventoryLot(
+  lot: Omit<MockInventoryLot, 'hasExpiredLot' | 'daysUntilExpiry'>
+): MockInventoryLot {
+  const days = daysUntilExpiry(lot.expiryDate);
+  return { ...lot, daysUntilExpiry: days, hasExpiredLot: days != null && days < 0 };
+}
+
+export const mockInventoryLots: MockInventoryLot[] = [
+  createMockInventoryLot({
+    id: 101,
     storeId: 1,
     storeName: '東京本店',
     productId: 1,
-    productCode: 'P001',
     productName: 'テスト商品1',
-    totalQuantity: 100,
-    reorderPoint: 10,
-    upperLimit: 200,
-    oldestExpiryDate: '2026-12-31',
+    productCode: 'P001',
+    lotNumber: 'LOT-001',
+    quantity: 100,
+    minStock: 10,
+    maxStock: 200,
+    expiryDate: '2026-12-31',
+    location: 'A-01',
     status: 'NORMAL',
-    turnoverRate: 1.2,
-    lots: [{ id: 101, lotNumber: 'LOT-001', quantity: 100, expiryDate: '2026-12-31' }],
+    statusLabel: '正常',
+    statusColor: 'green',
+    lastCountDate: '2026-05-29',
     createTime: '2026-01-01T00:00:00',
     updateTime: '2026-05-29T08:00:00',
-  },
-  {
-    id: 2,
+  }),
+  createMockInventoryLot({
+    id: 102,
     storeId: 1,
     storeName: '東京本店',
     productId: 2,
-    productCode: 'P002',
     productName: 'テスト商品2',
-    totalQuantity: 5,
-    reorderPoint: 10,
-    upperLimit: 100,
-    oldestExpiryDate: '2026-06-25',
+    productCode: 'P002',
+    lotNumber: 'LOT-002',
+    quantity: 5,
+    minStock: 10,
+    maxStock: 100,
+    expiryDate: '2026-06-25',
+    location: 'A-02',
     status: 'LOW_STOCK',
-    turnoverRate: 0.8,
-    lots: [{ id: 102, lotNumber: 'LOT-002', quantity: 5, expiryDate: '2026-06-25' }],
+    statusLabel: '在庫切れ',
+    statusColor: 'red',
+    lastCountDate: '2026-05-29',
     createTime: '2026-01-01T00:00:00',
     updateTime: '2026-05-29T08:30:00',
-  },
+  }),
 ];
+
+// 在庫トランザクション（廃棄・入出庫の履歴。廃棄 API が DISPOSAL を追記する）
+export interface MockInventoryTransaction {
+  id: number;
+  inventoryId?: number;
+  storeId: number;
+  productId: number;
+  lotNumber: string;
+  txnType: string;
+  quantityDelta: number;
+  sourceType?: string;
+  referenceNo?: string;
+  reason?: string;
+  note?: string;
+  createTime: string;
+}
+
+export const mockInventoryTransactions: MockInventoryTransaction[] = [];
+
+interface MockInventorySummaryLot {
+  id: number;
+  lotNumber: string;
+  quantity: number;
+  expiryDate?: string;
+}
+
+interface MockInventorySummary {
+  summaryKey: string;
+  storeId: number;
+  storeName: string;
+  productId: number;
+  productCode: string;
+  productName: string;
+  totalQuantity: number;
+  reorderPoint: number;
+  upperLimit: number;
+  oldestExpiryDate?: string;
+  status: string;
+  lots: MockInventorySummaryLot[];
+  turnoverRate: number | null;
+}
+
+// Backend のステータス優先度（集約行の status は最も深刻なロットに合わせる）
+const summaryStatusSeverity: Record<string, number> = {
+  EXPIRED: 4,
+  LOW_STOCK: 3,
+  EXPIRY_SOON: 2,
+  HIGH_STOCK: 1,
+  NORMAL: 0,
+};
+
+/**
+ * ロット配列から店舗・SKU 集約（GET /retail/inventory-summaries のレスポンス）を導出する。
+ * summaryKey は "{storeId}-{productId}"、turnoverRate は計算式未確定のため null（ADR-011 §2）
+ */
+export function buildInventorySummaries(lots: MockInventoryLot[]): MockInventorySummary[] {
+  const groups = new Map<string, MockInventorySummary>();
+
+  for (const lot of lots) {
+    const key = `${lot.storeId}-${lot.productId}`;
+    let summary = groups.get(key);
+    if (!summary) {
+      summary = {
+        summaryKey: key,
+        storeId: lot.storeId,
+        storeName: lot.storeName,
+        productId: lot.productId,
+        productCode: lot.productCode,
+        productName: lot.productName,
+        totalQuantity: 0,
+        reorderPoint: lot.minStock,
+        upperLimit: lot.maxStock,
+        oldestExpiryDate: lot.expiryDate,
+        status: lot.status,
+        lots: [],
+        turnoverRate: null,
+      };
+      groups.set(key, summary);
+    }
+    summary.totalQuantity += lot.quantity;
+    summary.lots.push({
+      id: lot.id,
+      lotNumber: lot.lotNumber,
+      quantity: lot.quantity,
+      expiryDate: lot.expiryDate,
+    });
+    if (
+      lot.expiryDate &&
+      (!summary.oldestExpiryDate || lot.expiryDate < summary.oldestExpiryDate)
+    ) {
+      summary.oldestExpiryDate = lot.expiryDate;
+    }
+    if ((summaryStatusSeverity[lot.status] ?? 0) > (summaryStatusSeverity[summary.status] ?? 0)) {
+      summary.status = lot.status;
+    }
+  }
+
+  return Array.from(groups.values());
+}
+
+/**
+ * GET /retail/inventory-summaries の mock 応答（storeId/productId/productName/status でフィルタ）
+ */
+export function getInventorySummaries(filters: {
+  storeId?: string;
+  productId?: string;
+  productName?: string;
+  status?: string;
+}): MockInventorySummary[] {
+  const { storeId, productId, productName, status } = filters;
+  let summaries = buildInventorySummaries(mockInventoryLots);
+  if (storeId) {
+    summaries = summaries.filter((s) => String(s.storeId) === storeId);
+  }
+  if (productId) {
+    summaries = summaries.filter((s) => String(s.productId) === productId);
+  }
+  if (productName) {
+    const keyword = productName.toLowerCase();
+    summaries = summaries.filter((s) => s.productName.toLowerCase().includes(keyword));
+  }
+  if (status) {
+    summaries = summaries.filter((s) => s.status === status);
+  }
+  return summaries;
+}
+
+export interface MockDiscardResult {
+  status: number;
+  code: string;
+  msg: string;
+  data: boolean | null;
+}
+
+/**
+ * POST /retail/inventories/{lotId}/discard の mock 処理。
+ * ロット数量の減算と reason/remarks を保持した DISPOSAL 取引の記録を行う。
+ * バリデーション違反・ロット不存在は 400、残量不足は 409。
+ */
+export function applyInventoryDiscard(
+  lotId: number,
+  body: { quantity?: unknown; reason?: unknown; remarks?: unknown }
+): MockDiscardResult {
+  const lot = mockInventoryLots.find((l) => l.id === lotId);
+  if (!lot) {
+    return { status: 400, code: 'A0400', msg: 'Inventory lot not found', data: null };
+  }
+  const quantity = typeof body.quantity === 'number' ? body.quantity : Number(body.quantity);
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+  if (!Number.isInteger(quantity) || quantity < 1 || !reason || reason.length > 100) {
+    return { status: 400, code: 'A0400', msg: 'Invalid discard request', data: null };
+  }
+  if (quantity > lot.quantity) {
+    return { status: 409, code: 'A0409', msg: 'Insufficient lot quantity', data: null };
+  }
+
+  lot.quantity -= quantity;
+  lot.updateTime = new Date().toISOString();
+  const remarks = typeof body.remarks === 'string' && body.remarks ? body.remarks : undefined;
+  mockInventoryTransactions.push({
+    id: mockInventoryTransactions.length + 1,
+    inventoryId: lot.id,
+    storeId: lot.storeId,
+    productId: lot.productId,
+    lotNumber: lot.lotNumber,
+    txnType: 'DISPOSAL',
+    quantityDelta: -quantity,
+    sourceType: 'MANUAL',
+    reason,
+    note: remarks,
+    createTime: new Date().toISOString(),
+  });
+  return { status: 200, code: '00000', msg: 'success', data: true };
+}
 
 export const mockTransactions = [
   {
@@ -772,16 +989,76 @@ export const handlers = [
     return apiResponse({ list, total: mockDevices.length });
   }),
 
-  // Inventory: List with pagination
+  // Inventory: Lot list (Backend contract is lot-level array; ADR-011 §2)
+  http.get(`${BACKEND_URL}/retail/inventories`, ({ request }) => {
+    const url = new URL(request.url);
+    const storeId = url.searchParams.get('storeId') || '';
+    const productId = url.searchParams.get('productId') || '';
+    const productName = url.searchParams.get('productName') || '';
+
+    let filtered = [...mockInventoryLots];
+    if (storeId) {
+      filtered = filtered.filter((i) => String(i.storeId) === storeId);
+    }
+    if (productId) {
+      filtered = filtered.filter((i) => String(i.productId) === productId);
+    }
+    if (productName) {
+      filtered = filtered.filter((i) =>
+        i.productName.toLowerCase().includes(productName.toLowerCase())
+      );
+    }
+
+    return apiResponse(filtered);
+  }),
+
+  // Inventory: Store/SKU summaries (derived from lots, turnoverRate is null)
+  http.get(`${BACKEND_URL}/retail/inventory-summaries`, ({ request }) => {
+    const url = new URL(request.url);
+    const summaries = getInventorySummaries({
+      storeId: url.searchParams.get('storeId') || undefined,
+      productId: url.searchParams.get('productId') || undefined,
+      productName: url.searchParams.get('productName') || undefined,
+      status: url.searchParams.get('status') || undefined,
+    });
+    return apiResponse(summaries);
+  }),
+
+  // Inventory: Discard lot quantity (records a DISPOSAL transaction)
+  http.post(`${BACKEND_URL}/retail/inventories/:id/discard`, async ({ params, request }) => {
+    const result = applyInventoryDiscard(
+      Number(params.id),
+      (await request.json()) as { quantity?: unknown; reason?: unknown; remarks?: unknown }
+    );
+    return HttpResponse.json(
+      { code: result.code, msg: result.msg, data: result.data },
+      { status: result.status }
+    );
+  }),
+
+  // Inventory: Lot detail by ID
+  http.get(`${BACKEND_URL}/retail/inventories/:id`, ({ params }) => {
+    const id = Number(params.id);
+    const lot = mockInventoryLots.find((i) => i.id === id);
+    if (!lot) {
+      return HttpResponse.json(
+        { code: 'B0001', msg: 'Inventory not found', data: null },
+        { status: 404 }
+      );
+    }
+    return apiResponse(lot);
+  }),
+
+  // Inventory: Legacy page endpoint (paged lot list)
   http.get(`${BACKEND_URL}/retail/inventory/page`, ({ request }) => {
     const url = new URL(request.url);
     const pageNum = Number(url.searchParams.get('pageNum')) || 1;
     const pageSize = Number(url.searchParams.get('pageSize')) || 10;
 
     const start = (pageNum - 1) * pageSize;
-    const list = mockInventory.slice(start, start + pageSize);
+    const list = mockInventoryLots.slice(start, start + pageSize);
 
-    return apiResponse({ list, total: mockInventory.length });
+    return apiResponse({ list, total: mockInventoryLots.length });
   }),
 
   // Transactions: List with pagination

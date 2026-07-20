@@ -6,6 +6,7 @@ import {
   type InventoryPageItem,
   type InventoryPageResult,
   type InventoryStatusType,
+  type InventorySummaryVO,
   type InventoryTransaction,
   type StockHistory,
   type StockHistoryTypeType,
@@ -17,14 +18,6 @@ const backendToFrontendStatus: Record<string, InventoryStatusType> = {
   LOW_STOCK: InventoryStatus.OUT_OF_STOCK,
   HIGH_STOCK: InventoryStatus.OVERSTOCK,
   NORMAL: InventoryStatus.NORMAL,
-};
-
-const statusSeverity: Record<InventoryStatusType, number> = {
-  [InventoryStatus.EXPIRED]: 4,
-  [InventoryStatus.OUT_OF_STOCK]: 3,
-  [InventoryStatus.EXPIRING]: 2,
-  [InventoryStatus.OVERSTOCK]: 1,
-  [InventoryStatus.NORMAL]: 0,
 };
 
 export function mapBackendStatus(status: string): InventoryStatusType {
@@ -40,31 +33,47 @@ function createLot(item: InventoryPageItem): InventoryLot {
   };
 }
 
-export function mapInventoryItemToAggregate(item: InventoryPageItem): Inventory {
-  // Backendが既に集約形式（lotsを持つ）で返している場合はそのまま利用する
-  const aggregateInput = item as Partial<Inventory>;
-  if (aggregateInput.lots && aggregateInput.lots.length > 0) {
-    return {
-      id: item.id,
-      storeId: item.storeId,
-      storeName: item.storeName,
-      productId: item.productId,
-      productCode: item.productCode,
-      productName: item.productName,
-      totalQuantity: aggregateInput.totalQuantity ?? item.quantity,
-      reorderPoint: aggregateInput.reorderPoint ?? item.minStock,
-      upperLimit: aggregateInput.upperLimit ?? item.maxStock,
-      oldestExpiryDate: aggregateInput.oldestExpiryDate ?? item.expiryDate,
-      status: mapBackendStatus(item.status),
-      lots: aggregateInput.lots,
-      turnoverRate: aggregateInput.turnoverRate ?? item.turnoverRate,
-      createTime: item.createTime,
-      updateTime: item.updateTime,
-    };
-  }
-
+/**
+ * inventory-summaries レスポンス（店舗・SKU集約）を一覧表示用の Inventory へ変換する
+ */
+export function mapSummaryToInventory(summary: InventorySummaryVO): Inventory {
   return {
-    id: item.id,
+    summaryKey: summary.summaryKey,
+    storeId: summary.storeId,
+    storeName: summary.storeName,
+    productId: summary.productId,
+    productCode: summary.productCode,
+    productName: summary.productName,
+    totalQuantity: summary.totalQuantity,
+    reorderPoint: summary.reorderPoint,
+    upperLimit: summary.upperLimit,
+    oldestExpiryDate: summary.oldestExpiryDate,
+    status: mapBackendStatus(summary.status),
+    lots: summary.lots,
+    turnoverRate: summary.turnoverRate,
+  };
+}
+
+/**
+ * inventory-summaries の全件配列をクライアント側でページングする
+ * （Backend は当面ページングなしの全件配列を返す。ADR-011 §2）
+ */
+export function mapSummariesToPage(
+  summaries: InventorySummaryVO[],
+  pageNum: number,
+  pageSize: number
+): InventoryPageResult {
+  const list = (summaries || []).map(mapSummaryToInventory);
+  const start = (pageNum - 1) * pageSize;
+  return { list: list.slice(start, start + pageSize), total: list.length };
+}
+
+/**
+ * ロット詳細（GET /retail/inventories/{id}）を集約表示用の Inventory へ変換する
+ */
+export function mapInventoryItemToAggregate(item: InventoryPageItem): Inventory {
+  return {
+    summaryKey: `${item.storeId}-${item.productId}`,
     storeId: item.storeId,
     storeName: item.storeName,
     productId: item.productId,
@@ -76,54 +85,10 @@ export function mapInventoryItemToAggregate(item: InventoryPageItem): Inventory 
     oldestExpiryDate: item.expiryDate,
     status: mapBackendStatus(item.status),
     lots: [createLot(item)],
-    turnoverRate: item.turnoverRate,
+    turnoverRate: item.turnoverRate ?? null,
     createTime: item.createTime,
     updateTime: item.updateTime,
   };
-}
-
-export function aggregateInventoryItems(items: InventoryPageItem[]): InventoryPageResult {
-  if (!items || items.length === 0) {
-    return { list: [], total: 0 };
-  }
-
-  // Backendが既に集約形式（lotsを持つ）で返している場合はそのまま返す
-  const first = items[0] as Partial<Inventory>;
-  if (first.lots && first.lots.length > 0) {
-    const list = items.map((item) => mapInventoryItemToAggregate(item));
-    return { list, total: list.length };
-  }
-
-  const groups = new Map<string, Inventory>();
-
-  for (const item of items) {
-    const key = `${item.storeId}-${item.productId}`;
-    const existing = groups.get(key);
-    const lot = createLot(item);
-
-    if (!existing) {
-      groups.set(key, mapInventoryItemToAggregate(item));
-    } else {
-      existing.totalQuantity += item.quantity;
-      existing.lots = existing.lots ?? [];
-      existing.lots.push(lot);
-
-      if (
-        item.expiryDate &&
-        (!existing.oldestExpiryDate || item.expiryDate < existing.oldestExpiryDate)
-      ) {
-        existing.oldestExpiryDate = item.expiryDate;
-      }
-
-      const itemStatus = mapBackendStatus(item.status);
-      if (statusSeverity[itemStatus] > statusSeverity[existing.status]) {
-        existing.status = itemStatus;
-      }
-    }
-  }
-
-  const list = Array.from(groups.values());
-  return { list, total: list.length };
 }
 
 export function mapTransactionToHistory(transaction: InventoryTransaction): StockHistory {

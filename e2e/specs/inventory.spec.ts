@@ -10,6 +10,8 @@ async function selectOptionByFieldLabel(page: Page, label: string, option: strin
 }
 
 test.describe('在庫管理', () => {
+  // 集約行の testid サフィックスは summaryKey（"{storeId}-{productId}"）、
+  // ロット操作のサフィックスはロットの在庫レコード ID（lots[].id）を使用する（ADR-011 §2）
   test.beforeEach(async ({ page }) => {
     await login(page);
   });
@@ -52,15 +54,15 @@ test.describe('在庫管理', () => {
 
   test('行を展開してロットが表示される', async ({ page }) => {
     await page.goto('/inventory');
-    await page.click(`[data-testid="${TESTIDS.INVENTORY_ROW_EXPAND}-1"]`);
+    await page.click(`[data-testid="${TESTIDS.INVENTORY_ROW_EXPAND}-1-1"]`);
     await expect(
-      page.locator(`[data-testid="${TESTIDS.INVENTORY_TABLE_ROW}-1"]`).getByText('LOT-001')
+      page.locator(`[data-testid="${TESTIDS.INVENTORY_TABLE_ROW}-1-1"]`).getByText('LOT-001')
     ).toBeVisible();
   });
 
   test('補充ダイアログを開いて登録', async ({ page }) => {
     await page.goto('/inventory');
-    await page.click(`[data-testid="${TESTIDS.INVENTORY_REPLENISH_BUTTON}-1"]`);
+    await page.click(`[data-testid="${TESTIDS.INVENTORY_REPLENISH_BUTTON}-1-1"]`);
     await expect(
       page.locator(`[data-testid="${TESTIDS.INVENTORY_REPLENISH_DIALOG}"]`)
     ).toBeVisible();
@@ -73,7 +75,7 @@ test.describe('在庫管理', () => {
 
   test('履歴ダイアログを開いて閉じる', async ({ page }) => {
     await page.goto('/inventory');
-    await page.click(`[data-testid="${TESTIDS.INVENTORY_HISTORY_BUTTON}-1"]`);
+    await page.click(`[data-testid="${TESTIDS.INVENTORY_HISTORY_BUTTON}-1-1"]`);
     await expect(page.locator(`[data-testid="${TESTIDS.INVENTORY_HISTORY_DIALOG}"]`)).toBeVisible();
     await page.click(`[data-testid="${TESTIDS.INVENTORY_HISTORY_CLOSE}"]`);
     await expect(
@@ -83,7 +85,7 @@ test.describe('在庫管理', () => {
 
   test('廃棄ダイアログを開いて登録', async ({ page }) => {
     await page.goto('/inventory');
-    await page.click(`[data-testid="${TESTIDS.INVENTORY_ROW_EXPAND}-1"]`);
+    await page.click(`[data-testid="${TESTIDS.INVENTORY_ROW_EXPAND}-1-1"]`);
     await page.click(`[data-testid="${TESTIDS.INVENTORY_DISPOSE_BUTTON}-101"]`);
     const dialog = page.locator(`[data-testid="${TESTIDS.INVENTORY_DISPOSE_DIALOG}"]`);
     await expect(dialog).toBeVisible();

@@ -252,17 +252,17 @@
           <td class="domain">inventory</td>
           <td class="field">turnoverRate</td>
           <td>在庫回転率サマリーカードは UI 上 null でハードコード</td>
-          <td>Inventory / InventoryPageItem に turnoverRate?: number を追加し表示に接続</td>
+          <td>対応済み（ISSUE-001）。Backend は summaries の turnoverRate を null で返し、frontend 型は number | null、UI は `-` 表示を維持</td>
           <td><span class="badge both">両方</span></td>
-          <td class="reason">UI 項目が API 応答に無い。backend が値を返すようになるまで placeholder 維持</td>
+          <td class="reason">計算式が業務上確定するまで null 固定（ADR-011 §2/§6）。実計算は別途 ADR で扱う</td>
         </tr>
         <tr>
           <td class="domain">inventory</td>
           <td class="field">Dispose reason</td>
           <td>廃棄ダイアログで reason 選択あり。DisposeDto / InventoryTransaction に reason フィールドがない</td>
-          <td>DisposeDto / InventoryTransaction / InventoryTransactionForm に reason?: string を追加し送信</td>
+          <td>対応済み（ISSUE-001）。廃棄は POST /retail/inventories/{lotId}/discard の {quantity, reason, remarks} 契約へ切替。outbound への note 埋め込みは廃止</td>
           <td><span class="badge both">両方</span></td>
-          <td class="reason">現状は note へ "reason: note" 形式で埋め込むハック。正規化が必要</td>
+          <td class="reason">Backend が数量減算と reason 付き DISPOSAL 履歴を同一トランザクションで登録する（ADR-011 §2）</td>
         </tr>
         <tr>
           <td class="domain">inventory</td>
@@ -276,9 +276,9 @@
           <td class="domain">inventory</td>
           <td class="field">inventoryId (dispose)</td>
           <td>dispose API で lotId を inventoryId として送信</td>
-          <td>backend の語義を確認し、必要なら lotId/inventoryId 分離を明確化</td>
+          <td>対応済み（ISSUE-001）。inventoryId は一貫してロット単位の在庫レコード ID（lots[].id）と確定。集約行は数値 id を持たず summaryKey で識別</td>
           <td><span class="badge backend">Backend</span></td>
-          <td class="reason">lotId と集約在庫 ID の混同リスク。backend 契約を確認</td>
+          <td class="reason">ADR-011 §2 で語義を固定。discard エンドポイントも {inventoryId}=ロット ID で実装済み</td>
         </tr>
         <tr>
           <td class="domain">inventory</td>
@@ -293,11 +293,11 @@
           <td class="field">list response format</td>
           <td>Backend 本来の契約はロット単位 raw 配列。UI・E2E は SKU 集約形式（lots プロパティ付き）を期待</td>
           <td>
-            暫定措置: frontend の aggregateInventoryItems は既に集約形式のレスポンスをパススルーする。<br />
-            最終的には Backend を集約形式 /retail/inventories に統一するか、専用集約エンドポイントを追加する
+            対応済み（ISSUE-001）。集約専用の GET /retail/inventory-summaries を追加し、/retail/inventories はロット単位契約を維持。<br />
+            frontend は summaries を利用しクライアント側でページング。E2E mock もロット正本＋summaries 導出に修正
           </td>
           <td><span class="badge both">両方</span></td>
-          <td class="reason">E2E で集約 ID=1・ロット ID=101 を期待しており、raw 配列では行 ID・ロット ID が一致しなくなる</td>
+          <td class="reason">ADR-011 §2 の追加型拡張で解決。集約行の識別は summaryKey、ロット操作は lots[].id を使用</td>
         </tr>
 
         <!-- transactions -->

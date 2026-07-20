@@ -44,9 +44,12 @@ export interface InventoryLot {
 
 /**
  * 在庫エンティティ(SKU集約)
+ * ADR-011: 集約行は数値 id を持たず、表示上の識別子として summaryKey を使用する。
+ * ロットに対する操作（詳細・更新・廃棄・既存ロットへの補充）は lots[].id を使用する。
  */
 export interface Inventory {
-  id: number;
+  /** 集約行の識別子（"{storeId}-{productId}" 形式） */
+  summaryKey: string;
   storeId: number;
   storeName?: string;
   productId: number;
@@ -64,10 +67,29 @@ export interface Inventory {
   status: InventoryStatusType;
   /** ロット別明細 */
   lots?: InventoryLot[];
-  /** 在庫回転率 */
-  turnoverRate?: number;
+  /** 在庫回転率（計算式未確定のため Backend は null を返す。UI は `-` 表示） */
+  turnoverRate?: number | null;
   createTime?: string;
   updateTime?: string;
+}
+
+/**
+ * Backend GET /api/v1/retail/inventory-summaries のレスポンス項目（店舗・SKU集約）
+ */
+export interface InventorySummaryVO {
+  summaryKey: string;
+  storeId: number;
+  storeName: string;
+  productId: number;
+  productCode: string;
+  productName: string;
+  totalQuantity: number;
+  reorderPoint: number;
+  upperLimit: number;
+  oldestExpiryDate?: string;
+  status: string;
+  lots: InventoryLot[];
+  turnoverRate: number | null;
 }
 
 /**
@@ -145,15 +167,16 @@ export interface ReplenishDto {
 
 /**
  * 廃棄DTO
+ * Backend: POST /api/v1/retail/inventories/{lotId}/discard
+ * lotId はロットの在庫レコード ID（lots[].id）
  */
 export interface DisposeDto {
   lotId: number;
-  storeId: number;
-  productId: number;
-  lotNumber: string;
   quantity: number;
+  /** 廃棄理由（1〜100文字・必須。監査履歴に残る自由記述） */
   reason: string;
-  note?: string;
+  /** 補足（500文字以内・任意） */
+  remarks?: string;
 }
 
 /**

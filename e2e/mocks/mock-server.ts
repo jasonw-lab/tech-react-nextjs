@@ -11,7 +11,10 @@ import {
   mockAlertMonitoring,
   mockStores,
   mockDevices,
-  mockInventory,
+  mockInventoryLots,
+  mockInventoryTransactions,
+  getInventorySummaries,
+  applyInventoryDiscard,
   mockTransactions,
   mockSystemUsers,
   mockRoles,
@@ -604,24 +607,24 @@ const server = createServer(async (req, res) => {
       }
     }
 
-    // Inventory: List with pagination
-    // 本プロジェクトの在庫UIはSKU集約形式を正とするため、Backendからも集約形式を返す
+    // Inventory: Lot list
+    // Backend 契約はロット単位の配列（ADR-011 §2）。集約は /retail/inventory-summaries が返す
     if ((path === '/retail/inventories' || path === '/retail/inventory/page') && method === 'GET') {
       const storeId = url.searchParams.get('storeId') || '';
+      const productId = url.searchParams.get('productId') || '';
       const productName = url.searchParams.get('productName') || '';
-      const status = url.searchParams.get('status') || '';
 
-      let filtered = [...mockInventory];
+      let filtered = [...mockInventoryLots];
       if (storeId) {
         filtered = filtered.filter((i) => String(i.storeId) === storeId);
+      }
+      if (productId) {
+        filtered = filtered.filter((i) => String(i.productId) === productId);
       }
       if (productName) {
         filtered = filtered.filter((i) =>
           i.productName.toLowerCase().includes(productName.toLowerCase())
         );
-      }
-      if (status) {
-        filtered = filtered.filter((i) => i.status === status);
       }
 
       res.writeHead(200);
@@ -629,11 +632,33 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    // Inventory: Single item by ID
+    // Inventory: Store/SKU summaries（ロットから導出。turnoverRate は null）
+    if (path === '/retail/inventory-summaries' && method === 'GET') {
+      const summaries = getInventorySummaries({
+        storeId: url.searchParams.get('storeId') || undefined,
+        productId: url.searchParams.get('productId') || undefined,
+        productName: url.searchParams.get('productName') || undefined,
+        status: url.searchParams.get('status') || undefined,
+      });
+      res.writeHead(200);
+      res.end(apiResponse(summaries));
+      return;
+    }
+
+    // Inventory: Discard（ロット数量減算 + DISPOSAL 取引を記録。400/409 を返し得る）
+    const inventoryDiscardMatch = path.match(/^\/retail\/inventories\/(\d+)\/discard$/);
+    if (inventoryDiscardMatch && method === 'POST') {
+      const result = applyInventoryDiscard(Number(inventoryDiscardMatch[1]), body);
+      res.writeHead(result.status);
+      res.end(JSON.stringify({ code: result.code, msg: result.msg, data: result.data }));
+      return;
+    }
+
+    // Inventory: Single lot by ID
     const inventoryMatch = path.match(/^\/retail\/inventories\/(\d+)$/);
     if (inventoryMatch) {
       const id = Number(inventoryMatch[1]);
-      const inventory = mockInventory.find((i) => i.id === id);
+      const inventory = mockInventoryLots.find((i) => i.id === id);
 
       if (method === 'GET') {
         if (!inventory) {
@@ -669,24 +694,54 @@ const server = createServer(async (req, res) => {
       }
     }
 
+    // Inventory transactions: 共通フィルタ＋ページング（mockInventoryTransactions を参照）
+    const queryInventoryTransactions = (txnTypes?: string[]) => {
+      const pageNum = Number(url.searchParams.get('pageNum')) || 1;
+      const pageSize = Number(url.searchParams.get('pageSize')) || 20;
+      const storeId = url.searchParams.get('storeId') || '';
+      const productId = url.searchParams.get('productId') || '';
+      const lotNumber = url.searchParams.get('lotNumber') || '';
+      const txnType = url.searchParams.get('txnType') || '';
+
+      let filtered = [...mockInventoryTransactions];
+      if (txnTypes) {
+        filtered = filtered.filter((t) => txnTypes.includes(t.txnType));
+      }
+      if (storeId) {
+        filtered = filtered.filter((t) => String(t.storeId) === storeId);
+      }
+      if (productId) {
+        filtered = filtered.filter((t) => String(t.productId) === productId);
+      }
+      if (lotNumber) {
+        filtered = filtered.filter((t) => t.lotNumber === lotNumber);
+      }
+      if (txnType) {
+        filtered = filtered.filter((t) => t.txnType === txnType);
+      }
+
+      const start = (pageNum - 1) * pageSize;
+      return { list: filtered.slice(start, start + pageSize), total: filtered.length };
+    };
+
     // Inventory transactions: history list
     if (path === '/retail/inventory-transactions' && method === 'GET') {
       res.writeHead(200);
-      res.end(apiResponse([]));
+      res.end(apiResponse(mockInventoryTransactions));
       return;
     }
 
     // Inventory transactions: page
     if (path === '/retail/inventory-transactions/page' && method === 'GET') {
       res.writeHead(200);
-      res.end(apiResponse({ list: [], total: 0 }));
+      res.end(apiResponse(queryInventoryTransactions()));
       return;
     }
 
     // Inventory transactions: inbound page
     if (path === '/retail/inventory-transactions/inbound/page' && method === 'GET') {
       res.writeHead(200);
-      res.end(apiResponse({ list: [], total: 0 }));
+      res.end(apiResponse(queryInventoryTransactions(['INBOUND'])));
       return;
     }
 
@@ -697,10 +752,10 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    // Inventory transactions: outbound page
+    // Inventory transactions: outbound page（出庫・廃棄・売上を含む）
     if (path === '/retail/inventory-transactions/outbound/page' && method === 'GET') {
       res.writeHead(200);
-      res.end(apiResponse({ list: [], total: 0 }));
+      res.end(apiResponse(queryInventoryTransactions(['OUTBOUND', 'DISPOSAL', 'SALE'])));
       return;
     }
 
