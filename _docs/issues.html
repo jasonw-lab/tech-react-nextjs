@@ -149,7 +149,7 @@
     <header>
       <h1>機能単位 issue 一覧（UI-first API 整合 / ADR-011）</h1>
       <div class="meta">
-        生成日: 2026-07-19 &nbsp;|&nbsp; 最終更新日: 2026-07-19 &nbsp;|&nbsp;
+        生成日: 2026-07-19 &nbsp;|&nbsp; 最終更新日: 2026-07-20 &nbsp;|&nbsp;
         対象ブランチ: feat/retail-api-integration &nbsp;|&nbsp;
         元資料:
         <a href="./adr/ADR-011-backward-compatible-retail-api-evolution.md">ADR-011</a> /
@@ -167,8 +167,8 @@
     <div class="summary">
       <div class="card"><strong>9</strong><span>総 issue 数</span></div>
       <div class="card"><strong>8</strong><span>open</span></div>
-      <div class="card"><strong>1</strong><span>in_progress</span></div>
-      <div class="card"><strong>0</strong><span>done</span></div>
+      <div class="card"><strong>0</strong><span>in_progress</span></div>
+      <div class="card"><strong>1</strong><span>done</span></div>
     </div>
 
     <div class="legend">
@@ -222,7 +222,7 @@
               <li>E2E mock がロット形式と集約形式を正しいエンドポイントで返し、E2E スイートが green</li>
             </ul>
           </td>
-          <td><span class="badge in_progress">in_progress</span></td>
+          <td><span class="badge done">done</span></td>
           <td>ADR-011 §2、api-modifications.html（inventory）</td>
         </tr>
         <tr>
@@ -455,7 +455,7 @@
         <tr>
           <td class="domain">inventory</td>
           <td class="field">DisposeDto.reason / InventoryTransaction.reason</td>
-          <td>frontend 型・送信は追加済み。Backend の受理・永続化は ISSUE-001 で対応</td>
+          <td>ISSUE-001 対応済み。廃棄は POST /retail/inventories/{lotId}/discard（reason/remarks）へ切替、Backend も受理・永続化済み</td>
         </tr>
         <tr>
           <td class="domain">system/role</td>
@@ -510,6 +510,11 @@
         </tr>
       </thead>
       <tbody>
+        <tr>
+          <td>2026/07/20</td>
+          <td>kimi</td>
+          <td>ISSUE-001（inventory）完了。Backend の inventory-summaries 追加・discard 実装に合わせ、frontend を summaryKey/lots[].id 契約へ切替、E2E mock をロット正本化。lint/build/test:e2e パス（dashboard VRT は時刻依存の既存フレークとして記録）</td>
+        </tr>
         <tr>
           <td>2026/07/19</td>
           <td>kimi</td>

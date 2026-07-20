@@ -5,6 +5,7 @@ import type {
   InventoryListQuery,
   InventoryPageResult,
   InventoryPageItem,
+  InventorySummaryVO,
   CreateInventoryDto,
   UpdateInventoryDto,
   ReplenishDto,
@@ -15,12 +16,13 @@ import type {
   StockHistory,
 } from '../types/inventory';
 import {
-  aggregateInventoryItems,
+  mapSummariesToPage,
   mapInventoryItemToAggregate,
   mapTransactionToHistory,
 } from './inventory-mapper';
 
 const BASE_URL = '/api/proxy/api/v1/retail/inventories';
+const SUMMARY_URL = '/api/proxy/api/v1/retail/inventory-summaries';
 const TXN_URL = '/api/proxy/api/v1/retail/inventory-transactions';
 
 const frontendToBackendStatus: Record<string, string> = {
@@ -33,8 +35,6 @@ const frontendToBackendStatus: Record<string, string> = {
 
 function buildInventoryQueryParams(params: InventoryQuery): URLSearchParams {
   const searchParams = new URLSearchParams();
-  searchParams.set('pageNum', String(params.pageNum));
-  searchParams.set('pageSize', String(params.pageSize));
   if (params.storeId) searchParams.set('storeId', String(params.storeId));
   if (params.productName) searchParams.set('productName', params.productName);
   if (params.status) {
@@ -78,12 +78,16 @@ export const inventoryApiClient = {
 
   /**
    * 在庫一覧取得（ページング）
-   * Backendはロット単位のリストを返すため、SKU単位に集約して返す
+   * GET /retail/inventory-summaries（店舗・SKU集約）を利用する。
+   * Backend は全件配列を返すため、ページングはクライアント側で行う（ADR-011 §2）
    */
   getPage: async (params: InventoryQuery): Promise<InventoryPageResult> => {
     const searchParams = buildInventoryQueryParams(params);
-    const items = await fetchApi<InventoryPageItem[]>(`${BASE_URL}?${searchParams.toString()}`);
-    return aggregateInventoryItems(items);
+    const query = searchParams.toString();
+    const summaries = await fetchApi<InventorySummaryVO[]>(
+      `${SUMMARY_URL}${query ? `?${query}` : ''}`
+    );
+    return mapSummariesToPage(summaries, params.pageNum, params.pageSize);
   },
 
   /**
@@ -144,22 +148,17 @@ export const inventoryApiClient = {
   },
 
   /**
-   * 廃棄記録（出庫）
-   * Backend: POST /api/v1/retail/inventory-transactions/outbound
+   * 廃棄記録
+   * Backend: POST /api/v1/retail/inventories/{lotId}/discard
+   * （lotId はロットの在庫レコード ID。Backend が数量減算と DISPOSAL 履歴登録を行う）
    */
   dispose: async (data: DisposeDto): Promise<void> => {
-    await fetchApi<void>(`${TXN_URL}/outbound`, {
+    await fetchApi<void>(`${BASE_URL}/${data.lotId}/discard`, {
       method: 'POST',
       body: {
-        inventoryId: data.lotId,
-        storeId: data.storeId,
-        productId: data.productId,
-        lotNumber: data.lotNumber,
-        txnType: 'DISPOSAL',
-        quantityDelta: -data.quantity,
-        sourceType: 'MANUAL',
+        quantity: data.quantity,
         reason: data.reason,
-        note: data.note,
+        remarks: data.remarks,
       },
     });
   },

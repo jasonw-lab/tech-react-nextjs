@@ -61,7 +61,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
     productName: initialParams.productName || '',
     status: initialParams.status || '',
   });
-  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
   // Dialogs
   const [replenishTarget, setReplenishTarget] = useState<Inventory | null>(null);
@@ -206,12 +206,12 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
     URL.revokeObjectURL(url);
   };
 
-  const toggleExpand = (id: number) => {
+  const toggleExpand = (key: string) => {
     const newSet = new Set(expandedRows);
-    if (newSet.has(id)) {
-      newSet.delete(id);
+    if (newSet.has(key)) {
+      newSet.delete(key);
     } else {
-      newSet.add(id);
+      newSet.add(key);
     }
     setExpandedRows(newSet);
   };
@@ -380,25 +380,25 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
             )}
             {!isLoading &&
               displayData?.list?.map((item) => {
-                const isExpanded = expandedRows.has(item.id);
+                const isExpanded = expandedRows.has(item.summaryKey);
                 const hasLots = item.lots && item.lots.length > 0;
                 const firstLot = item.lots?.[0];
 
                 return (
-                  <React.Fragment key={item.id}>
+                  <React.Fragment key={item.summaryKey}>
                     {/* Main row */}
                     <TableRow
-                      data-testid={testId(TESTIDS.INVENTORY_TABLE_ROW, item.id)}
+                      data-testid={testId(TESTIDS.INVENTORY_TABLE_ROW, item.summaryKey)}
                       className="hover:bg-muted/50"
                     >
                       <TableCell>
                         {hasLots && (
                           <Button
-                            data-testid={testId(TESTIDS.INVENTORY_ROW_EXPAND, item.id)}
+                            data-testid={testId(TESTIDS.INVENTORY_ROW_EXPAND, item.summaryKey)}
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
-                            onClick={() => toggleExpand(item.id)}
+                            onClick={() => toggleExpand(item.summaryKey)}
                           >
                             {isExpanded ? (
                               <ChevronDown className="h-4 w-4" />
@@ -462,7 +462,10 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Button
-                            data-testid={testId(TESTIDS.INVENTORY_REPLENISH_BUTTON, item.id)}
+                            data-testid={testId(
+                              TESTIDS.INVENTORY_REPLENISH_BUTTON,
+                              item.summaryKey
+                            )}
                             variant="outline"
                             size="sm"
                             onClick={() => setReplenishTarget(item)}
@@ -470,7 +473,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
                             補充
                           </Button>
                           <Button
-                            data-testid={testId(TESTIDS.INVENTORY_HISTORY_BUTTON, item.id)}
+                            data-testid={testId(TESTIDS.INVENTORY_HISTORY_BUTTON, item.summaryKey)}
                             variant="ghost"
                             size="sm"
                             onClick={() => setHistoryTarget(item)}
@@ -484,7 +487,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
                     {/* Expanded lot rows */}
                     {isExpanded &&
                       item.lots?.map((lot) => (
-                        <TableRow key={`${item.id}-${lot.id}`} className="bg-muted/30">
+                        <TableRow key={`${item.summaryKey}-${lot.id}`} className="bg-muted/30">
                           <TableCell></TableCell>
                           <TableCell className="text-muted-foreground text-sm pl-6"></TableCell>
                           <TableCell></TableCell>
