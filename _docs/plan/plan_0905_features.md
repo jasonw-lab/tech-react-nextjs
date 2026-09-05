@@ -78,26 +78,76 @@ app/[locale]/(dashboard)/<domain>/page.tsx   ← Server Component
 
 ## ユニット一覧
 
-| #   | ユニット                     | 種別          | 主対象                                                      | 依存    | 状態 |
-| --- | ---------------------------- | ------------- | ----------------------------------------------------------- | ------- | ---- |
-| U0  | 作業ツリーの確定             | 整理          | 未コミット69ファイル                                        | -       | ⬜   |
-| U1  | import 配置の是正            | 品質(指摘49)  | `lib/api/result.ts`, `eslint.config.mjs`                    | U0      | ⬜   |
-| U2  | E2E 非決定性の解消           | 品質(指摘48)  | `e2e/specs/{dashboard,stores,devices,transactions}.spec.ts` | U0      | ⬜   |
-| U3  | system API クライアント統一  | 不具合修正    | `features/system/lib/*-api.client.ts` 6本                   | U0      | ⬜   |
-| U4  | 辞書項目（dict items）画面   | 機能追加      | `app/[locale]/(dashboard)/system/dict/[dictCode]/`          | U3      | ⬜   |
-| U5  | devices / transactions 導線  | 機能追加      | `components/layout/sidebar.tsx`                             | U0      | ⬜   |
-| U6  | i18n: products（基準実装）   | i18n(指摘25)  | `features/products/`                                        | U0      | ⬜   |
-| U7  | i18n: stores                 | i18n          | `features/stores/`                                          | U6      | ⬜   |
-| U8  | i18n: devices                | i18n          | `features/devices/`                                         | U6      | ⬜   |
-| U9  | i18n: inventory              | i18n          | `features/inventory/`                                       | U6      | ⬜   |
-| U10 | i18n: transactions           | i18n          | `features/transactions/`                                    | U6      | ⬜   |
-| U11 | i18n: alerts                 | i18n          | `features/alerts/`                                          | U6      | ⬜   |
-| U12 | i18n: dashboard              | i18n          | `features/dashboard/`                                       | U2, U6  | ⬜   |
-| U13 | i18n: system                 | i18n          | `features/system/`（23ファイル・最大）                      | U3, U6  | ⬜   |
-| U14 | feature 間 import 境界の強制 | 品質(0710#12) | `eslint.config.mjs`, `features/*/index.ts`                  | U6〜U13 | ⬜   |
-| U15 | WS チケットの残リスク明文化  | 設計(0710#5)  | `_docs/adr/ADR-005-stomp-realtime.md`                       | -       | ⬜   |
+定義（着手中に書き換えない表）。
 
-完了したユニットは「状態」列を ✅ に更新すること。
+| #   | ユニット                     | 種別          | 主対象                                                      | 依存    |
+| --- | ---------------------------- | ------------- | ----------------------------------------------------------- | ------- |
+| U0  | 作業ツリーの確定             | 整理          | 未コミットの作業ツリー全体                                  | -       |
+| U1  | import 配置の是正            | 品質(指摘49)  | `lib/api/result.ts`, `eslint.config.mjs`                    | U0      |
+| U2  | E2E 非決定性の解消           | 品質(指摘48)  | `e2e/specs/{dashboard,stores,devices,transactions}.spec.ts` | U0      |
+| U3  | system API クライアント統一  | 不具合修正    | `features/system/lib/*-api.client.ts` 6本                   | U0      |
+| U4  | 辞書項目（dict items）画面   | 機能追加      | `app/[locale]/(dashboard)/system/dict/[dictCode]/`          | U3      |
+| U5  | devices / transactions 導線  | 機能追加      | `components/layout/sidebar.tsx`                             | U0      |
+| U6  | i18n: products（基準実装）   | i18n(指摘25)  | `features/products/`                                        | U0      |
+| U7  | i18n: stores                 | i18n          | `features/stores/`                                          | U6      |
+| U8  | i18n: devices                | i18n          | `features/devices/`                                         | U6      |
+| U9  | i18n: inventory              | i18n          | `features/inventory/`                                       | U6      |
+| U10 | i18n: transactions           | i18n          | `features/transactions/`                                    | U6      |
+| U11 | i18n: alerts                 | i18n          | `features/alerts/`                                          | U6      |
+| U12 | i18n: dashboard              | i18n          | `features/dashboard/`                                       | U2, U6  |
+| U13 | i18n: system                 | i18n          | `features/system/`（23ファイル・最大）                      | U3, U6  |
+| U14 | feature 間 import 境界の強制 | 品質(0710#12) | `eslint.config.mjs`, `features/*/index.ts`                  | U6〜U13 |
+| U15 | WS チケットの残リスク明文化  | 設計(0710#5)  | `_docs/adr/ADR-005-stomp-realtime.md`                       | -       |
+
+---
+
+## 作業状況
+
+**この表が進捗の正本。** 状態が変わったらこの表の該当行だけを書き換え、`scripts/build_plan_html.py --sync` を実行して HTML に反映し、同じコミットに含める。
+
+| #   | 状態     | 進捗 | 更新日 | メモ |
+| --- | -------- | ---- | ------ | ---- |
+| U0  | 未着手   | 0/12 | -      |      |
+| U1  | 未着手   | -    | -      |      |
+| U2  | 未着手   | -    | -      |      |
+| U3  | 未着手   | 0/6  | -      |      |
+| U4  | 未着手   | -    | -      |      |
+| U5  | 未着手   | -    | -      |      |
+| U6  | 未着手   | -    | -      |      |
+| U7  | 未着手   | -    | -      |      |
+| U8  | 未着手   | -    | -      |      |
+| U9  | 未着手   | -    | -      |      |
+| U10 | 未着手   | -    | -      |      |
+| U11 | 未着手   | -    | -      |      |
+| U12 | 未着手   | -    | -      |      |
+| U13 | 未着手   | 0/6  | -      |      |
+| U14 | 未着手   | -    | -      |      |
+| U15 | 未着手   | -    | -      |      |
+
+### 状態の定義
+
+| 状態         | 意味                                                       | 次にすること                     |
+| ------------ | ---------------------------------------------------------- | -------------------------------- |
+| 未着手       | 手を付けていない                                           | 依存ユニットの完了を待つ         |
+| 着手中       | 作業中                                                     | メモに「いま何をしているか」を書く |
+| レビュー待ち | 実装は済んだが受入条件の確認が終わっていない               | 受入条件を上から順に潰す         |
+| 完了         | 受入条件をすべて満たし、コミット済み                       | 次のユニットへ                   |
+| 保留         | ブロックされて進められない                                 | **メモにブロック理由を必ず書く** |
+
+### 記入ルール
+
+- **状態**: 上表の5語のいずれか。それ以外を書かない
+- **進捗**: サブタスクがあるユニットのみ `済/全` 形式（U0 は12コミット、U3 は6ファイル、U13 は6機能）。無ければ `-`
+- **更新日**: `YYYY-MM-DD`。状態を変えた日
+- **メモ**: 着手中なら作業内容、保留ならブロック理由。完了時は空でよい
+- 同時に「着手中」にするユニットは**1つまで**。並行して進めない
+
+反映と検証:
+
+```bash
+python3 scripts/build_plan_html.py --check   # 表記ゆれ・記入漏れを検出
+python3 scripts/build_plan_html.py --sync    # この表を HTML へ反映（prettier 整形まで実行）
+```
 
 ---
 

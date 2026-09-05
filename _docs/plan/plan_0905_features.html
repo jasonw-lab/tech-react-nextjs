@@ -841,14 +841,20 @@
             </p>
           </div>
           <dl class="stat-card">
-            <div>
-              <dt>ユニット総数</dt>
-              <dd>16</dd>
-            </div>
+            <!-- PLAN:STATS -->
             <div>
               <dt>完了</dt>
+              <dd>0 / 16</dd>
+            </div>
+            <div>
+              <dt>進行中</dt>
               <dd>0</dd>
             </div>
+            <div>
+              <dt>残り</dt>
+              <dd>16</dd>
+            </div>
+            <!-- /PLAN:STATS -->
           </dl>
         </header>
 
@@ -861,6 +867,13 @@
           <p class="category-lead">
             何を・どの順で・どこまでやれば終わりかを先に押さえる。個別ユニットの詳細は次のカテゴリ以降。
           </p>
+
+          <!-- PLAN:CURRENT -->
+          <div class="callout callout-primary">
+            <h4>いま着手中のユニットはありません</h4>
+            <p>次に着手するのは <strong>U0 作業ツリーの確定</strong>（整理）。</p>
+          </div>
+          <!-- /PLAN:CURRENT -->
 
           <h2 class="issue-title" id="cat-1-issue-1">ユニット一覧</h2>
 
@@ -881,121 +894,174 @@
                   <th>種別</th>
                   <th>依存</th>
                   <th>状態</th>
+                  <th>進捗</th>
+                  <th>更新日</th>
+                  <th>メモ</th>
                 </tr>
               </thead>
               <tbody>
+                <!-- PLAN:TABLE -->
                 <tr>
                   <td>U0</td>
                   <td>作業ツリーの確定</td>
                   <td>整理</td>
                   <td>-</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>0/12</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U1</td>
                   <td>import 配置の是正</td>
-                  <td>品質 / 指摘49</td>
+                  <td>品質(指摘49)</td>
                   <td>U0</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U2</td>
                   <td>E2E 非決定性の解消</td>
-                  <td>品質 / 指摘48</td>
+                  <td>品質(指摘48)</td>
                   <td>U0</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U3</td>
                   <td>system API クライアント統一</td>
                   <td>不具合修正</td>
                   <td>U0</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>0/6</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U4</td>
                   <td>辞書項目（dict items）画面</td>
                   <td>機能追加</td>
                   <td>U3</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U5</td>
                   <td>devices / transactions 導線</td>
                   <td>機能追加</td>
                   <td>U0</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U6</td>
                   <td>i18n: products（基準実装）</td>
-                  <td>i18n / 指摘25</td>
+                  <td>i18n(指摘25)</td>
                   <td>U0</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U7</td>
                   <td>i18n: stores</td>
                   <td>i18n</td>
                   <td>U6</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U8</td>
                   <td>i18n: devices</td>
                   <td>i18n</td>
                   <td>U6</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U9</td>
                   <td>i18n: inventory</td>
                   <td>i18n</td>
                   <td>U6</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U10</td>
                   <td>i18n: transactions</td>
                   <td>i18n</td>
                   <td>U6</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U11</td>
                   <td>i18n: alerts</td>
                   <td>i18n</td>
                   <td>U6</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U12</td>
                   <td>i18n: dashboard</td>
                   <td>i18n</td>
                   <td>U2, U6</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U13</td>
                   <td>i18n: system</td>
                   <td>i18n</td>
                   <td>U3, U6</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>0/6</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U14</td>
                   <td>feature 間 import 境界の強制</td>
-                  <td>品質 / 指摘12</td>
-                  <td>U6-U13</td>
-                  <td>未着手</td>
+                  <td>品質(0710#12)</td>
+                  <td>U6〜U13</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
                 <tr>
                   <td>U15</td>
                   <td>WS チケットの残リスク明文化</td>
-                  <td>設計 / 指摘5</td>
+                  <td>設計(0710#5)</td>
                   <td>-</td>
-                  <td>未着手</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
                 </tr>
+                <!-- /PLAN:TABLE -->
               </tbody>
             </table>
           </div>
@@ -1077,6 +1143,8 @@ pnpm dev:all</code></pre>
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U0-a</span>
+              <!-- PLAN:BADGE:U0-a --><span class="badge badge-outline">未着手 0/12</span
+              ><!-- /PLAN:BADGE:U0-a -->
               <span class="badge badge-outline">整理</span>
               <span class="week-time">依存なし</span>
             </div>
@@ -1178,6 +1246,8 @@ return useQuery({
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U0-b</span>
+              <!-- PLAN:BADGE:U0-b --><span class="badge badge-outline">未着手 0/12</span
+              ><!-- /PLAN:BADGE:U0-b -->
               <span class="badge badge-outline">整理</span>
               <span class="week-time">10コミット</span>
             </div>
@@ -1336,6 +1406,8 @@ git status --porcelain</code></pre>
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U1</span>
+              <!-- PLAN:BADGE:U1 --><span class="badge badge-outline">未着手</span
+              ><!-- /PLAN:BADGE:U1 -->
               <span class="badge badge-outline">品質 / 指摘49</span>
               <span class="week-time">依存: U0</span>
             </div>
@@ -1398,6 +1470,8 @@ git status --porcelain</code></pre>
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U2</span>
+              <!-- PLAN:BADGE:U2 --><span class="badge badge-outline">未着手</span
+              ><!-- /PLAN:BADGE:U2 -->
               <span class="badge badge-outline">品質 / 指摘48</span>
               <span class="week-time">依存: U0</span>
             </div>
@@ -1503,6 +1577,8 @@ git status --porcelain</code></pre>
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U3</span>
+              <!-- PLAN:BADGE:U3 --><span class="badge badge-outline">未着手 0/6</span
+              ><!-- /PLAN:BADGE:U3 -->
               <span class="badge badge-default">不具合修正</span>
               <span class="week-time">依存: U0</span>
             </div>
@@ -1619,6 +1695,8 @@ export async function createDict(data: DictForm): Promise&lt;void&gt; {
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U4</span>
+              <!-- PLAN:BADGE:U4 --><span class="badge badge-outline">未着手</span
+              ><!-- /PLAN:BADGE:U4 -->
               <span class="badge badge-outline">機能追加</span>
               <span class="week-time">依存: U3</span>
             </div>
@@ -1703,6 +1781,8 @@ export async function createDict(data: DictForm): Promise&lt;void&gt; {
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U5</span>
+              <!-- PLAN:BADGE:U5 --><span class="badge badge-outline">未着手</span
+              ><!-- /PLAN:BADGE:U5 -->
               <span class="badge badge-outline">機能追加</span>
               <span class="week-time">依存: U0</span>
             </div>
@@ -1783,6 +1863,8 @@ export async function createDict(data: DictForm): Promise&lt;void&gt; {
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U6-U13</span>
+              <!-- PLAN:BADGE:U6-U13 --><span class="badge badge-outline">0/8 完了</span
+              ><!-- /PLAN:BADGE:U6-U13 -->
               <span class="badge badge-outline">i18n / 指摘25</span>
               <span class="week-time">8ユニット</span>
             </div>
@@ -1994,6 +2076,8 @@ node -e "const a=require('./messages/ja.json'),b=require('./messages/en.json');c
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U14</span>
+              <!-- PLAN:BADGE:U14 --><span class="badge badge-outline">未着手</span
+              ><!-- /PLAN:BADGE:U14 -->
               <span class="badge badge-outline">品質 / 指摘12</span>
               <span class="week-time">依存: U6-U13</span>
             </div>
@@ -2083,6 +2167,8 @@ node -e "const a=require('./messages/ja.json'),b=require('./messages/en.json');c
           <div class="week-head">
             <div class="week-meta">
               <span class="week-id">U15</span>
+              <!-- PLAN:BADGE:U15 --><span class="badge badge-outline">未着手</span
+              ><!-- /PLAN:BADGE:U15 -->
               <span class="badge badge-outline">設計 / 指摘5</span>
               <span class="week-time">依存なし</span>
             </div>
