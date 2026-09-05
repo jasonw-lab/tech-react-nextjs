@@ -251,30 +251,43 @@ def render_group_badge(plan, ids):
     return '<span class="badge %s">%d/%d 完了</span>' % (BADGE_CLASS[status], done, len(members))
 
 
+def block_pattern(name):
+    return re.compile(
+        re.escape('<!-- %s -->' % name) + r'(.*?)' + re.escape('<!-- /%s -->' % name), re.S
+    )
+
+
 def replace_block(doc, name, body):
-    """<!-- NAME --> ... </dl> のような自己終端アンカーではなく、開始/終了で囲む。"""
-    start = '<!-- %s -->' % name
-    end = '<!-- /%s -->' % name
-    if start not in doc:
-        raise PlanError('アンカー %s が HTML に無い' % start)
-    if end in doc:
-        pattern = re.compile(re.escape(start) + r'.*?' + re.escape(end), re.S)
-        return pattern.sub(lambda _: '%s\n%s\n%s' % (start, body, end), doc, count=1)
-    # 終了アンカーが無い場合は、次に現れる閉じタグの直前までを本文とみなす
-    i = doc.index(start) + len(start)
-    j = doc.index('\n', i)
-    return doc[: i] + '\n' + body + '\n' + doc[j:].lstrip('\n')
+    m = block_pattern(name).search(doc)
+    if not m:
+        raise PlanError('アンカー <!-- %s --> ... <!-- /%s --> が HTML に無い' % (name, name))
+    return doc[: m.start()] + '<!-- %s -->\n%s\n<!-- /%s -->' % (name, body, name) + doc[m.end():]
 
 
-def sync(plan):
-    doc = open(HTML, encoding='utf-8').read()
+def extract_block(doc, name):
+    m = block_pattern(name).search(doc)
+    if not m:
+        raise PlanError('アンカー <!-- %s --> ... <!-- /%s --> が HTML に無い' % (name, name))
+    return m.group(1)
 
-    for name, body in (
-        ('PLAN:STATS', render_stats(plan)),
-        ('PLAN:CURRENT', render_current(plan)),
-        ('PLAN:TABLE', render_table(plan)),
-    ):
-        doc = replace_block(doc, name, body)
+
+def normalize(fragment):
+    """prettier の折り返し差を無視して中身だけを比べる。
+
+    prettier は閉じタグを `</span\\n  >` のように折ることがあるので、
+    タグ内の改行・タグ間の空白をすべて畳んでから比較する。
+    """
+    s = re.sub(r'\s+', ' ', fragment)
+    s = re.sub(r'\s+>', '>', s)
+    s = re.sub(r'>\s+<', '><', s)
+    return s.strip()
+
+
+def blocks_for(plan, doc):
+    """(アンカー名, 期待する中身) の一覧。sync と check で同じ定義を使う。"""
+    yield 'PLAN:STATS', render_stats(plan)
+    yield 'PLAN:CURRENT', render_current(plan)
+    yield 'PLAN:TABLE', render_table(plan)
 
     by_id = {u['id']: u for u in plan}
     for anchor in sorted(set(re.findall(r'<!-- PLAN:BADGE:([^ ]+) -->', doc))):
@@ -286,13 +299,23 @@ def sync(plan):
             badge = render_badge(by_id[anchor])
         else:
             raise PlanError('アンカー PLAN:BADGE:%s に対応するユニットが無い' % anchor)
-        doc = re.sub(
-            r'<!-- PLAN:BADGE:%s -->.*?<!-- /PLAN:BADGE:%s -->' % (re.escape(anchor), re.escape(anchor)),
-            lambda _, b=badge, a=anchor: '<!-- PLAN:BADGE:%s -->%s<!-- /PLAN:BADGE:%s -->' % (a, b, a),
-            doc,
-            flags=re.S,
-        )
+        yield 'PLAN:BADGE:%s' % anchor, badge
 
+
+def check_synced(plan):
+    """HTML が作業状況表の内容と一致しているかを見る（--sync のかけ忘れ検出）。"""
+    doc = open(HTML, encoding='utf-8').read()
+    stale = []
+    for name, body in blocks_for(plan, doc):
+        if normalize(extract_block(doc, name)) != normalize(body):
+            stale.append(name)
+    return stale
+
+
+def sync(plan):
+    doc = open(HTML, encoding='utf-8').read()
+    for name, body in blocks_for(plan, doc):
+        doc = replace_block(doc, name, body)
     open(HTML, 'w', encoding='utf-8').write(doc)
     format_html()
 
@@ -341,8 +364,19 @@ def main():
             print('NG %s' % err)
             return 1
         print('synced %s (%s)' % (os.path.relpath(HTML, ROOT), summary))
-    else:
-        print('OK %d ユニット (%s)' % (len(plan), summary))
+        return 0
+
+    try:
+        stale = check_synced(plan)
+    except PlanError as err:
+        print('NG %s' % err)
+        return 1
+    if stale:
+        print('NG HTML が作業状況表と食い違っている: %s' % ', '.join(stale))
+        print('   `python3 scripts/build_plan_html.py --sync` を実行してコミットに含めること')
+        return 1
+
+    print('OK %d ユニット (%s) / HTML 同期済み' % (len(plan), summary))
     return 0
 
 

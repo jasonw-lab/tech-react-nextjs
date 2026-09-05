@@ -50,14 +50,14 @@ app/[locale]/(dashboard)/<domain>/page.tsx   ← Server Component
 
 ### 再利用する既存部品（新規に作らないこと）
 
-| 部品                                | 場所                                | 役割                                                                                     |
-| ----------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| `fetchApi`                          | `lib/api/client.ts`                 | CSRF ヘッダ自動付与 / 401 単一フライトリフレッシュ / timeout 30s / GET・HEAD 限定リトライ / `responseSchema` による Zod 検証 |
-| `unwrapApiResponse`                 | `lib/api/result.ts`                 | `{code,msg,data}` エンベロープの解除・Zod 検証・Sentry 通知                              |
-| `fetchFromBackend`                  | `lib/api/server.ts`                 | Server Component 用の Backend 直接 fetch                                                  |
-| `useTableQueryParams` / `positiveInteger` | `lib/hooks/use-table-query-params.ts` | テーブルの検索条件を URL に同期する                                                |
-| `TESTIDS` / `testId()`              | `lib/testing/testids.ts`            | E2E セレクタ。**本番コードから `@/e2e/testids` を import するのは ESLint で禁止済み**     |
-| `clearClientSession`                | `lib/auth/session-client.ts`        | ログアウト時のクライアント状態破棄                                                        |
+| 部品                                      | 場所                                  | 役割                                                                                                                         |
+| ----------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `fetchApi`                                | `lib/api/client.ts`                   | CSRF ヘッダ自動付与 / 401 単一フライトリフレッシュ / timeout 30s / GET・HEAD 限定リトライ / `responseSchema` による Zod 検証 |
+| `unwrapApiResponse`                       | `lib/api/result.ts`                   | `{code,msg,data}` エンベロープの解除・Zod 検証・Sentry 通知                                                                  |
+| `fetchFromBackend`                        | `lib/api/server.ts`                   | Server Component 用の Backend 直接 fetch                                                                                     |
+| `useTableQueryParams` / `positiveInteger` | `lib/hooks/use-table-query-params.ts` | テーブルの検索条件を URL に同期する                                                                                          |
+| `TESTIDS` / `testId()`                    | `lib/testing/testids.ts`              | E2E セレクタ。**本番コードから `@/e2e/testids` を import するのは ESLint で禁止済み**                                        |
+| `clearClientSession`                      | `lib/auth/session-client.ts`          | ログアウト時のクライアント状態破棄                                                                                           |
 
 ### i18n の作法
 
@@ -103,36 +103,36 @@ app/[locale]/(dashboard)/<domain>/page.tsx   ← Server Component
 
 ## 作業状況
 
-**この表が進捗の正本。** 状態が変わったらこの表の該当行だけを書き換え、`scripts/build_plan_html.py --sync` を実行して HTML に反映し、同じコミットに含める。
+**この表が進捗の正本。** 更新のタイミングは「実装をコミットした直後」と「PR を出した直後」。手順は下の「更新フロー」を参照。
 
-| #   | 状態     | 進捗 | 更新日 | メモ |
-| --- | -------- | ---- | ------ | ---- |
-| U0  | 未着手   | 0/12 | -      |      |
-| U1  | 未着手   | -    | -      |      |
-| U2  | 未着手   | -    | -      |      |
-| U3  | 未着手   | 0/6  | -      |      |
-| U4  | 未着手   | -    | -      |      |
-| U5  | 未着手   | -    | -      |      |
-| U6  | 未着手   | -    | -      |      |
-| U7  | 未着手   | -    | -      |      |
-| U8  | 未着手   | -    | -      |      |
-| U9  | 未着手   | -    | -      |      |
-| U10 | 未着手   | -    | -      |      |
-| U11 | 未着手   | -    | -      |      |
-| U12 | 未着手   | -    | -      |      |
-| U13 | 未着手   | 0/6  | -      |      |
-| U14 | 未着手   | -    | -      |      |
-| U15 | 未着手   | -    | -      |      |
+| #   | 状態   | 進捗 | 更新日 | メモ |
+| --- | ------ | ---- | ------ | ---- |
+| U0  | 未着手 | 0/12 | -      |      |
+| U1  | 未着手 | -    | -      |      |
+| U2  | 未着手 | -    | -      |      |
+| U3  | 未着手 | 0/6  | -      |      |
+| U4  | 未着手 | -    | -      |      |
+| U5  | 未着手 | -    | -      |      |
+| U6  | 未着手 | -    | -      |      |
+| U7  | 未着手 | -    | -      |      |
+| U8  | 未着手 | -    | -      |      |
+| U9  | 未着手 | -    | -      |      |
+| U10 | 未着手 | -    | -      |      |
+| U11 | 未着手 | -    | -      |      |
+| U12 | 未着手 | -    | -      |      |
+| U13 | 未着手 | 0/6  | -      |      |
+| U14 | 未着手 | -    | -      |      |
+| U15 | 未着手 | -    | -      |      |
 
 ### 状態の定義
 
-| 状態         | 意味                                                       | 次にすること                     |
-| ------------ | ---------------------------------------------------------- | -------------------------------- |
-| 未着手       | 手を付けていない                                           | 依存ユニットの完了を待つ         |
-| 着手中       | 作業中                                                     | メモに「いま何をしているか」を書く |
-| レビュー待ち | 実装は済んだが受入条件の確認が終わっていない               | 受入条件を上から順に潰す         |
-| 完了         | 受入条件をすべて満たし、コミット済み                       | 次のユニットへ                   |
-| 保留         | ブロックされて進められない                                 | **メモにブロック理由を必ず書く** |
+| 状態         | 意味                                         | 次にすること                       |
+| ------------ | -------------------------------------------- | ---------------------------------- |
+| 未着手       | 手を付けていない                             | 依存ユニットの完了を待つ           |
+| 着手中       | 作業中                                       | メモに「いま何をしているか」を書く |
+| レビュー待ち | 実装は済んだが受入条件の確認が終わっていない | 受入条件を上から順に潰す           |
+| 完了         | 受入条件をすべて満たし、コミット済み         | 次のユニットへ                     |
+| 保留         | ブロックされて進められない                   | **メモにブロック理由を必ず書く**   |
 
 ### 記入ルール
 
@@ -142,11 +142,47 @@ app/[locale]/(dashboard)/<domain>/page.tsx   ← Server Component
 - **メモ**: 着手中なら作業内容、保留ならブロック理由。完了時は空でよい
 - 同時に「着手中」にするユニットは**1つまで**。並行して進めない
 
-反映と検証:
+### 更新フロー
+
+状態更新は**実装コミットに混ぜない**。実装の差分と進捗メモが同じコミットに入ると、レビュー時に本質的な変更が埋もれる。
+
+**1. ユニットに着手するとき**
 
 ```bash
-python3 scripts/build_plan_html.py --check   # 表記ゆれ・記入漏れを検出
-python3 scripts/build_plan_html.py --sync    # この表を HTML へ反映（prettier 整形まで実行）
+# 作業状況表: 該当行を「着手中」にし、更新日とメモ（いま何をしているか）を書く
+python3 scripts/build_plan_html.py --sync
+git commit -m "docs(plan): start U3" -- _docs/plan/
+```
+
+**2. 実装をコミットした直後**
+
+```bash
+# まず実装そのものをコミットする（1ユニット1コミット）
+git commit -m "fix(system): route system api clients through fetchApi"
+
+# 続けて状態を「レビュー待ち」or「完了」にし、進捗を更新する
+python3 scripts/build_plan_html.py --sync
+git commit -m "docs(plan): mark U3 done" -- _docs/plan/
+```
+
+サブタスクのあるユニット（U0 / U3 / U13）は、途中のコミットごとに進捗だけ進めてよい（`3/12` → `4/12`）。その場合も状態更新は別コミットにする。
+
+**3. PR を出した直後**
+
+- 残っている「着手中」を実態に合わせる（PR に含めたユニットは「レビュー待ち」へ）
+- `--sync` してコミットし、PR に push する
+- PR 本文の冒頭に現在のサマリーを貼る（例: `完了 4/16 ／ レビュー待ち U3 ／ 保留 なし`）
+
+**4. どのタイミングでも、コミット前に必ず検査する**
+
+```bash
+python3 scripts/build_plan_html.py --check
+```
+
+`--check` は表記ゆれ・記入漏れ・依存順の違反に加えて、**`--sync` のかけ忘れ（HTML が表と食い違っている状態）** も検出する。
+
+```bash
+python3 scripts/build_plan_html.py --sync    # 表を HTML へ反映（prettier 整形まで実行）
 ```
 
 ---
@@ -159,11 +195,11 @@ python3 scripts/build_plan_html.py --sync    # この表を HTML へ反映（pre
 
 作業ツリーには**デバッグ用の残骸**が混ざっている。分割コミットの前に戻すこと。
 
-| 対象 | 内容 | 対応 |
-| --- | --- | --- |
-| `features/products/hooks/use-products.ts` | `console.log` 10箇所（`[useProducts Hook]` 等）＋未使用 import `Product` | デバッグ行を全て削除し、HEAD の状態に戻す |
-| `features/products/components/product-table-client.tsx` | `console.log` 3箇所（`[ProductTableClient]` 等） | 同上。ただし `catch (error)` → `console.error` への変更は残してよいか判断する |
-| `app/[locale]/(dashboard)/products/page.tsx` | `{ searchParams }` → `{searchParams}` の整形崩れのみ | HEAD に戻す |
+| 対象                                                    | 内容                                                                     | 対応                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `features/products/hooks/use-products.ts`               | `console.log` 10箇所（`[useProducts Hook]` 等）＋未使用 import `Product` | デバッグ行を全て削除し、HEAD の状態に戻す                                     |
+| `features/products/components/product-table-client.tsx` | `console.log` 3箇所（`[ProductTableClient]` 等）                         | 同上。ただし `catch (error)` → `console.error` への変更は残してよいか判断する |
+| `app/[locale]/(dashboard)/products/page.tsx`            | `{ searchParams }` → `{searchParams}` の整形崩れのみ                     | HEAD に戻す                                                                   |
 
 確認コマンド:
 
@@ -177,18 +213,18 @@ npx next lint --file features/products/hooks/use-products.ts --file features/pro
 
 残りを以下の粒度で分割コミットする。
 
-| #   | コミットメッセージ                                            | 含めるファイル                                                                                                                                                                                                                                |
-| --- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `feat(deploy): add standalone build, Dockerfile and liveness endpoint` | `Dockerfile`, `.dockerignore`, `next.config.ts`, `app/api/live/route.ts`, `lib/cache/redis.ts`, `lib/security/rate-limit.ts`, `lib/ws/ticket-store.ts`, **`app/api/ws/connect/route.ts`**（ticket-store の async 化に追随）, `app/api/auth/ws-ticket/route.ts`, `lib/env/server.ts`, `.env.example`, `_docs/adr/ADR-012-container-deployment.md` |
-| 2   | `fix(api): limit network retry to idempotent methods`         | `lib/api/client.ts`, `lib/api/client.test.ts`                                                                                                                                                                                                  |
-| 3   | `feat(api): validate auth and transaction responses with Zod` | `lib/api/result.ts`, **`lib/api/server.ts`**, `types/api.ts`, `lib/auth/current-user.ts`, `lib/auth/refresh.ts`, `lib/auth/refresh.test.ts`, `app/api/auth/{login,me,refresh}/route.ts`, `app/api/proxy/[...path]/route.ts`, `features/transactions/schemas/transaction-schema.ts`, `features/transactions/lib/transaction-api.client.ts`, `_docs/adr/ADR-013-api-contract-validation.md`, `scripts/generate-api-types.ts`（削除） |
-| 4   | `feat(auth): clear client session on logout and add idle timeout` | `lib/auth/session-client.ts`, `components/providers/session-lifecycle.tsx`, `components/providers/query-provider.tsx`, `components/layout/header.tsx`, `features/alerts/store/*`                                                            |
-| 5   | `fix(store): avoid hydration mismatch with skipHydration`     | `components/providers/app-store-hydration.tsx`, `store/app-store.ts`, `components/layout/sidebar.tsx`, `components/layout/main-content.tsx`, **`app/[locale]/(dashboard)/layout.tsx`**（`AppStoreHydration` のマウント）, **`e2e/specs/layout.spec.ts`**（折りたたみ復元・hydration エラー検証） |
-| 6   | `fix(auth): reject unsafe redirect targets on login`          | **`features/auth/components/login-form.tsx`**（`getSafeRedirectUrl` によるオープンリダイレクト対策）                                                                                                                                            |
-| 7   | `ci: run unit and e2e tests in pipelines`                     | `.github/workflows/ci.yml`, `.github/workflows/pr-check.yml`, `package.json`, `.codex/agents/test-runner.toml`                                                                                                                                 |
-| 8   | `feat(inventory): add inventory registration page`            | `app/[locale]/(dashboard)/inventory/new/`, `features/inventory/components/inventory-form.tsx`, `features/inventory/schemas/inventory-schema.ts`, `features/inventory/components/inventory-table-client.tsx`, `lib/testing/testids.ts`, `e2e/specs/inventory.spec.ts` |
-| 9   | `test: add unit tests and navigation e2e coverage`            | `lib/auth/authorization.test.ts`, `lib/auth/session-client.test.ts`, `lib/security/csrf.test.ts`, `lib/security/csrf.ts`, **`e2e/specs/navigation.spec.ts`**                                                                                    |
-| 10  | `docs: update ADR, README, AGENTS and review records`         | 残りのドキュメント（`_docs/adr/*.md`, `_docs/rule/`, `_docs/architecture_guide.drawio`, `_docs/認証認可.drawio`, **`_docs/architecture_guide_png/`**, **`_docs/stich-code.html`（削除・約10,900行）**, `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `_review/*`, `scripts/build_adr_html.py`, **`.gitignore`**（`_review` の html 許可リスト更新）, **`public/.gitkeep`**, `TODO-feature-todo.md`（削除）） |
+| #   | コミットメッセージ                                                     | 含めるファイル                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `feat(deploy): add standalone build, Dockerfile and liveness endpoint` | `Dockerfile`, `.dockerignore`, `next.config.ts`, `app/api/live/route.ts`, `lib/cache/redis.ts`, `lib/security/rate-limit.ts`, `lib/ws/ticket-store.ts`, **`app/api/ws/connect/route.ts`**（ticket-store の async 化に追随）, `app/api/auth/ws-ticket/route.ts`, `lib/env/server.ts`, `.env.example`, `_docs/adr/ADR-012-container-deployment.md`                                                                                                                 |
+| 2   | `fix(api): limit network retry to idempotent methods`                  | `lib/api/client.ts`, `lib/api/client.test.ts`                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 3   | `feat(api): validate auth and transaction responses with Zod`          | `lib/api/result.ts`, **`lib/api/server.ts`**, `types/api.ts`, `lib/auth/current-user.ts`, `lib/auth/refresh.ts`, `lib/auth/refresh.test.ts`, `app/api/auth/{login,me,refresh}/route.ts`, `app/api/proxy/[...path]/route.ts`, `features/transactions/schemas/transaction-schema.ts`, `features/transactions/lib/transaction-api.client.ts`, `_docs/adr/ADR-013-api-contract-validation.md`, `scripts/generate-api-types.ts`（削除）                               |
+| 4   | `feat(auth): clear client session on logout and add idle timeout`      | `lib/auth/session-client.ts`, `components/providers/session-lifecycle.tsx`, `components/providers/query-provider.tsx`, `components/layout/header.tsx`, `features/alerts/store/*`                                                                                                                                                                                                                                                                                 |
+| 5   | `fix(store): avoid hydration mismatch with skipHydration`              | `components/providers/app-store-hydration.tsx`, `store/app-store.ts`, `components/layout/sidebar.tsx`, `components/layout/main-content.tsx`, **`app/[locale]/(dashboard)/layout.tsx`**（`AppStoreHydration` のマウント）, **`e2e/specs/layout.spec.ts`**（折りたたみ復元・hydration エラー検証）                                                                                                                                                                 |
+| 6   | `fix(auth): reject unsafe redirect targets on login`                   | **`features/auth/components/login-form.tsx`**（`getSafeRedirectUrl` によるオープンリダイレクト対策）                                                                                                                                                                                                                                                                                                                                                             |
+| 7   | `ci: run unit and e2e tests in pipelines`                              | `.github/workflows/ci.yml`, `.github/workflows/pr-check.yml`, `package.json`, `.codex/agents/test-runner.toml`                                                                                                                                                                                                                                                                                                                                                   |
+| 8   | `feat(inventory): add inventory registration page`                     | `app/[locale]/(dashboard)/inventory/new/`, `features/inventory/components/inventory-form.tsx`, `features/inventory/schemas/inventory-schema.ts`, `features/inventory/components/inventory-table-client.tsx`, `lib/testing/testids.ts`, `e2e/specs/inventory.spec.ts`                                                                                                                                                                                             |
+| 9   | `test: add unit tests and navigation e2e coverage`                     | `lib/auth/authorization.test.ts`, `lib/auth/session-client.test.ts`, `lib/security/csrf.test.ts`, `lib/security/csrf.ts`, **`e2e/specs/navigation.spec.ts`**                                                                                                                                                                                                                                                                                                     |
+| 10  | `docs: update ADR, README and review records`                          | 残りのドキュメント（`_docs/adr/*.md`, `_docs/rule/`, `_docs/architecture_guide.drawio`, `_docs/認証認可.drawio`, **`_docs/architecture_guide_png/`**, **`_docs/stich-code.html`（削除・約10,900行）**, `README.md`, `CONTRIBUTING.md`, `_review/*`, `scripts/build_adr_html.py`, **`.gitignore`**（`_review` の html 許可リスト更新）, **`public/.gitkeep`**, `TODO-feature-todo.md`（削除））。※ `AGENTS.md` は進捗管理ルールの追記時にコミット済みなので対象外 |
 
 補足:
 
@@ -377,15 +413,15 @@ CI=true pnpm exec playwright test e2e/specs/dashboard.spec.ts e2e/specs/stores.s
 
 ### ユニットごとの規模と補足
 
-| ユニット | 機能         | 対象ファイル数 | 補足                                                                                              |
-| -------- | ------------ | -------------: | ------------------------------------------------------------------------------------------------- |
-| U6       | products     |              7 | **基準実装。方式をここで確定させ、`CONTRIBUTING.md` に「i18n の書き方」節を1つ追記する**          |
-| U7       | stores       |              7 | ステータス表記（稼働中 / メンテナンス中 / 停止中）のキーは既存                                     |
-| U8       | devices      |              7 | U5 でサイドバーに載るので、そのタイミングで表記の整合を取る                                        |
-| U9       | inventory    |             10 | U0 でコミットする `inventory-form.tsx` / `inventory-schema.ts` の日本語も対象                      |
-| U10      | transactions |              6 | CSV エクスポートのヘッダ文言も対象                                                                 |
-| U11      | alerts       |              4 | STOMP 接続状態の表示文言を含む                                                                     |
-| U12      | dashboard    |              4 | 挨拶文（`welcome-message.tsx` の `getGreeting()`）は U2 の VRT 時刻固定と整合を取る。**ja の文言は変えない** |
+| ユニット | 機能         | 対象ファイル数 | 補足                                                                                                                         |
+| -------- | ------------ | -------------: | ---------------------------------------------------------------------------------------------------------------------------- |
+| U6       | products     |              7 | **基準実装。方式をここで確定させ、`CONTRIBUTING.md` に「i18n の書き方」節を1つ追記する**                                     |
+| U7       | stores       |              7 | ステータス表記（稼働中 / メンテナンス中 / 停止中）のキーは既存                                                               |
+| U8       | devices      |              7 | U5 でサイドバーに載るので、そのタイミングで表記の整合を取る                                                                  |
+| U9       | inventory    |             10 | U0 でコミットする `inventory-form.tsx` / `inventory-schema.ts` の日本語も対象                                                |
+| U10      | transactions |              6 | CSV エクスポートのヘッダ文言も対象                                                                                           |
+| U11      | alerts       |              4 | STOMP 接続状態の表示文言を含む                                                                                               |
+| U12      | dashboard    |              4 | 挨拶文（`welcome-message.tsx` の `getGreeting()`）は U2 の VRT 時刻固定と整合を取る。**ja の文言は変えない**                 |
 | U13      | system       |             23 | 最大。user / role / menu / dept / dict / log でさらに分割コミットしてよい。`system` namespace はサブキーが薄いので追加が多い |
 
 ### 各ユニットの受入条件
@@ -419,6 +455,7 @@ feature 間の依存が無制限になっており、モジュール境界が壊
 - `eslint.config.mjs` の `no-restricted-imports` に、他 feature の深い階層（`@/features/*/components/*` 等）への import を禁止するパターンを追加する。公開 API（`@/features/<domain>`）経由のみ許可する
 - 既存の違反を解消する。**判明している違反**: `features/inventory/components/inventory-form.tsx` が `@/features/stores/hooks/use-stores` と `@/features/products/hooks/use-products` を深い階層で import している
 - `index.ts` が無い feature（products / auth / alerts / dashboard）に公開 API として `index.ts` を追加し、他 feature が必要とするものだけを re-export する（既に `index.ts` があるのは devices / inventory / stores / system / transactions）
+
 ### スコープの但し書き（重要）
 
 0710 指摘12 は**2論点**を含む。
@@ -476,7 +513,8 @@ feature 間の依存が無制限になっており、モジュール境界が壊
   - author / committer は人間の値のままにする（`git config user.name` / `user.email` を変更しない）
 - **スコープ**: 1ユニットの範囲を超える「ついで修正」をしない。気付いた別問題は本ファイル末尾の「追加で見つかった課題」に追記して次ユニット化する
 - **レビュー記録**: 既存レビュー指摘に対応したら、`_review/` の**元ファイル末尾**に追記する。**新規レビューファイルは作らない**
-- **進捗**: 完了ユニットは「ユニット一覧」の状態列を ✅ に更新する
+- **進捗**: 「作業状況」表を更新して `--sync` する。タイミングと手順は同節の「更新フロー」に従う（実装コミットには混ぜない）
+- **plan の本数**: この計画は md と HTML を**各1本だけ**維持する。新しい計画に差し替えるときは古い md / HTML を削除する（複数の plan を並存させない）
 
 ### レビュー記録の書式
 

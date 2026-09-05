@@ -91,7 +91,7 @@ messages/
 └── en.json
 
 e2e/
-├── specs/                     # Playwright テスト (5 spec)
+├── specs/                     # Playwright テスト (14 spec)
 ├── mocks/                     # MSW Standalone Mock Server
 │   ├── mock-server.ts
 │   └── handlers/
@@ -100,7 +100,7 @@ e2e/
 └── playwright.config.ts       # 注意: ルートの playwright.config.ts が実際に使用される
 
 _docs/
-├── adr/                       # Architecture Decision Records (8件)
+├── adr/                       # Architecture Decision Records (ADR-000〜013)
 ├── e2e-test-policy.md         # E2E テスト方針書
 ├── architecture.drawio
 └── security.drawio
@@ -197,15 +197,15 @@ Browser (React 19)
   - Server: `features/<domain>/lib/*-api.server.ts` → `fetchFromBackend`
   - Client: `features/<domain>/lib/*-api.client.ts` → `fetchApi`
 - **バリデーション**: Zod スキーマは `features/<domain>/schemas/` に配置します。
-- **フォーマット**: Prettier は現状導入されていません。`pnpm lint` で ESLint のみ確認できます。
+- **フォーマット**: Prettier 導入済み。`pnpm format` で整形、`pnpm format:check` で確認します。pre-commit でも `prettier --write` が走ります。
 
 ## テスト戦略
 
-- **E2E のみ**: ユニットテスト・コンポーネントテストは未導入です。
-- **テストファイル**: `e2e/specs/*.spec.ts`（auth, dashboard, navigation, products, security-headers, accessibility）。
+- **E2E 中心 + 薄いユニット層**: `pnpm test:unit`（`tsx --test "**/*.test.ts"`）で `lib/` 配下のユニットテストを実行します。コンポーネントテスト（Testing Library）は未導入です。
+- **テストファイル**: `e2e/specs/*.spec.ts`（auth, dashboard, navigation, layout, products, products-crud, stores, devices, inventory, transactions, alerts, system, security-headers, accessibility）。
 - **モック**: `e2e/mocks/mock-server.ts` で Standalone HTTP Server を起動し、Backend API を模倣します。
 - **ログイン**: `e2e/fixtures/auth.ts` の `login(page)` ヘルパーを使用します。
-- **セレクタ方針**: `e2e/testids.ts` に data-testid 定数を一元管理し、コンポーネントとテストで共有します。
+- **セレクタ方針**: data-testid 定数を一元管理します。本番コードは `lib/testing/testids.ts`、E2E spec は `e2e/testids.ts` から import します。
 - **VRT**: ダッシュボード・商品一覧ページでスクリーンショット比較を実施しています。モックデータは決定論的に生成し、快照の安定性を保っています。
 - **アクセシビリティ**: `e2e/specs/accessibility.spec.ts` で `@axe-core/playwright` により WCAG 2 AA 違反を検証しています。
 - **カバレッジ**: Playwright 実行時に V8 カバレッジを収集し、閾値を設定しています。
@@ -251,19 +251,127 @@ E2E 実行時は `E2E_PORT` / `MOCK_PORT` でポートを上書き可能です�
 - **コミット内容**: 1 コミット 1 関心事。命令形で記述します。
 - **PR**: 変更内容、影響するルート・機能、関連する Issue/ADR を記載。UI 変更はスクリーンショットを添付。
 - **必須確認**: `pnpm lint` と `pnpm build` はパスさせてください。E2E に影響する変更は `pnpm test:e2e` も確認してください。
+- **進捗の反映**: 実装をコミットした直後と PR を出した直後に、実装計画の作業状況を更新します（次節を参照）。**実装コミットに進捗更新を混ぜないでください。**
+
+## 実装計画と進捗管理
+
+### plan は常に1本だけ
+
+- 実装計画は `_docs/plan/` に **md と HTML を各1本だけ**置きます。現行は `_docs/plan/plan_0905_features.md` と同名の `.html` です。
+- 新しい計画に差し替えるときは、**古い md と HTML を削除**します。過去の計画をリポジトリに残しません（履歴は git にあります）。
+- ファイル名は `plan_MMDD_対象名.md`。HTML は同じ階層・同じ名前で拡張子だけ `.html` にします。
+
+### 正本と生成物
+
+| ファイル                                | 位置づけ                                                          |
+| --------------------------------------- | ----------------------------------------------------------------- |
+| `_docs/plan/plan_*.md` の「作業状況」表 | **進捗の正本。人が書き換えるのはここだけ**                        |
+| `_docs/plan/plan_*.html`                | 生成物。`scripts/build_plan_html.py` がアンカー内だけを書き換える |
+| `scripts/build_plan_html.py`            | 同期スクリプト（`--sync` / `--check`）                            |
+
+HTML の `<style>` / `<script>` は `~/ai-rules/assets/` が正本です。同期スクリプトはこれらに触れません。
+
+### 状態は5値
+
+`未着手` / `着手中` / `レビュー待ち` / `完了` / `保留` のいずれか。同時に「着手中」にできるユニットは1つまで、「保留」はメモにブロック理由が必須です。
+
+### 更新の手順
+
+```bash
+# 1. 実装そのものをコミットする（1ユニット1コミット）
+git commit -m "fix(system): route system api clients through fetchApi"
+
+# 2. 作業状況表の該当行を書き換えてから同期する
+python3 scripts/build_plan_html.py --sync
+
+# 3. 進捗更新は独立したコミットにする
+git commit -m "docs(plan): mark U3 done" -- _docs/plan/
+```
+
+PR を出した直後も同様に、残っている「着手中」を実態に合わせて `--sync` し、PR 本文の冒頭に現在のサマリー（`完了 4/16 ／ レビュー待ち U3 ／ 保留 なし`）を貼ります。
+
+### 検査
+
+```bash
+python3 scripts/build_plan_html.py --check
+```
+
+表記ゆれ・記入漏れ・日付形式・進捗の分母超過・**依存ユニットが未完了のまま先に進んでいないか**・**`--sync` のかけ忘れ**を検出します。コミット前に必ず通してください。
+
+## レビュー対応HTMLレポート
+
+- レビュー指摘対応後にHTMLで対応内容を出力する場合は、`p-html.md` のプロンプト形式に従います。
+- HTMLはレビュー指摘ファイルと同じフォルダ階層・同じ名前で、拡張子だけ `.html` に変更して出力します（例: `_review/foo.md` → `_review/foo.html`）。
+- 左メニューはカテゴリのみの1階層にし、カテゴリ単位で1ページにします。issue単位の移動は右上固定TOCで行います。
+- 各issueは `指摘内容` → `対応理由` → `対応方法` → `主要なコード変更（file単位 / 言語別highlight）` の順に縦並びで記載します。
+- 変更ファイルは全件表示します。判断に役立つ主要ファイルはBefore/Afterのcode blockを出し、コメントのみ・文書整合・単純なimport/変数名変更・同一方針の横展開などは、ファイルカードと省略理由だけを出します。
+- code blockは修正ファイルの種類に合わせて `language-ts` / `language-java` / `language-go` / `language-vue` / `language-html` を指定し、HTML内で言語別ハイライトが効くようにします。
+
+## アセットベース (Asset Base)
+
+- 本ガイドおよびプロジェクト運用における **アセットベース (Asset Base)** とは、外部ディレクトリ `~/ai-prompt/react`（相対パス: `../ai-prompt/react`）を指します。
+- **図面および HTML の出力先規約**:
+  - **すべての `drawio` ファイルおよび `html` ファイル** は、アセットベース `../ai-prompt/react`（`~/ai-prompt/react`）配下（例: `../ai-prompt/react/tech-leader-demo/` 等）へ出力・管理します。
+  - 構成図やシーケンス図等の図面作成において、ユーザーから特に形式の指定がない場合は、**`.drawio` 形式（Draw.io XML）** で作成・出力します。
+- ADR ドキュメントや技術検証資料（`tech-leader-demo/tech-leader-demo.html` / `tech-leader-demo.drawio` など）の正本アセットは、このアセットベース配下で管理・更新します。
+
+## ADR 修正ガイドライン
+
+- **ADR HTML の修正**:
+  - 今後、ADR の HTML (`.html`) を修正する場合は、アセットベース `../ai-prompt/react` 配下のファイル（`html/` ディレクトリ内）のみを修正します。本プロジェクト内の `_docs/adr/html/` は直接修正しません。
+- **ADR Markdown (MD) の修正**:
+  - 今後、ADR の Markdown (`.md`) を修正・更新する場合は、本プロジェクト（`_docs/adr/`）とアセットベース `../ai-prompt/react` の**両方の場所**を同期して修正します。
+
+## HTML シーケンス図 (Mermaid) CSS / UI 仕様ガイドライン
+
+HTML レポートやアセットベースのドキュメント内に Mermaid.js によるシーケンス図を埋め込む際は、以下の CSS/UI 仕様を必ず適用してください：
+
+1. **基本構造**:
+   - シーケンス図は `<div class="mermaid-box">` で囲み、内部先頭に浮遊オーバーレイツールバー `<div class="mermaid-floating-toolbar" onclick="event.stopPropagation()">` を配置する。
+2. **ディスプレイ画面中央配置 (Display Centering)**:
+   - コンテナ (`.mermaid-box`) は `margin: 24px auto; display: flex; flex-direction: column; align-items: center; justify-content: center;` によりカード中央へ均等配置する。
+   - SVG 内要素 (`.mermaid svg`) は `margin: 0 auto !important; display: block !important;` を指定し、画面表示領域の中心軸に揃える。
+3. **浮遊操作ツールバー (Floating Glassmorphism Toolbar)**:
+   - `position: absolute; top: 10px; right: 12px; z-index: 20;`
+   - すりガラス背景: `background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(10px);`（ダークモード: `rgba(24, 24, 37, 0.88)`）。
+   - 内部に `➕ 拡大`, `➖ 縮小`, `🔄 100%`, `倍率表示(100%)` ボタンを配置し、`onclick="event.stopPropagation()"` でモーダル発動を防止する。
+4. **左側見切れ（切れ）防止と拡大仕様**:
+   - ホバー時 (`scale(1.65)`) および 100% 超過ズーム時 (`scale > 1.0`) は `transform-origin: left top;` に固定する。
+   - 200% 以上へ拡大した際も左端が見切れるのを完全に防ぎ、すべて右方向・下方向へ伸ばして標準ブラウザスクロールで閲覧可能にする。
+5. **クリック全画面拡大モーダル**:
+   - 図面クリック時に全画面モーダル `<div class="mermaid-modal">` を展開し、`inset: 0; z-index: 10000; backdrop-filter: blur(8px);` で画面中央へ拡大表示する。
+
+## 教材・ドキュメント HTML コンテンツ階層構造ガイドライン
+
+`tech-leader-demo.html` や各種ドキュメント HTML 内で日次テーマ・詳細コンテンツを記述・改訂する際は、以下の **2 階層構造 & コード統合ルール** を必ず適用してください：
+
+1. **ページ内コンテンツの 2 階層構造化 (大カテゴリ ➔ サブ項目)**:
+   - フラットに多数の見出し（1〜8など）を並べるのではなく、**1階層目（大カテゴリ/大見出し: `<h3>`）** で内容を論理的にまとめ、その配下に **2階層目（サブ項目/小見出し: `<h4>`）** を配置して詳細を展開する。
+   - 各セクションは「基本概念・役割」「問題点・トレードオフ」「通信シーケンス（問題 vs 解決）」「実装・判定基準」などの大カテゴリ（`<h3>`）に集約する。
+2. **右側固定 TOC (目次) との自動連動**:
+   - HTML 内の目次自動生成スクリプト（`build2LevelTocForTheme`）は、`<h3>` を大項目（レベル1）、その間の `<h4>` / `.block-label` をサブ項目（レベル2）として自動抽出しインデント表示する。
+   - 見出しタグ（`<h3>`, `<h4>`）には必ず一意な `id` 属性（例: `id="august-c-0817-cat1"`, `id="august-c-0817-cat1-concepts"`）を付与し、TOC からのアンカー遷移と URL ディープリンクを保証する。
+3. **代表コードの該当セクション統合（独立章の廃止と直結配置）**:
+   - 代表コードブロックを末尾に独立した大カテゴリ（章）として孤立させず、**1〜3 などの該当する概念説明・シーケンス図・トレードオフ解説の直下（`<h4>` サブ項目）に統合配置**する。
+     - 例: ヘッダー一覧の直後に `next.config.ts`、Nonce 伝搬シーケンスの直後に `middleware.ts`、レート制限 Lua の直後に `lib/security/rate-limit.ts`、CSRF 割り印基礎の直後に `lib/security/csrf.ts`、ランタイム検証シーケンスの直後に `lib/api/client.ts`。
+   - 各コードブロックの前には必ず **【処理フロー】（入力 ➔ 処理 ➔ 出力）の日本語 3 行解説** を付与し、初学者の可読性を担保する。
+   - 最終章は「テックリード自己診断チェックリスト / 現場レビュー基準 / 残余リスク管理」などの総括・意思決定基準に専念させる。
 
 ## 既知の課題と注意点
 
 - **Prettier / Husky**: Prettier・husky・commitlint は導入済みです。pre-commit 時に `eslint --fix` と `prettier --write` が実行されます。
-- **data-testid**: `e2e/testids.ts` に定義し、ログイン・サイドバー等の主要コンポーネントに実装済みです。今後の画面追加時も継続的に付与してください。
+- **data-testid**: 本番コードは `lib/testing/testids.ts`、E2E spec は `e2e/testids.ts` から import します（本番コードから `@/e2e/testids` を import するのは ESLint で禁止済み）。ログイン・サイドバー等の主要コンポーネントに実装済みです。今後の画面追加時も継続的に付与してください。
 - **Playwright 設定**: ルートの `playwright.config.ts` が有効です。`e2e/playwright.config.ts` は現在使用されていません。
-- **CI/CD**: GitHub Actions 等の CI パイプラインは未構築です。
-- **脆弱性スキャン**: `npm audit` / Snyk 等の自動化は未導入です。
+- **CI/CD**: `.github/workflows/ci.yml`（main/develop への push）と `pr-check.yml`（PR）を構築済みです。
+- **脆弱性スキャン**: `pnpm audit` スクリプトと `.github/dependabot.yml` を導入済みです。Snyk 等の外部サービス連携は未導入です。
 - **next.config.ts**: `reactCompiler: false` を明示設定しています（Next.js 16 移行時は `next lint` の廃止に注意）。
 
 ## 関連ドキュメント
 
 - `README.md`: プロジェクト概要、技術スタック比較（Vue 版との差分）
 - `CLAUDE.md`: 関連リソース（Backend パス等）
-- `_docs/adr/ADR-*.md`: アーキテクチャ決定記録（8件）
+- `_docs/plan/plan_0905_features.md`: **現行の実装計画と進捗（正本。常に1本のみ）**
+- `_docs/plan/plan_0905_features.html`: 上記の閲覧用 HTML（生成物）
+- `_docs/adr/ADR-*.md`: アーキテクチャ決定記録（ADR-000〜013 の14件）
 - `_docs/e2e-test-policy.md`: E2E テスト方針書
+- `_review/review_*.md`: レビュー指摘と対応記録
