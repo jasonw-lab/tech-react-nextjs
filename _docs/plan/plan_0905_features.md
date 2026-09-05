@@ -10,7 +10,7 @@
 
 `feature/tech_point` ブランチは README の「Tech Lead 設計ポイント」をほぼ消化し、`_review/review_0719_architecture.claude.md` の指摘42〜47も対応済み。残っているのは以下。
 
-1. **未コミットの巨大な差分**（69ファイル / +7037 -3012）が作業ツリーに残っている
+1. **未コミットの巨大な差分**が作業ツリーに残っている（規模は変動するので着手時に `git diff --stat HEAD` と `git status --porcelain` で実測すること）
 2. **未解消のレビュー指摘**（48, 49, 0710 #5 / #12 / #25）が指摘単位で散在し、機能単位で「何が未完成か」が分からない
 3. **調査で新たに判明した不具合**（system 機能の API クライアント、devices/transactions の導線欠落）
 
@@ -103,26 +103,49 @@ app/[locale]/(dashboard)/<domain>/page.tsx   ← Server Component
 
 ## U0. 作業ツリーの確定
 
-**新規実装を始める前に必ず完了させる。** 未コミットの69ファイルを以下の粒度で分割コミットする。
+**新規実装を始める前に必ず完了させる。**
+
+### 0-a. まず捨てる変更を戻す（コミットしてはいけない差分）
+
+作業ツリーには**デバッグ用の残骸**が混ざっている。分割コミットの前に戻すこと。
+
+| 対象 | 内容 | 対応 |
+| --- | --- | --- |
+| `features/products/hooks/use-products.ts` | `console.log` 10箇所（`[useProducts Hook]` 等）＋未使用 import `Product` | デバッグ行を全て削除し、HEAD の状態に戻す |
+| `features/products/components/product-table-client.tsx` | `console.log` 3箇所（`[ProductTableClient]` 等） | 同上。ただし `catch (error)` → `console.error` への変更は残してよいか判断する |
+| `app/[locale]/(dashboard)/products/page.tsx` | `{ searchParams }` → `{searchParams}` の整形崩れのみ | HEAD に戻す |
+
+確認コマンド:
+
+```bash
+npx next lint --file features/products/hooks/use-products.ts --file features/products/components/product-table-client.tsx
+```
+
+戻す前は `no-console` 警告が13件出る（`eslint.config.mjs` の `no-console` は `allow: ['error']`）。**U1 の受入条件「warning 0」はこれを戻さないと満たせない。**
+
+### 0-b. 分割コミット
+
+残りを以下の粒度で分割コミットする。
 
 | #   | コミットメッセージ                                            | 含めるファイル                                                                                                                                                                                                                                |
 | --- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `feat(deploy): add standalone build, Dockerfile and liveness endpoint` | `Dockerfile`, `.dockerignore`, `next.config.ts`, `app/api/live/route.ts`, `lib/cache/redis.ts`, `lib/security/rate-limit.ts`, `lib/ws/ticket-store.ts`, `lib/env/server.ts`, `.env.example`, `_docs/adr/ADR-012-container-deployment.md` |
+| 1   | `feat(deploy): add standalone build, Dockerfile and liveness endpoint` | `Dockerfile`, `.dockerignore`, `next.config.ts`, `app/api/live/route.ts`, `lib/cache/redis.ts`, `lib/security/rate-limit.ts`, `lib/ws/ticket-store.ts`, **`app/api/ws/connect/route.ts`**（ticket-store の async 化に追随）, `app/api/auth/ws-ticket/route.ts`, `lib/env/server.ts`, `.env.example`, `_docs/adr/ADR-012-container-deployment.md` |
 | 2   | `fix(api): limit network retry to idempotent methods`         | `lib/api/client.ts`, `lib/api/client.test.ts`                                                                                                                                                                                                  |
-| 3   | `feat(api): validate auth and transaction responses with Zod` | `lib/api/result.ts`, `types/api.ts`, `lib/auth/current-user.ts`, `lib/auth/refresh.ts`, `lib/auth/refresh.test.ts`, `app/api/auth/*`, `app/api/proxy/[...path]/route.ts`, `features/transactions/schemas/transaction-schema.ts`, `features/transactions/lib/transaction-api.client.ts`, `_docs/adr/ADR-013-api-contract-validation.md`, `scripts/generate-api-types.ts`（削除） |
+| 3   | `feat(api): validate auth and transaction responses with Zod` | `lib/api/result.ts`, **`lib/api/server.ts`**, `types/api.ts`, `lib/auth/current-user.ts`, `lib/auth/refresh.ts`, `lib/auth/refresh.test.ts`, `app/api/auth/{login,me,refresh}/route.ts`, `app/api/proxy/[...path]/route.ts`, `features/transactions/schemas/transaction-schema.ts`, `features/transactions/lib/transaction-api.client.ts`, `_docs/adr/ADR-013-api-contract-validation.md`, `scripts/generate-api-types.ts`（削除） |
 | 4   | `feat(auth): clear client session on logout and add idle timeout` | `lib/auth/session-client.ts`, `components/providers/session-lifecycle.tsx`, `components/providers/query-provider.tsx`, `components/layout/header.tsx`, `features/alerts/store/*`                                                            |
-| 5   | `fix(store): avoid hydration mismatch with skipHydration`     | `components/providers/app-store-hydration.tsx`, `store/app-store.ts`, `components/layout/sidebar.tsx`, `components/layout/main-content.tsx`                                                                                                    |
-| 6   | `ci: run unit and e2e tests in pipelines`                     | `.github/workflows/ci.yml`, `.github/workflows/pr-check.yml`, `package.json`, `.codex/agents/test-runner.toml`                                                                                                                                 |
-| 7   | `feat(inventory): add inventory registration page`            | `app/[locale]/(dashboard)/inventory/new/`, `features/inventory/components/inventory-form.tsx`, `features/inventory/schemas/inventory-schema.ts`, `features/inventory/components/inventory-table-client.tsx`, `lib/testing/testids.ts`, `e2e/specs/inventory.spec.ts` |
-| 8   | `test: add unit tests for authorization, session-client and csrf` | `lib/auth/authorization.test.ts`, `lib/auth/session-client.test.ts`, `lib/security/csrf.test.ts`, `lib/security/csrf.ts`                                                                                                                   |
-| 9   | `docs: update ADR, README, AGENTS and review records`         | 残りのドキュメント（`_docs/adr/*.md`, `_docs/adr/html/`, `_docs/rule/`, `*.drawio`, `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `_review/*`, `_docs/tech-lead-design-learning.html`, `scripts/build_adr_html.py`）                        |
+| 5   | `fix(store): avoid hydration mismatch with skipHydration`     | `components/providers/app-store-hydration.tsx`, `store/app-store.ts`, `components/layout/sidebar.tsx`, `components/layout/main-content.tsx`, **`app/[locale]/(dashboard)/layout.tsx`**（`AppStoreHydration` のマウント）, **`e2e/specs/layout.spec.ts`**（折りたたみ復元・hydration エラー検証） |
+| 6   | `fix(auth): reject unsafe redirect targets on login`          | **`features/auth/components/login-form.tsx`**（`getSafeRedirectUrl` によるオープンリダイレクト対策）                                                                                                                                            |
+| 7   | `ci: run unit and e2e tests in pipelines`                     | `.github/workflows/ci.yml`, `.github/workflows/pr-check.yml`, `package.json`, `.codex/agents/test-runner.toml`                                                                                                                                 |
+| 8   | `feat(inventory): add inventory registration page`            | `app/[locale]/(dashboard)/inventory/new/`, `features/inventory/components/inventory-form.tsx`, `features/inventory/schemas/inventory-schema.ts`, `features/inventory/components/inventory-table-client.tsx`, `lib/testing/testids.ts`, `e2e/specs/inventory.spec.ts` |
+| 9   | `test: add unit tests and navigation e2e coverage`            | `lib/auth/authorization.test.ts`, `lib/auth/session-client.test.ts`, `lib/security/csrf.test.ts`, `lib/security/csrf.ts`, **`e2e/specs/navigation.spec.ts`**                                                                                    |
+| 10  | `docs: update ADR, README, AGENTS and review records`         | 残りのドキュメント（`_docs/adr/*.md`, `_docs/rule/`, `_docs/architecture_guide.drawio`, `_docs/認証認可.drawio`, **`_docs/architecture_guide_png/`**, **`_docs/stich-code.html`（削除・約10,900行）**, `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `_review/*`, `scripts/build_adr_html.py`, **`.gitignore`**（`_review` の html 許可リスト更新）, **`public/.gitkeep`**, `TODO-feature-todo.md`（削除）） |
 
 補足:
 
-- `pnpm-lock.yaml` は依存を変えたコミット（1・3・6）に含める
-- `TODO-feature-todo.md` の削除は 9 に含める
+- `pnpm-lock.yaml` は依存を変えたコミット（1・3・7）に含める
 - `.next/` `test-results/` `coverage/` が `.gitignore` 済みか確認する
-- 残った未コミットファイルが1つも無い状態にする
+- **上表で帰属が決まらないファイルが残ったら、`docs:` コミットに流し込まず内容を確認して適切なコミットを追加する**（1コミット1関心事）
+- 最終的に `git status` にファイルが1件も残らない状態にする
 
 **受入条件**
 
@@ -159,6 +182,7 @@ CI が E2E をマージゲート化したため、既存テストの非決定性
 
 - `page.clock.setFixedTime()` で時刻を固定する（Playwright は `^1.45.0` 導入済みで利用可能）
 - 固定しきれない要素は `toHaveScreenshot` の `mask` オプションで除外する
+- なお相対時刻の元データ（`e2e/mocks/handlers.ts:213` の `mockAlerts[].createdAt`）は `'2026-05-26T10:00:00'` の**固定文字列**なので、揺れているのはブラウザ側の「現在時刻」だけ。`setFixedTime()` で止まるはず。mock 側に動的な `new Date()` があるのは作成・更新レスポンス（`mock-server.ts:284` 等）で、VRT 対象の一覧表示には効かない
 - スナップショットの更新が必要なら `pnpm exec playwright test --update-snapshots` を実行し、**差分画像を目視して意図どおりの差分だけであることを確認する**
 
 ### 2-2. フィルタのリセット（`stores.spec.ts:18-26`, `devices.spec.ts:32`, `transactions.spec.ts:33-41`）
@@ -210,7 +234,9 @@ CI=true pnpm exec playwright test e2e/specs/dashboard.spec.ts e2e/specs/stores.s
 
 - `/system/user` `/system/role` `/system/menu` `/system/dept` `/system/dict` `/system/log` を開き、ブラウザコンソールにエラーが出ない
 - 各画面で作成 → 更新 → 削除を1周し、403 が出ない
-- `e2e/specs/system.spec.ts` に「作成が成功する」ケースを最低1つ追加する。モックに POST ハンドラが無ければ `e2e/mocks/mock-server.ts` に追加する
+- `e2e/specs/system.spec.ts` に「作成が成功する」ケースを最低1つ追加する
+  - モック側の POST/PUT/DELETE ハンドラは `/users`（`mock-server.ts:687`）`/roles`（`:785`）`/menus`（`:853`）`/depts`（`:967`）`/dicts`（`:1037`）に**既に存在する**ので追加不要
+  - このテストで確かめたい本質は「`fetchApi` が付ける `x-csrf-token` が `/api/auth/csrf` → proxy 検証の経路で正しく通ること」。モック整備ではなく CSRF 経路の疎通を見る
 - `pnpm test:e2e` の system.spec が green
 
 **コミット**: `fix(system): route system api clients through fetchApi`
@@ -219,7 +245,7 @@ CI=true pnpm exec playwright test e2e/specs/dashboard.spec.ts e2e/specs/stores.s
 
 ## U4. 辞書項目（dict items）画面の実装
 
-`features/system/components/dict-table-client.tsx:265-276` の「Items」ボタンが `{/* TODO: 辞書項目ページ実装後に有効化 ... */}` でコメントアウトされている。API・型・フックは既に揃っている。
+`features/system/components/dict-table-client.tsx:266-276` の「Items」ボタンが `{/* TODO: 辞書項目ページ実装後に有効化 ... */}` でコメントアウトされている。API・型・フックは既に揃っている。
 
 ### 既存の資産
 
@@ -319,6 +345,14 @@ CI=true pnpm exec playwright test e2e/specs/dashboard.spec.ts e2e/specs/stores.s
   ```bash
   node -e "const a=require('./messages/ja.json'),b=require('./messages/en.json');const f=(o,p='')=>Object.entries(o).flatMap(([k,v])=>typeof v==='object'?f(v,p+k+'.'):[p+k]);const A=f(a).sort(),B=f(b).sort();console.log(A.length,B.length,JSON.stringify(A.filter(x=>!B.includes(x))),JSON.stringify(B.filter(x=>!A.includes(x))))"
   ```
+- **`en.json` の値が日本語のままコピーされていないこと**（キー構造一致チェックでは検出できない）
+
+  ```bash
+  node -e "const a=require('./messages/ja.json'),b=require('./messages/en.json');const w=(o,p='')=>Object.entries(o).flatMap(([k,v])=>typeof v==='object'?w(v,p+k+'.'):[[p+k,v]]);const B=Object.fromEntries(w(b));console.log(w(a).filter(([k,v])=>B[k]===v&&/[ぁ-んァ-ヶ一-龥]/.test(v)).map(([k])=>k))"
+  ```
+
+  出力が `[]` になること（固有名詞など意図的に同一にするキーは除外理由をコミットメッセージに書く）
+
 - 対象機能の E2E spec が green
 - `/en/...` で画面を開いて英語表示になることを目視確認する
 
@@ -335,6 +369,20 @@ feature 間の依存が無制限になっており、モジュール境界が壊
 - `eslint.config.mjs` の `no-restricted-imports` に、他 feature の深い階層（`@/features/*/components/*` 等）への import を禁止するパターンを追加する。公開 API（`@/features/<domain>`）経由のみ許可する
 - 既存の違反を解消する。**判明している違反**: `features/inventory/components/inventory-form.tsx` が `@/features/stores/hooks/use-stores` と `@/features/products/hooks/use-products` を深い階層で import している
 - `index.ts` が無い feature（products / auth / alerts / dashboard）に公開 API として `index.ts` を追加し、他 feature が必要とするものだけを re-export する（既に `index.ts` があるのは devices / inventory / stores / system / transactions）
+### スコープの但し書き（重要）
+
+0710 指摘12 は**2論点**を含む。
+
+1. ESLint 境界ルールが feature ごとの手動列挙でスケールしない ← **U14 で対応する**
+2. Server/Client 境界のカバレッジに穴がある（Client 専用ルールの target が `app/**/page.tsx` のみで `layout.tsx` や `features/*/components/` が対象外）← **U14 のスコープ外**
+
+(2) の実害は限定的で、`lib/api/server.ts:1` に `import 'server-only'` が入っており（`server-only@^0.0.1` 導入済み）、`features/*/lib/*-api.server.ts` 11本はすべて `fetchFromBackend` 経由なので、Client からの import は**推移的にビルド時エラーになる**。残っている穴は ESLint ルール側の表現力だけ。
+
+したがって:
+
+- U14 の範囲で (2) まで対応する場合は、Client 側から server モジュールへの import を禁止するルールを追加する
+- 対応しない場合は、**レビュー記録で指摘12を「✅ 対応完了」にせず、(2) を「⚠️ 要対応（別タスク）」として明記する**
+
 - `_review/review_0710_adr-architecture.claude.md` の末尾に指摘12の対応ブロックを追記する
 
 ### 受入条件
