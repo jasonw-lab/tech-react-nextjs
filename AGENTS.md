@@ -95,7 +95,7 @@ messages/
 └── en.json
 
 e2e/
-├── specs/                     # Playwright テスト (5 spec)
+├── specs/                     # Playwright テスト（件数は e2e/specs/ を参照）
 ├── mocks/                     # MSW Standalone Mock Server
 │   ├── mock-server.ts
 │   └── handlers/
@@ -108,6 +108,10 @@ _docs/
 ├── e2e-test-policy.md         # E2E テスト方針書
 ├── architecture.drawio
 └── security.drawio
+
+_review/                       # レビュー指摘・レビュー対応結果（Markdown / HTML レポート）
+
+_scripts/                      # ソースドキュメント編集・生成用スクリプト（型生成・進捗同期等）
 ```
 
 ## ビルド・テスト・開発コマンド
@@ -201,15 +205,16 @@ Browser (React 19)
   - Server: `features/<domain>/lib/*-api.server.ts` → `fetchFromBackend`
   - Client: `features/<domain>/lib/*-api.client.ts` → `fetchApi`
 - **バリデーション**: Zod スキーマは `features/<domain>/schemas/` に配置します。
-- **フォーマット**: Prettier は現状導入されていません。`pnpm lint` で ESLint のみ確認できます。
+- **スクリプト配置**: プロジェクトのソースコードと区別するため、ソースドキュメント編集・生成・同期用スクリプトは `_scripts/` に配置します。
+- **フォーマット**: Prettier 導入済み。`pnpm format:check` で全体を確認し、必要なファイルだけ整形します。
 
 ## テスト戦略
 
 - **E2E のみ**: ユニットテスト・コンポーネントテストは未導入です。
-- **テストファイル**: `e2e/specs/*.spec.ts`（auth, dashboard, navigation, products, security-headers, accessibility）。
+- **テストファイル**: `e2e/specs/*.spec.ts`（対象一覧はディレクトリを参照）。
 - **モック**: `e2e/mocks/mock-server.ts` で Standalone HTTP Server を起動し、Backend API を模倣します。
 - **ログイン**: `e2e/fixtures/auth.ts` の `login(page)` ヘルパーを使用します。
-- **セレクタ方針**: `e2e/testids.ts` に data-testid 定数を一元管理し、コンポーネントとテストで共有します。
+- **セレクタ方針**: `lib/testing/testids.ts` に data-testid 定数を一元管理し、コンポーネントとテストで共有します。
 - **VRT**: ダッシュボード・商品一覧ページでスクリーンショット比較を実施しています。モックデータは決定論的に生成し、快照の安定性を保っています。
 - **アクセシビリティ**: `e2e/specs/accessibility.spec.ts` で `@axe-core/playwright` により WCAG 2 AA 違反を検証しています。
 - **カバレッジ**: Playwright 実行時に V8 カバレッジを収集し、閾値を設定しています。
@@ -249,19 +254,52 @@ REDIS_URL=redis://localhost:6379
 
 E2E 実行時は `E2E_PORT` / `MOCK_PORT` でポートを上書き可能です（既定: 3002 / 8091）。
 
+## レビュー運用ルール
+
+AI および開発者による設計・計画・コードのレビュー結果および指摘対応レポートは、プロジェクトルート直下の `_review/` フォルダへ格納します（`~/ai-rules/ai-common.md` 第3章・第8章に規定されるレビュー格納先 `docs/.review/` は、本プロジェクトでは `_review/` に読み替えて適用します）。
+
+- **格納場所**: `_review/`
+- **対象ドキュメント**:
+  - 設計・計画・コードに対するレビュー指摘（Markdown）
+  - レビュー指摘への対応レポート（HTML / Markdown）
+- **命名規則**:
+  - レビュー指摘（Markdown）: `review_<MMDD>_<対象>.<agent>.md` または `review_<MMDD>_<対象>.md`
+    - 例: `review_0908_plan_0906_features.claude.md`、`review_0719_adr-011.kimi.md`
+  - レビュー対応レポート（HTML）: `review_<MMDD>_<対象>-response.html`（または指摘ファイルと同名で拡張子 `.html`）
+    - 例: `review_0710_adr-architecture-response.html`
+- **レビュー指摘ファイルの必須項目**:
+  - レビュー対象ファイル・行番号/機能
+  - レビュー日、レビュアー（エージェント名または開発者名）
+  - 全体評価
+  - 指摘事項（重要度/重大度、対象箇所、指摘内容、推奨対応）
+- **レビュー対応HTMLレポートの作成**:
+  - `~/ai-rules/ai-common.md` 第3章のルールに準拠し、自己完結型HTMLとして生成・格納します。
+
+## スクリプト運用ルール（\_scripts）
+
+プロジェクトのソースコード（`app/`, `features/`, `components/`, `lib/` 等）と明確に区別するため、ソースドキュメントの編集・変換・生成・同期などを行う補助スクリプトは、すべて `_scripts/` フォルダへ配置します（`scripts/` ではなく `_scripts/` を使用します）。
+
+- **格納場所**: `_scripts/`
+- **対象スクリプト**:
+  - ソースドキュメントの編集・同期用スクリプト（例: 進捗 HTML 同期 `_scripts/build_plan_html.py`）
+  - API 型定義生成等の補助スクリプト（例: `_scripts/generate-api-types.ts`）
+- **運用原則**:
+  - アプリケーションの実行時ソースコードは配置せず、ドキュメント編集および開発支援目的のスクリプトに限定します。
+  - スクリプト追加・更新時は、`package.json` の npm scripts や関連ドキュメント内のパス表記も `_scripts/` に統一します。
+
 ## コミット・PR ガイドライン
 
 - **コミットメッセージ**: Conventional Commits スタイルを推奨（例: `feat:`, `refactor:`, `docs:`, `chore:`）。
 - **コミット内容**: 1 コミット 1 関心事。命令形で記述します。
 - **PR**: 変更内容、影響するルート・機能、関連する Issue/ADR を記載。UI 変更はスクリーンショットを添付。
-- **必須確認**: `pnpm lint` と `pnpm build` はパスさせてください。E2E に影響する変更は `pnpm test:e2e` も確認してください。
+- **必須確認**: `pnpm lint`・`pnpm format:check`・`pnpm typecheck`・`pnpm build` はパスさせてください。E2E に影響する変更は `pnpm test:e2e` も確認してください。
 
 ## 既知の課題と注意点
 
 - **Prettier / Husky**: Prettier・husky・commitlint は導入済みです。pre-commit 時に `eslint --fix` と `prettier --write` が実行されます。
-- **data-testid**: `e2e/testids.ts` に定義し、ログイン・サイドバー等の主要コンポーネントに実装済みです。今後の画面追加時も継続的に付与してください。
+- **data-testid**: `lib/testing/testids.ts` に定義し、ログイン・サイドバー等の主要コンポーネントに実装済みです。今後の画面追加時も継続的に付与してください。
 - **Playwright 設定**: ルートの `playwright.config.ts` が有効です。`e2e/playwright.config.ts` は現在使用されていません。
-- **CI/CD**: GitHub Actions 等の CI パイプラインは未構築です。
+- **CI/CD**: `.github/workflows/ci.yml` と `pr-check.yml` を使用します。PR は全 base が対象です。必須チェックの保護設定と本番デプロイの有無は別途確認してください。
 - **脆弱性スキャン**: `npm audit` / Snyk 等の自動化は未導入です。
 - **next.config.ts**: `reactCompiler: false` を明示設定しています（Next.js 16 移行時は `next lint` の廃止に注意）。
 
@@ -321,3 +359,13 @@ E2E 実行時は `E2E_PORT` / `MOCK_PORT` でポートを上書き可能です�
 - `_docs/api-modifications.html`: UI-first 整合で判明した Backend API 修正一覧
 - `_docs/workflow.md`: 機能単位の段階的実装ワークフロー
 - `_docs/issues.html`: 機能単位 issue の内容と対応状態（正本）
+- `_review/`: レビュー指摘・対応結果の格納ディレクトリ
+- `_scripts/`: ソースドキュメント編集・生成用スクリプト
+
+## 修正履歴
+
+| 日付       | 改訂者      | 内容                                                                                                                |
+| ---------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| 2026/09/10 | antigravity | レビュー結果の格納先を `_review/` とする運用ルール、ディレクトリ構成、関連ドキュメントを追記                        |
+| 2026/09/10 | antigravity | scripts フォルダをソースと区別するため `_scripts/` へリネームし、ソースドキュメント編集スクリプトの配置ルールを追記 |
+| 2026/09/10 | codex       | workflow レビュー指摘に対応し、spec 件数の固定表記、Prettier・CI の前提と必須確認コマンドを更新                     |

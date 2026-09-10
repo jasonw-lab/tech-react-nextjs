@@ -6,7 +6,7 @@
     "dev": "next dev -p 3001",
     "build": "next build",
     "analyze": "ANALYZE=true pnpm build",
-    "generate:api-types": "tsx scripts/generate-api-types.ts",
+    "generate:api-types": "tsx _scripts/generate-api-types.ts",
     "start": "next start -p 3001",
     "lint": "next lint",
     "lint:fix": "next lint --fix",
