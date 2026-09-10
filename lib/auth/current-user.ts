@@ -2,9 +2,9 @@ import 'server-only';
 
 import { cache } from 'react';
 import { fetchFromBackend } from '@/lib/api/server';
-import type { UserInfo } from '@/types/api';
+import { userInfoSchema, type UserInfo } from '@/types/api';
 
 /** Deduplicates users/me for nested server layouts within one RSC request. */
-export const getCurrentUser = cache(async (): Promise<UserInfo> =>
-  fetchFromBackend<UserInfo>('users/me')
+export const getCurrentUser = cache(
+  async (): Promise<UserInfo> => fetchFromBackend<UserInfo>('users/me', undefined, userInfoSchema)
 );

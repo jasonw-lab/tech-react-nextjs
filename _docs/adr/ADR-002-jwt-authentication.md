@@ -574,7 +574,8 @@ httpOnly Cookie + SameSite=Lax を採用するため、追加のCSRF対策が必
 | 日付       | 内容                                                                      |
 | ---------- | ------------------------------------------------------------------------- |
 | 2026-07-10 | SSR refresh、client single-flight、CSRF、no-store、モック認証ガードを追記 |
-| 2026-07-14 | Cookie/refresh共通化、Edge refresh競合緩和、proxy透過、CSP方針を追記 |
+| 2026-07-14 | Cookie/refresh共通化、Edge refresh競合緩和、proxy透過、CSP方針を追記      |
+| 2026-07-19 | 共有端末のログアウト状態破棄、タブ同期、アイドル終了を追記                |
 
 ## 2026-07-14 改訂
 
@@ -583,3 +584,10 @@ httpOnly Cookie + SameSite=Lax を採用するため、追加のCSRF対策が必
 - `fetchFromBackend()` はリダイレクトを内包せず401の `BackendApiError` を返す。localeと復帰先を伴う画面遷移はlayout/pageが判断する。
 - proxyは`application/json`のResultだけをunwrapする。CSV、PDF、画像などはbodyと安全なレスポンスヘッダを透過する。大容量リクエストはrequest streamを転送し、proxy内で全量をバッファリングしない。
 - 本番のCSPはmiddlewareでnonce付き`script-src`を発行し、`unsafe-eval` / scriptの`unsafe-inline`を許可しない。開発時のみ既存の緩和CSPを使う。
+
+## 2026-07-19 改訂: 共有端末のセッション終了
+
+- 明示ログアウト時はCookie削除後にTanStack Query cache、全Zustand store、persist storageを破棄し、`window.location.replace()`でフルナビゲーションする。Next.js Router Cacheを次ユーザーへ持ち越さない。
+- `BroadcastChannel`（非対応ブラウザは`storage` event）で全タブへlogoutを通知する。受信タブも同じ状態破棄とフルナビゲーションを行い、コンポーネントunmountによりSTOMP購読を停止する。
+- 共有端末のアイドルタイムアウトは既定30分とし、`NEXT_PUBLIC_IDLE_TIMEOUT_MS`で環境別に変更できる。ユーザー操作はタブ間で同期し、使用中の別タブを誤って終了させない。
+- Backend側でもrefresh tokenの絶対有効期限を強制する。Frontendのアイドル終了はUX・情報残留対策であり、サーバー側期限の代替ではない。

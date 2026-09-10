@@ -434,9 +434,15 @@ test.describe('商品管理', () => {
 
 E2Eだけでは401競合、Result unwrap、timeout、WebSocket再接続のようなタイミング依存分岐を十分に検証できない。軽量なユニット層を追加し、Node.js組み込みtest runnerを`tsx --test`でTypeScript実行する。
 
-| 層 | 対象 | 例 |
-| -- | ---- | -- |
+| 層   | 対象                                            | 例                                                       |
+| ---- | ----------------------------------------------- | -------------------------------------------------------- |
 | Unit | `lib/api/**`, `lib/auth/**`, 純粋なhookロジック | Result code mapping、並行401のsingle-flight、refresh応答 |
-| E2E | 画面遷移、RSC + proxy + mock server | login、商品CRUD、権限導線 |
+| E2E  | 画面遷移、RSC + proxy + mock server             | login、商品CRUD、権限導線                                |
 
 `pnpm test:unit`は外部ランナーを追加せず、既存の`tsx`を利用する。DOMを要するコンポーネントテストは必要性が生じた時点で別途導入を判断する。
+
+## 2026-07-19 改訂: CI品質ゲート
+
+- `test:unit`はリポジトリ全体の`**/*.test.ts`を探索し、feature追加時のテスト取りこぼしを防ぐ。
+- Pull Requestではlint・typecheck・format・unit・build・Playwright E2Eを必須ジョブとする。
+- `main` / `develop`へのpushでもunitとPlaywrightフルスイートを実行し、マージ後の回帰を検知する。

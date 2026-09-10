@@ -42,11 +42,11 @@ pnpm lint:fix         # ESLint 自動修正
 pnpm format           # Prettier フォーマット
 pnpm format:check     # Prettier フォーマット確認
 pnpm typecheck        # TypeScript 型チェック
+pnpm test:unit        # Unit テスト
 pnpm test:e2e         # E2E テスト
 pnpm test:e2e:coverage # E2E テスト＋カバレッジ
 pnpm analyze          # Bundle 分析
 pnpm storybook        # Storybook 起動
-pnpm generate:api-types # OpenAPI 型生成
 ```
 
 ## PR 手順
@@ -57,6 +57,7 @@ pnpm generate:api-types # OpenAPI 型生成
    - `pnpm lint`
    - `pnpm format:check`
    - `pnpm typecheck`
+   - `pnpm test:unit`
    - `pnpm build`
    - `pnpm test:e2e`（E2E に影響する変更の場合）
 4. `develop` へ PR を作成

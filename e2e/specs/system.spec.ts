@@ -41,7 +41,9 @@ test.describe('システム管理', () => {
   test('ロール管理', async ({ page }) => {
     await page.goto('/system/role');
     await expect(page.getByRole('main')).toBeVisible();
-    await expect(page.getByTestId(TESTIDS.LAYOUT_MAIN).getByText('ADMIN', { exact: true })).toBeVisible();
+    await expect(
+      page.getByTestId(TESTIDS.LAYOUT_MAIN).getByText('ADMIN', { exact: true })
+    ).toBeVisible();
 
     await page.getByRole('button', { name: 'Search' }).click();
     await page.getByRole('button', { name: 'Reset' }).first().click();

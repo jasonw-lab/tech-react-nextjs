@@ -7,7 +7,6 @@ const serverSchema = z.object({
   SENTRY_ORG: z.string().optional(),
   SENTRY_PROJECT: z.string().optional(),
   REDIS_URL: z.string().url().optional(),
-  OPENAPI_SPEC_URL: z.string().url().optional(),
 });
 
 function parseServerEnv() {

@@ -1,9 +1,12 @@
 /**
- * Simple in-memory rate limiter for API routes.
+ * Fixed-window rate limiter for API routes.
  *
- * Uses a token-bucket style algorithm per client IP.
- * Not distributed - for production scale, replace with Redis.
+ * Uses Redis when REDIS_URL is configured so limits are shared by all replicas.
+ * The in-memory fallback is intended only for local development or an explicitly
+ * single-replica deployment (ADR-012).
  */
+
+import { getRedisClient, isRedisConfigured } from '@/lib/cache/redis';
 
 interface RateLimitOptions {
   /** Maximum number of requests allowed within the window. */
@@ -32,8 +35,34 @@ function cleanupExpiredBuckets(now: number, windowMs: number) {
   lastCleanup = now;
 }
 
-export function isRateLimited(key: string, options: RateLimitOptions): boolean {
+async function isRedisRateLimited(key: string, options: RateLimitOptions): Promise<boolean | null> {
+  const redis = await getRedisClient();
+  if (!redis) return null;
+
+  const redisKey = `smartretail:rate-limit:${key}`;
+  const count = Number(
+    await redis.eval(
+      `local current = redis.call('INCR', KEYS[1])
+       if current == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
+       return current`,
+      {
+        keys: [redisKey],
+        arguments: [String(options.windowMs)],
+      }
+    )
+  );
+  return count > options.limit;
+}
+
+export async function isRateLimited(key: string, options: RateLimitOptions): Promise<boolean> {
   if (process.env.DISABLE_RATE_LIMIT === 'true') return false;
+
+  try {
+    const redisResult = await isRedisRateLimited(key, options);
+    if (redisResult !== null) return redisResult;
+  } catch (error) {
+    if (isRedisConfigured()) throw error;
+  }
 
   const now = Date.now();
   cleanupExpiredBuckets(now, options.windowMs);

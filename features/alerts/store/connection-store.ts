@@ -6,6 +6,7 @@ interface ConnectionState {
   setConnected: (connected: boolean) => void;
   setReconnectCount: (count: number) => void;
   incrementReconnectCount: () => void;
+  reset: () => void;
 }
 
 export const useConnectionStore = create<ConnectionState>((set) => ({
@@ -14,4 +15,5 @@ export const useConnectionStore = create<ConnectionState>((set) => ({
   setConnected: (connected) => set({ isConnected: connected }),
   setReconnectCount: (count) => set({ reconnectCount: count }),
   incrementReconnectCount: () => set((state) => ({ reconnectCount: state.reconnectCount + 1 })),
+  reset: () => set({ isConnected: false, reconnectCount: 0 }),
 }));

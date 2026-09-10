@@ -8,6 +8,7 @@ import { TESTIDS } from '../testids';
  *
  * Current sidebar structure (sidebar.tsx):
  * - Dashboard → /
+ * - Products → /products
  * - Stores → /stores
  * - Inventory → /inventory
  * - Alerts → /alerts
@@ -33,6 +34,19 @@ test.describe('サイドバーナビゲーション', () => {
       await expect(page).toHaveURL(/\/(ja|en)?$/);
       // ダッシュボードコンテンツが表示される
       await expect(page.getByRole('main')).toBeVisible({ timeout: 10000 });
+    });
+
+    test('Products (/products) にアクセスできる', async ({ page }) => {
+      const productsLink = page
+        .locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`)
+        .getByRole('link', { name: 'Products' });
+      await expect(productsLink).toBeVisible({ timeout: 5000 });
+      await productsLink.click();
+
+      await expect(page).toHaveURL(/\/products$/, { timeout: 15000 });
+      await expect(page.getByRole('main').locator('h1')).toBeVisible({
+        timeout: 10000,
+      });
     });
 
     test('Stores (/stores) にアクセスできる', async ({ page }) => {

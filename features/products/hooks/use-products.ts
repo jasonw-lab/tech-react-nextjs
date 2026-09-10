@@ -28,11 +28,33 @@ export function useProducts(
   params: ProductQuery,
   options?: { placeholderData?: ProductPageResult }
 ) {
+  const queryKey = productKeys.list(params);
+  console.log('[useProducts Hook] Initializing useQuery with key:', queryKey);
+
   return useQuery({
-    queryKey: productKeys.list(params),
-    queryFn: () => productApiClient.getPage(params),
+    queryKey,
+    queryFn: async () => {
+      console.log('[useProducts Query] Executing queryFn fetch for params:', params);
+      const res = await productApiClient.getPage(params);
+      console.log('[useProducts Query] Data received successfully:', res);
+      return res;
+    },
     placeholderData: options?.placeholderData,
     staleTime: 1000 * 60 * 5, // 5分
+  });
+}
+
+/**
+ * 全商品リスト取得フック(セレクトボックス用)
+ */
+export function useProductOptions() {
+  return useQuery({
+    queryKey: [...productKeys.all, 'options'] as const,
+    queryFn: async () => {
+      const result = await productApiClient.getPage({ pageNum: 1, pageSize: 100 });
+      return result.list;
+    },
+    staleTime: 1000 * 60 * 10,
   });
 }
 
@@ -54,8 +76,15 @@ export function useCreateProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CreateProductDto) => productApiClient.create(data),
+    mutationFn: async (data: CreateProductDto) => {
+      console.log('[useCreateProduct Mutation] Executing mutationFn with data:', data);
+      return await productApiClient.create(data);
+    },
     onSuccess: () => {
+      console.log(
+        '[useCreateProduct Mutation] onSuccess triggered → Invalidating productKeys.lists()',
+        productKeys.lists()
+      );
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
     },
   });
@@ -68,9 +97,14 @@ export function useUpdateProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: UpdateProductDto }) =>
-      productApiClient.update(id, data),
+    mutationFn: async ({ id, data }: { id: number; data: UpdateProductDto }) => {
+      console.log(`[useUpdateProduct Mutation] Executing mutationFn for id ${id}:`, data);
+      return await productApiClient.update(id, data);
+    },
     onSuccess: (_, { id }) => {
+      console.log(
+        `[useUpdateProduct Mutation] onSuccess triggered for id ${id} → Invalidating lists & detail queryKeys`
+      );
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
       queryClient.invalidateQueries({ queryKey: productKeys.detail(id) });
     },
@@ -84,8 +118,17 @@ export function useDeleteProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: number) => productApiClient.delete(id),
-    onSuccess: () => {
+    mutationFn: async (id: number) => {
+      console.log('[useDeleteProduct Mutation] Executing mutationFn for id:', id);
+      const res = await productApiClient.delete(id);
+      console.log('[useDeleteProduct Mutation] API DELETE completed for id:', id);
+      return res;
+    },
+    onSuccess: (_, id) => {
+      console.log(
+        `[useDeleteProduct Mutation] onSuccess triggered for id ${id} → Invalidating productKeys.lists()`,
+        productKeys.lists()
+      );
       queryClient.invalidateQueries({ queryKey: productKeys.lists() });
     },
   });

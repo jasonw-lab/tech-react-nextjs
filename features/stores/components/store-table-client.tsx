@@ -311,7 +311,6 @@ export function StoreTableClient({ initialData }: StoreTableClientProps) {
           </p>
         )}
       </ConfirmDialog>
-
     </div>
   );
 }

@@ -163,11 +163,11 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | ---------------- | ----------------------------- | :--: | -------------------------------- | ----- |
 | README           | プロジェクト概要              |  ✅  | 本ファイル                       |       |
 | CLAUDE.md        | AI開発ルール                  |  ✅  | 関連リソース参照                 |       |
-| ADR              | Architecture Decision Records |  ✅  | `_docs/adr/` (8件)               |       |
+| ADR              | Architecture Decision Records |  ✅  | `_docs/adr/` (14件)              |       |
 | アーキテクチャ図 | システム構成図                |  ✅  | `_docs/architecture.drawio`      |       |
 | CONTRIBUTING.md  | 開発者ガイド                  |  ✅  | `CONTRIBUTING.md` 作成           |       |
 | Storybook        | コンポーネントカタログ        |  ✅  | Storybook 8 + サンプルストーリー |       |
-| API仕様連携      | OpenAPI自動型生成             |  ✅  | `openapi-typescript` 導入        |       |
+| API契約          | Zodランタイム検証             |  ✅  | 認証・取引API境界                |       |
 
 ### 完了サマリー
 
@@ -202,7 +202,7 @@ Next.js 15 App Router ベースの小売DXフロントエンド
 | i18n          | next-intl (ja/en)                      |
 | Realtime      | @stomp/stompjs                         |
 | E2E Test      | Playwright + Standalone Mock Server    |
-| Monitoring    | Sentry + /api/health                   |
+| Monitoring    | Sentry + /api/live + /api/health       |
 | Accessibility | @axe-core/playwright                   |
 
 ## セットアップ
@@ -219,13 +219,17 @@ npm run dev              # 開発サーバー (port 3001)
 npm run build            # ビルド
 npm run lint             # ESLint
 npm run typecheck        # TypeScript 型チェック
+npm run test:unit        # Unitテスト
 npm run format:check     # Prettier フォーマット確認
 npm run test:e2e         # E2Eテスト
 npm run test:e2e:coverage # E2Eテスト＋カバレッジ
 npm run analyze          # Bundle 分析
 npm run storybook        # Storybook 起動
-npm run generate:api-types # OpenAPI 型生成
 ```
+
+## 本番コンテナ
+
+`Dockerfile`はNext.js standalone出力をmulti-stage buildし、非rootユーザーで起動します。`/api/live`はliveness、Backend疎通を含む`/api/health`はreadinessです。複数replica構成では`REDIS_URL`が必須です。詳細はADR-012を参照してください。
 
 ## ディレクトリ構成
 

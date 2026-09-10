@@ -178,6 +178,17 @@ export const TESTIDS = {
   INVENTORY_HISTORY_TABLE: 'inventory-history-table',
   INVENTORY_HISTORY_CLOSE: 'inventory-history-close',
 
+  // Inventory Form
+  INVENTORY_FORM: 'inventory-form',
+  INVENTORY_FORM_STORE: 'inventory-form-store',
+  INVENTORY_FORM_PRODUCT: 'inventory-form-product',
+  INVENTORY_FORM_QUANTITY: 'inventory-form-quantity',
+  INVENTORY_FORM_LOT: 'inventory-form-lot',
+  INVENTORY_FORM_EXPIRY: 'inventory-form-expiry',
+  INVENTORY_FORM_NOTE: 'inventory-form-note',
+  INVENTORY_FORM_SUBMIT: 'inventory-form-submit',
+  INVENTORY_FORM_CANCEL: 'inventory-form-cancel',
+
   // ============================================
   // Transactions
   // ============================================

@@ -5,6 +5,7 @@ import { clearRefreshRetryCookie, setAuthCookies } from '@/lib/auth/cookies';
 import { serverEnv } from '@/lib/env/server';
 import { getClientIp, isRateLimited } from '@/lib/security/rate-limit';
 import * as Sentry from '@sentry/nextjs';
+import { authTokenSchema } from '@/types/api';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
 
@@ -16,13 +17,6 @@ interface LoginRequest {
   tenantId?: number;
 }
 
-interface AuthToken {
-  accessToken: string;
-  refreshToken: string;
-  tokenType: string;
-  expiresIn: number;
-}
-
 interface ApiResponse<T> {
   code: string;
   msg: string;
@@ -31,13 +25,13 @@ interface ApiResponse<T> {
 
 export async function POST(request: NextRequest) {
   const clientIp = getClientIp(request);
-  if (isRateLimited(`login:${clientIp}`, { limit: 30, windowMs: 60 * 1000 })) {
+  if (await isRateLimited(`login:${clientIp}`, { limit: 30, windowMs: 60 * 1000 })) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
   try {
     const body: LoginRequest = await request.json();
-    let result: ApiResponse<AuthToken> | null = null;
+    let result: ApiResponse<unknown> | null = null;
 
     // Backend認証API呼び出し
     // BACKEND_URL already includes /api/v1 prefix
@@ -79,8 +73,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: result.msg || 'Authentication failed' }, { status: 401 });
     }
 
+    const tokenResult = authTokenSchema.safeParse(result.data);
+    if (!tokenResult.success) {
+      Sentry.captureException(new Error('Invalid authentication response'), {
+        tags: { source: 'auth-response-validation' },
+        extra: { issues: tokenResult.error.issues },
+      });
+      return NextResponse.json({ error: 'Invalid authentication response' }, { status: 502 });
+    }
+
     const cookieStore = await cookies();
-    setAuthCookies(cookieStore, result.data);
+    setAuthCookies(cookieStore, tokenResult.data);
     clearRefreshRetryCookie(cookieStore);
 
     return NextResponse.json({ success: true });

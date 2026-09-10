@@ -52,7 +52,10 @@ function serializeRoleQuery(params: RoleQuery): URLSearchParams {
 
 export function RoleTableClient({ initialData }: RoleTableClientProps) {
   const router = useRouter();
-  const { params, push, replace, isPending } = useTableQueryParams(parseRoleQuery, serializeRoleQuery);
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseRoleQuery,
+    serializeRoleQuery
+  );
   const [keywords, setKeywords] = useState(params.keywords || '');
   const [status, setStatus] = useState<string>('');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -337,11 +340,11 @@ export function RoleTableClient({ initialData }: RoleTableClientProps) {
       {/* Dialogs */}
       <RoleDialog
         open={dialogOpen}
-          onClose={() => {
-            setDialogOpen(false);
-            setEditTarget(null);
-            router.refresh();
-          }}
+        onClose={() => {
+          setDialogOpen(false);
+          setEditTarget(null);
+          router.refresh();
+        }}
         role={editTarget}
       />
 

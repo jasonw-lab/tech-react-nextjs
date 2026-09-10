@@ -72,7 +72,10 @@ const MODULE_COLORS: Record<string, string> = {
 };
 
 export function LogTableClient({ initialData }: LogTableClientProps) {
-  const { params, push, replace, isPending } = useTableQueryParams(parseLogQuery, serializeLogQuery);
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseLogQuery,
+    serializeLogQuery
+  );
   const [keywords, setKeywords] = useState(params.keywords || '');
   const [startTime, setStartTime] = useState(params.startTime || '');
   const [endTime, setEndTime] = useState(params.endTime || '');

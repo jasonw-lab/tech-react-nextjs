@@ -34,13 +34,12 @@ export async function setCsrfCookie(token: string) {
 
 /**
  * Validate that the CSRF token in the request header matches the cookie value.
- * This implements the Double Submit Cookie pattern.
+ * Uses SHA-256 and constant-time buffer comparison to prevent timing attacks.
  */
-export async function validateCsrfToken(request: Request): Promise<boolean> {
-  const cookieStore = await cookies();
-  const cookieToken = cookieStore.get(CSRF_COOKIE)?.value;
-  const headerToken = request.headers.get(CSRF_HEADER);
-
+export function verifyCsrfTokens(
+  cookieToken?: string | null,
+  headerToken?: string | null
+): boolean {
   if (!cookieToken || !headerToken) {
     return false;
   }
@@ -51,4 +50,16 @@ export async function validateCsrfToken(request: Request): Promise<boolean> {
   const headerBuffer = Buffer.from(headerHash, 'hex');
 
   return cookieToken.length === headerToken.length && timingSafeEqual(cookieBuffer, headerBuffer);
+}
+
+/**
+ * Validate that the CSRF token in the request header matches the cookie value.
+ * This implements the Double Submit Cookie pattern.
+ */
+export async function validateCsrfToken(request: Request): Promise<boolean> {
+  const cookieStore = await cookies();
+  const cookieToken = cookieStore.get(CSRF_COOKIE)?.value;
+  const headerToken = request.headers.get(CSRF_HEADER);
+
+  return verifyCsrfTokens(cookieToken, headerToken);
 }

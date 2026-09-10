@@ -115,11 +115,17 @@ export function ProductTableClient({ initialData }: ProductTableClientProps) {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
+      console.log('[ProductTableClient] Starting handleDelete for product id:', deleteTarget.id);
       await deleteProduct.mutateAsync(deleteTarget.id);
+      console.log('[ProductTableClient] mutateAsync resolved successfully');
       toast.success('商品を削除しました');
       setDeleteTarget(null);
+      console.log(
+        '[ProductTableClient] Triggering router.refresh() to update Server Component data'
+      );
       router.refresh();
-    } catch {
+    } catch (error) {
+      console.error('[ProductTableClient] handleDelete failed:', error);
       toast.error('削除に失敗しました');
     }
   };

@@ -1,9 +1,10 @@
 'use client';
 
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { useState, type ReactNode } from 'react';
 import * as Sentry from '@sentry/nextjs';
+import { SessionLifecycle } from './session-lifecycle';
 
 interface QueryProviderProps {
   children: ReactNode;
@@ -20,6 +21,21 @@ export function QueryProvider({ children }: QueryProviderProps) {
             Sentry.captureException(error, {
               tags: { source: 'react-query' },
               extra: { queryKey: query.queryKey },
+            });
+          },
+        }),
+        mutationCache: new MutationCache({
+          onError: (error, variables, _context, mutation) => {
+            const endpoint = mutation.meta?.endpoint;
+            Sentry.captureException(error, {
+              tags: {
+                source: 'react-query-mutation',
+                ...(typeof endpoint === 'string' ? { endpoint } : {}),
+              },
+              extra: {
+                mutationKey: mutation.options.mutationKey,
+                hasVariables: variables !== undefined,
+              },
             });
           },
         }),
@@ -41,6 +57,7 @@ export function QueryProvider({ children }: QueryProviderProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SessionLifecycle />
       {children}
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>

@@ -2,6 +2,7 @@ import { redirect } from '@/i18n/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Sidebar } from '@/components/layout/sidebar';
 import { MainContent } from '@/components/layout/main-content';
+import { AppStoreHydration } from '@/components/providers/app-store-hydration';
 import { BackendApiError } from '@/lib/api/result';
 import { getCurrentUser } from '@/lib/auth/current-user';
 
@@ -26,6 +27,7 @@ export default async function DashboardLayout({ children, params }: DashboardLay
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface">
+      <AppStoreHydration />
       <Sidebar user={user} />
       <MainContent user={user}>{children}</MainContent>
     </div>

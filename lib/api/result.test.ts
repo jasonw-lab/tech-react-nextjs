@@ -18,12 +18,15 @@ test('unwrapApiResponse maps a failed Result code to a typed error', async () =>
     headers: { 'content-type': 'application/json' },
   });
 
-  await assert.rejects(() => unwrapApiResponse(response), (error: unknown) => {
-    assert.ok(error instanceof BackendApiError);
-    assert.equal(error.status, 403);
-    assert.equal(error.code, 'F0001');
-    return true;
-  });
+  await assert.rejects(
+    () => unwrapApiResponse(response),
+    (error: unknown) => {
+      assert.ok(error instanceof BackendApiError);
+      assert.equal(error.status, 403);
+      assert.equal(error.code, 'F0001');
+      return true;
+    }
+  );
 });
 
 test('statusFromApiCode preserves the API status mapping', () => {

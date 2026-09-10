@@ -4,13 +4,10 @@ import { Header } from '@/components/layout/header';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/app-store';
 import { TESTIDS } from '@/lib/testing/testids';
+import type { UserInfo } from '@/types/api';
 
 interface MainContentProps {
-  user?: {
-    username: string;
-    nickname?: string;
-    avatar?: string;
-  };
+  user?: Pick<UserInfo, 'username' | 'nickname' | 'avatar'>;
   children: React.ReactNode;
 }
 

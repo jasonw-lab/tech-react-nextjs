@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Link, usePathname, useRouter } from '@/i18n/navigation';
+import { Link, usePathname } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import {
   LayoutDashboard,
@@ -20,6 +20,7 @@ import {
   FileText,
   ChevronDown,
   LogOut,
+  ShoppingBag,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
@@ -27,6 +28,8 @@ import { useAppStore } from '@/store/app-store';
 import { canManageSystem } from '@/lib/auth/authorization';
 import { TESTIDS, testId } from '@/lib/testing/testids';
 import type { UserInfo } from '@/types/api';
+import { useQueryClient } from '@tanstack/react-query';
+import { finishClientLogout } from '@/lib/auth/session-client';
 
 interface NavItem {
   titleKey: string;
@@ -45,6 +48,7 @@ const navSections: NavSection[] = [
     titleKey: '',
     items: [
       { titleKey: 'dashboard', href: '/', icon: LayoutDashboard },
+      { titleKey: 'products', href: '/products', icon: ShoppingBag },
       { titleKey: 'stores', href: '/stores', icon: Store },
       { titleKey: 'inventory', href: '/inventory', icon: Boxes },
       { titleKey: 'alerts', href: '/alerts', icon: Bell },
@@ -124,7 +128,7 @@ function NavItemComponent({
 
 export function Sidebar({ user }: { user: UserInfo }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const { sidebarCollapsed, toggleSidebarCollapse } = useAppStore();
   const [systemExpanded, setSystemExpanded] = useState(false);
   const t = useTranslations('navigation');
@@ -139,8 +143,11 @@ export function Sidebar({ user }: { user: UserInfo }) {
   }, [pathname]);
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/login');
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      finishClientLogout(queryClient, true);
+    }
   };
 
   const isSystemActive = pathname.startsWith('/system');
@@ -183,60 +190,62 @@ export function Sidebar({ user }: { user: UserInfo }) {
           ))}
 
           {/* System Management Section */}
-          {showSystemNavigation && <div className="pt-4">
-            {!sidebarCollapsed ? (
-              <>
-                <button
-                  onClick={() => setSystemExpanded(!systemExpanded)}
-                  data-testid={TESTIDS.SIDEBAR_MENU_ITEM}
-                  className={cn(
-                    'flex w-full items-center gap-3 px-4 py-2 transition-colors',
-                    isSystemActive ? 'text-sidebar-primary' : 'text-sidebar-primary/80'
-                  )}
-                >
-                  <Settings className="h-5 w-5" />
-                  <span className="text-sm font-medium">{t('system')}</span>
-                  <ChevronDown
+          {showSystemNavigation && (
+            <div className="pt-4">
+              {!sidebarCollapsed ? (
+                <>
+                  <button
+                    onClick={() => setSystemExpanded(!systemExpanded)}
+                    data-testid={TESTIDS.SIDEBAR_MENU_ITEM}
                     className={cn(
-                      'ml-auto h-4 w-4 transition-transform duration-200',
-                      systemExpanded && 'rotate-180'
-                    )}
-                  />
-                </button>
-                {systemExpanded && (
-                  <div className="ml-6 mt-1 space-y-1 border-l border-sidebar-border pl-2">
-                    {navSections[1].items.map((item) => (
-                      <NavItemComponent
-                        key={item.href}
-                        item={item}
-                        pathname={pathname}
-                        collapsed={false}
-                        isSubItem
-                        t={t}
-                      />
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    href="/system/user"
-                    className={cn(
-                      'flex h-10 w-full items-center justify-center rounded-md transition-all duration-200',
-                      isSystemActive
-                        ? 'bg-primary-container text-on-primary-container'
-                        : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-white'
+                      'flex w-full items-center gap-3 px-4 py-2 transition-colors',
+                      isSystemActive ? 'text-sidebar-primary' : 'text-sidebar-primary/80'
                     )}
                   >
                     <Settings className="h-5 w-5" />
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent side="right">{t('system')}</TooltipContent>
-              </Tooltip>
-            )}
-          </div>}
+                    <span className="text-sm font-medium">{t('system')}</span>
+                    <ChevronDown
+                      className={cn(
+                        'ml-auto h-4 w-4 transition-transform duration-200',
+                        systemExpanded && 'rotate-180'
+                      )}
+                    />
+                  </button>
+                  {systemExpanded && (
+                    <div className="ml-6 mt-1 space-y-1 border-l border-sidebar-border pl-2">
+                      {navSections[1].items.map((item) => (
+                        <NavItemComponent
+                          key={item.href}
+                          item={item}
+                          pathname={pathname}
+                          collapsed={false}
+                          isSubItem
+                          t={t}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href="/system/user"
+                      className={cn(
+                        'flex h-10 w-full items-center justify-center rounded-md transition-all duration-200',
+                        isSystemActive
+                          ? 'bg-primary-container text-on-primary-container'
+                          : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-white'
+                      )}
+                    >
+                      <Settings className="h-5 w-5" />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{t('system')}</TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+          )}
         </nav>
 
         {/* Bottom Section */}

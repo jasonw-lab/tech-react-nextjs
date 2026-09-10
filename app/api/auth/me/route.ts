@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { BackendApiError, unwrapApiResponse } from '@/lib/api/result';
 import { getLocalMockUserFromToken } from '@/lib/auth/mock-auth';
 import { serverEnv } from '@/lib/env/server';
-import type { UserInfo } from '@/types/api';
+import { userInfoSchema, type UserInfo } from '@/types/api';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
 
@@ -29,7 +29,9 @@ export async function GET() {
       cache: 'no-store',
     });
 
-    return NextResponse.json(await unwrapApiResponse<UserInfo>(response));
+    return NextResponse.json(
+      await unwrapApiResponse<UserInfo>(response, userInfoSchema, 'users/me')
+    );
   } catch (error) {
     if (error instanceof BackendApiError) {
       return NextResponse.json(

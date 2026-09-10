@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { getLocalMockUserFromToken } from '@/lib/auth/mock-auth';
 import { BackendApiError, unwrapApiResponse } from '@/lib/api/result';
 import { serverEnv } from '@/lib/env/server';
+import type { z } from 'zod';
 
 const BACKEND_URL = serverEnv.BACKEND_URL;
 
@@ -25,7 +26,11 @@ export function isRedirectError(error: unknown): boolean {
  * Result<T>のunwrapを内部で行い、dataのみを返す。認証画面への遷移は
  * 呼び出し側のpage/layoutに委譲し、Route Handlerからの利用も安全にする。
  */
-export async function fetchFromBackend<T>(path: string, options?: RequestInit): Promise<T> {
+export async function fetchFromBackend<T>(
+  path: string,
+  options?: RequestInit,
+  responseSchema?: z.ZodType<T>
+): Promise<T> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get('access_token')?.value;
 
@@ -51,7 +56,7 @@ export async function fetchFromBackend<T>(path: string, options?: RequestInit): 
     },
   });
 
-  return unwrapApiResponse<T>(response);
+  return unwrapApiResponse<T>(response, responseSchema, path);
 }
 
 /**

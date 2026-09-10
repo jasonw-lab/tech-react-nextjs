@@ -64,6 +64,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Produce a minimal self-contained Node.js runtime for the production image.
+  output: 'standalone',
   experimental: {
     // Enable React 19 features
     reactCompiler: false,

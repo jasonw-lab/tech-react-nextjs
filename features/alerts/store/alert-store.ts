@@ -13,6 +13,7 @@ interface AlertState {
   markAllAsRead: () => void;
   clearAll: () => void;
   setAlerts: (alerts: Alert[]) => void;
+  reset: () => void;
 }
 
 export const useAlertStore = create<AlertState>((set) => ({
@@ -53,4 +54,6 @@ export const useAlertStore = create<AlertState>((set) => ({
       alerts,
       unreadCount: countUnread(alerts),
     }),
+
+  reset: () => set({ alerts: [], unreadCount: 0 }),
 }));

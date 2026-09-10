@@ -5,10 +5,14 @@
  */
 
 import { getUserLocale } from '@/i18n/locale';
+import * as Sentry from '@sentry/nextjs';
+import type { z } from 'zod';
 
-interface FetchOptions extends Omit<RequestInit, 'body'> {
+interface FetchOptions<T> extends Omit<RequestInit, 'body'> {
   body?: unknown;
   timeout?: number;
+  /** Runtime validation for business-critical response boundaries. */
+  responseSchema?: z.ZodType<T>;
 }
 
 const DEFAULT_TIMEOUT_MS = 30000;
@@ -22,11 +26,20 @@ function readCsrfCookie(): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
-function fetchCsrfToken(): Promise<string | null> {
+export function resetCsrfTokenForTesting() {
+  csrfPromise = null;
+}
+
+export function fetchCsrfToken(options?: { forceRefresh?: boolean }): Promise<string | null> {
+  if (options?.forceRefresh) {
+    csrfPromise = null;
+  }
   if (csrfPromise) return csrfPromise;
   csrfPromise = (async (): Promise<string | null> => {
-    const cookieToken = readCsrfCookie();
-    if (cookieToken) return cookieToken;
+    if (!options?.forceRefresh) {
+      const cookieToken = readCsrfCookie();
+      if (cookieToken) return cookieToken;
+    }
     try {
       const response = await fetch('/api/auth/csrf', { credentials: 'include' });
       if (!response.ok) return null;
@@ -45,6 +58,11 @@ function fetchCsrfToken(): Promise<string | null> {
 function isMutatingMethod(method?: string): boolean {
   const m = method?.toUpperCase() ?? 'GET';
   return m === 'POST' || m === 'PUT' || m === 'PATCH' || m === 'DELETE';
+}
+
+function isRetryableMethod(method?: string): boolean {
+  const normalized = method?.toUpperCase() ?? 'GET';
+  return normalized === 'GET' || normalized === 'HEAD';
 }
 
 class ApiError extends Error {
@@ -87,31 +105,51 @@ function createAbortSignal(
   };
 }
 
+export function sanitizeRedirectPath(redirectPath?: string): string {
+  const fallback =
+    typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/';
+  const raw = redirectPath ?? fallback;
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.startsWith('/api/')) {
+    return '/';
+  }
+  return raw;
+}
+
 function redirectToLogin(redirectPath?: string) {
   if (typeof window === 'undefined') return;
   const locale = getUserLocale();
   const base = locale === 'ja' ? '' : `/${locale}`;
-  const redirect = redirectPath ?? window.location.pathname;
+  const redirect = sanitizeRedirectPath(redirectPath);
   window.location.href = `${base}/login?redirect=${encodeURIComponent(redirect)}`;
 }
 
-// リフレッシュ中かどうかのフラグ（重複リフレッシュ防止）
+export type RefreshStatus = 'refreshed' | 'invalid_session' | 'temporarily_unavailable';
+
+// リフレッシュ中フラグと世代カウンタ（遅延401・重複リフレッシュ防止）
 let isRefreshing = false;
-let refreshPromise: Promise<boolean> | null = null;
+let refreshPromise: Promise<RefreshStatus> | null = null;
+let tokenGeneration = 0;
 
 /**
  * トークンをリフレッシュ
- * @returns リフレッシュ成功時true、失敗時false
+ * @returns リフレッシュ状態 ('refreshed' | 'invalid_session' | 'temporarily_unavailable')
  */
-async function refreshToken(): Promise<boolean> {
+async function refreshToken(): Promise<RefreshStatus> {
   try {
     const response = await fetch('/api/auth/refresh', {
       method: 'POST',
       credentials: 'include',
     });
-    return response.ok;
+    if (response.ok) {
+      tokenGeneration += 1;
+      return 'refreshed';
+    }
+    if (response.status === 401 || response.status === 403 || response.status === 400) {
+      return 'invalid_session';
+    }
+    return 'temporarily_unavailable';
   } catch {
-    return false;
+    return 'temporarily_unavailable';
   }
 }
 
@@ -122,76 +160,103 @@ async function refreshToken(): Promise<boolean> {
  */
 export async function fetchApi<T>(
   path: string,
-  options?: FetchOptions,
+  options?: FetchOptions<T>,
   isRetry = false
 ): Promise<T> {
-  const timeoutMs = typeof options?.timeout === 'number' ? options.timeout : DEFAULT_TIMEOUT_MS;
+  const {
+    body,
+    timeout = DEFAULT_TIMEOUT_MS,
+    responseSchema,
+    signal: parentSignal,
+    ...requestOptions
+  } = options ?? {};
 
   let lastError: Error | undefined;
 
-  const needsCsrf = isMutatingMethod(options?.method);
+  const needsCsrf = isMutatingMethod(requestOptions.method);
+  const canRetryNetworkError = isRetryableMethod(requestOptions.method);
   let csrfToken = needsCsrf ? await fetchCsrfToken() : null;
   let csrfRetried = false;
+  const requestGeneration = tokenGeneration;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    const { signal, cleanup } = createAbortSignal(timeoutMs, options?.signal);
+    const { signal, cleanup } = createAbortSignal(timeout, parentSignal);
     try {
       const response = await fetch(path, {
-        ...options,
+        ...requestOptions,
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
           ...(csrfToken ? { 'x-csrf-token': csrfToken } : {}),
-          ...options?.headers,
+          ...requestOptions.headers,
         },
-        body: options?.body ? JSON.stringify(options.body) : undefined,
+        body: body === undefined ? undefined : JSON.stringify(body),
         credentials: 'include', // Cookie送信
         signal,
       });
       cleanup();
 
       if (response.status === 401 && !isRetry) {
-        // 401かつ初回リクエストの場合、リフレッシュを試行
+        // 401かつ初回リクエストの場合
 
+        // 遅延401対策: リクエスト送信〜401受信の間に別リクエストがすでにRefreshを完了させていた場合
+        if (tokenGeneration > requestGeneration) {
+          return fetchApi<T>(path, options, true);
+        }
+
+        let result: RefreshStatus;
         // 既にリフレッシュ中なら待機
         if (isRefreshing && refreshPromise) {
-          const refreshed = await refreshPromise;
-          if (refreshed) {
-            return fetchApi<T>(path, options, true);
-          }
+          result = await refreshPromise;
         } else {
-          // リフレッシュ開始
+          // リフレッシュ開始 (Single-Flight 代表者)
           isRefreshing = true;
           refreshPromise = refreshToken();
 
           try {
-            const refreshed = await refreshPromise;
-            if (refreshed) {
-              // リフレッシュ成功 - 元のリクエストをリトライ
-              return fetchApi<T>(path, options, true);
-            }
+            result = await refreshPromise;
           } finally {
             isRefreshing = false;
             refreshPromise = null;
           }
         }
 
-        // リフレッシュ失敗 - ログインページへ
-        redirectToLogin(path);
-        throw new ApiError('Unauthorized', 401);
+        if (result === 'refreshed') {
+          // リフレッシュ成功 - 元のリクエストを1回だけリトライ
+          return fetchApi<T>(path, options, true);
+        }
+
+        if (result === 'invalid_session') {
+          // 認証失効 - ログインページへ
+          redirectToLogin();
+          throw new ApiError('Unauthorized', 401, 'INVALID_SESSION');
+        }
+
+        // 一時障害 (5xx/ネットワーク断) - ログイン強制遷移はせず一時エラーとして扱う
+        throw new ApiError(
+          'Authentication service temporarily unavailable',
+          503,
+          'AUTH_TEMPORARILY_UNAVAILABLE'
+        );
       }
 
       if (response.status === 401) {
         // リトライ後も401 - ログインページへ
-        redirectToLogin(path);
-        throw new ApiError('Unauthorized', 401);
+        redirectToLogin();
+        throw new ApiError('Unauthorized', 401, 'INVALID_SESSION');
       }
 
       if (response.status === 403 && needsCsrf && !csrfRetried) {
-        csrfPromise = null;
-        csrfToken = await fetchCsrfToken();
-        csrfRetried = true;
-        continue;
+        const errorData = await response
+          .clone()
+          .json()
+          .catch(() => ({}));
+        if (errorData?.code === 'CSRF_INVALID') {
+          csrfPromise = null;
+          csrfToken = await fetchCsrfToken({ forceRefresh: true });
+          csrfRetried = true;
+          continue;
+        }
       }
 
       if (!response.ok) {
@@ -208,7 +273,18 @@ export async function fetchApi<T>(
         return undefined as T;
       }
 
-      return response.json();
+      const payload: unknown = await response.json();
+      if (!responseSchema) return payload as T;
+
+      const parsed = responseSchema.safeParse(payload);
+      if (parsed.success) return parsed.data;
+
+      const validationError = new ApiError('Invalid API response', 502, 'INVALID_RESPONSE');
+      Sentry.captureException(validationError, {
+        tags: { source: 'api-response-validation', endpoint: path },
+        extra: { issues: parsed.error.issues },
+      });
+      throw validationError;
     } catch (error) {
       cleanup();
       lastError = error instanceof Error ? error : new Error(String(error));
@@ -216,7 +292,15 @@ export async function fetchApi<T>(
         lastError.name === 'TypeError' ||
         lastError.message.includes('fetch') ||
         lastError.name === 'AbortError';
-      if (!isNetworkError || attempt >= MAX_RETRIES) break;
+      const wasCancelledByCaller = parentSignal?.aborted === true;
+      if (
+        !isNetworkError ||
+        !canRetryNetworkError ||
+        wasCancelledByCaller ||
+        attempt >= MAX_RETRIES
+      ) {
+        break;
+      }
       // 簡易 exponential backoff (100ms, 200ms)
       await new Promise((resolve) => setTimeout(resolve, 100 * 2 ** attempt));
     }

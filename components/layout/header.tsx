@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter, usePathname } from '@/i18n/navigation';
+import { usePathname } from '@/i18n/navigation';
 import { Link } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
 import { LogOut, Bell, Maximize, ChevronDown, Menu } from 'lucide-react';
@@ -15,17 +15,16 @@ import {
 import { useAppStore } from '@/store/app-store';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { TESTIDS } from '@/lib/testing/testids';
+import { useQueryClient } from '@tanstack/react-query';
+import { finishClientLogout } from '@/lib/auth/session-client';
+import type { UserInfo } from '@/types/api';
 
 interface HeaderProps {
-  user?: {
-    username: string;
-    nickname?: string;
-    avatar?: string;
-  };
+  user?: Pick<UserInfo, 'username' | 'nickname' | 'avatar'>;
 }
 
 export function Header({ user }: HeaderProps) {
-  const router = useRouter();
+  const queryClient = useQueryClient();
   const pathname = usePathname();
   const { toggleSidebarCollapse } = useAppStore();
   const t = useTranslations('navigation');
@@ -70,8 +69,13 @@ export function Header({ user }: HeaderProps) {
   const breadcrumbs = getBreadcrumbs(pathname);
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/login');
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } finally {
+      // Broadcast before a hard navigation so every tab stops polling/STOMP and
+      // discards data belonging to the previous user.
+      finishClientLogout(queryClient, true);
+    }
   };
 
   const handleFullscreen = () => {

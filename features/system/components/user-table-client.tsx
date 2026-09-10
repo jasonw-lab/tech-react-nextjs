@@ -61,7 +61,10 @@ function serializeUserQuery(params: UserQuery): URLSearchParams {
 
 export function UserTableClient({ initialData }: UserTableClientProps) {
   const router = useRouter();
-  const { params, push, replace, isPending } = useTableQueryParams(parseUserQuery, serializeUserQuery);
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseUserQuery,
+    serializeUserQuery
+  );
   const [keywords, setKeywords] = useState(params.keywords || '');
   const [status, setStatus] = useState<string>(
     params.status !== undefined ? String(params.status) : ''

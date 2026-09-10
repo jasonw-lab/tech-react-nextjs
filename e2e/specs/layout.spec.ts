@@ -27,6 +27,30 @@ test.describe('レイアウト', () => {
     await expect(sidebar).toHaveClass(/w-16/);
   });
 
+  test('折りたたみ状態がリロード後も復元される', async ({ page }) => {
+    const sidebar = page.locator(`[data-testid="${TESTIDS.LAYOUT_SIDEBAR}"]`);
+
+    if ((await sidebar.getAttribute('class'))?.includes('w-16')) {
+      await page.click(`[data-testid="${TESTIDS.HEADER_MENU_TOGGLE}"]`);
+      await expect(sidebar).toHaveClass(/w-64/);
+    }
+
+    await page.click(`[data-testid="${TESTIDS.HEADER_MENU_TOGGLE}"]`);
+    await expect(sidebar).toHaveClass(/w-16/);
+
+    // persist は skipHydration + マウント後 rehydrate で復元する
+    await page.reload();
+    await expect(sidebar).toHaveClass(/w-16/);
+
+    const consoleErrors: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text());
+    });
+    await page.reload();
+    await expect(sidebar).toHaveClass(/w-16/);
+    expect(consoleErrors.filter((text) => /hydrat/i.test(text))).toEqual([]);
+  });
+
   test('言語切り替え', async ({ page }) => {
     await page.goto('/products');
     await page.click(`[data-testid="${TESTIDS.HEADER_LANGUAGE_SWITCHER}"]`);

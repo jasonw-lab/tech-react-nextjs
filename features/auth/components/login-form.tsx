@@ -29,10 +29,18 @@ interface CaptchaData {
   captchaBase64: string;
 }
 
+function getSafeRedirectUrl(param: string | null): string {
+  if (!param) return '/';
+  if (!param.startsWith('/') || param.startsWith('//') || param.startsWith('/api/')) {
+    return '/';
+  }
+  return param;
+}
+
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/';
+  const redirect = getSafeRedirectUrl(searchParams.get('redirect'));
   const t = useTranslations('auth');
   const tValidation = useTranslations('validation');
 

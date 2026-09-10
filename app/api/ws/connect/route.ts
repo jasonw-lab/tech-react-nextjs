@@ -13,7 +13,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Ticket is required' }, { status: 400 });
     }
 
-    const accessToken = validateAndConsumeTicket(ticket);
+    const accessToken = await validateAndConsumeTicket(ticket);
     if (!accessToken) {
       return NextResponse.json({ error: 'Invalid or expired ticket' }, { status: 401 });
     }

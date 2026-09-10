@@ -17,7 +17,7 @@ export async function GET() {
 
   // 短寿命（30秒）のワンタイムチケットを発行
   const ticket = randomUUID();
-  storeTicket(ticket, accessToken, 30);
+  await storeTicket(ticket, accessToken, 30);
 
   return NextResponse.json({ ticket, expiresIn: 30 });
 }

@@ -64,7 +64,10 @@ function serializeDictQuery(params: DictQuery): URLSearchParams {
 
 export function DictTableClient({ initialData }: DictTableClientProps) {
   const router = useRouter();
-  const { params, push, replace, isPending } = useTableQueryParams(parseDictQuery, serializeDictQuery);
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseDictQuery,
+    serializeDictQuery
+  );
   const [keywords, setKeywords] = useState(params.keywords || '');
   const [status, setStatus] = useState<string>('');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -409,11 +412,11 @@ export function DictTableClient({ initialData }: DictTableClientProps) {
       {/* Dialogs */}
       <DictDialog
         open={dialogOpen}
-          onClose={() => {
-            setDialogOpen(false);
-            setEditTarget(null);
-            router.refresh();
-          }}
+        onClose={() => {
+          setDialogOpen(false);
+          setEditTarget(null);
+          router.refresh();
+        }}
         dict={editTarget}
       />
 

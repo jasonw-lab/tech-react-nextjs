@@ -50,7 +50,10 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ pat
   if (method !== 'GET' && method !== 'HEAD') {
     const valid = await validateCsrfToken(request);
     if (!valid) {
-      return NextResponse.json({ error: 'Invalid CSRF token' }, { status: 403 });
+      return NextResponse.json(
+        { error: 'Invalid CSRF token', code: 'CSRF_INVALID' },
+        { status: 403 }
+      );
     }
   }
 

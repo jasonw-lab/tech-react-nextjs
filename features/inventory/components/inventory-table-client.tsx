@@ -175,8 +175,42 @@ export function InventoryTableClient({ initialData }: InventoryTableClientProps)
   };
 
   const handleExportCSV = () => {
-    // CSV export logic placeholder
-    alert('CSVエクスポート機能は準備中です');
+    const list = displayData?.list || [];
+    const header = [
+      '店舗名',
+      '商品コード',
+      '商品名',
+      '在庫数',
+      '発注点',
+      '適正上限',
+      '最古賞味期限',
+      '状態',
+    ];
+    const rows = list.map((item) => [
+      item.storeName || '',
+      item.productCode,
+      item.productName,
+      String(item.totalQuantity),
+      String(item.reorderPoint),
+      String(item.upperLimit),
+      item.oldestExpiryDate || '',
+      InventoryStatusLabel[item.status],
+    ]);
+    const escape = (value: string) =>
+      /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+    const csv = [header, ...rows].map((row) => row.map(escape).join(',')).join('\r\n');
+    // Excel 文字化け防止のため BOM 付与
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const now = new Date();
+    const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `inventory_${yyyymmdd}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   };
 
   const toggleExpand = (id: number) => {
