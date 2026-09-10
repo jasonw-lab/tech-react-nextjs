@@ -1,0 +1,14 @@
+.git
+.github
+.claude
+.codex
+.next
+node_modules
+coverage
+e2e
+test-results
+*.log
+.env*
+!.env.example
+_review
+_docs

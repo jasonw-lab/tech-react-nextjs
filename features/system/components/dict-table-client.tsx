@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import {
   Plus,
   Trash2,
@@ -36,41 +37,61 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useDicts, useDeleteDicts } from '../hooks/use-dict';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
+import { useDeleteDicts } from '../hooks/use-dict';
 import { DictDialog } from './dict-dialog';
 import type { Dict, DictQuery, DictPageResult } from '../types/dict';
 
 interface DictTableClientProps {
   initialData: DictPageResult;
-  initialParams: DictQuery;
 }
 
-export function DictTableClient({ initialData, initialParams }: DictTableClientProps) {
+function parseDictQuery(searchParams: ReadonlyURLSearchParams): DictQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: positiveInteger(searchParams.get('pageSize'), 10),
+    keywords: searchParams.get('keywords') || undefined,
+  };
+}
+
+function serializeDictQuery(params: DictQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.pageSize !== 10) searchParams.set('pageSize', String(params.pageSize));
+  if (params.keywords) searchParams.set('keywords', params.keywords);
+  return searchParams;
+}
+
+export function DictTableClient({ initialData }: DictTableClientProps) {
   const router = useRouter();
-  const [params, setParams] = useState<DictQuery>(initialParams);
-  const [keywords, setKeywords] = useState(initialParams.keywords || '');
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseDictQuery,
+    serializeDictQuery
+  );
+  const [keywords, setKeywords] = useState(params.keywords || '');
   const [status, setStatus] = useState<string>('');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [editTarget, setEditTarget] = useState<Dict | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<number[] | null>(null);
 
-  const { data = initialData, isLoading, isError } = useDicts(params);
-  const displayData = isError ? initialData : data;
+  const displayData = initialData;
   const deleteMutation = useDeleteDicts();
 
+  useEffect(() => setKeywords(params.keywords || ''), [params.keywords]);
+
   const handleSearch = () => {
-    setParams({ ...params, pageNum: 1, keywords: keywords || undefined });
+    push({ ...params, pageNum: 1, keywords: keywords || undefined });
   };
 
   const handleReset = () => {
     setKeywords('');
     setStatus('');
-    setParams({ pageNum: 1, pageSize: params.pageSize });
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
-    setParams({ ...params, pageNum: page });
+    push({ ...params, pageNum: page });
   };
 
   const handleSelectAll = (checked: boolean) => {
@@ -94,6 +115,7 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
     await deleteMutation.mutateAsync(deleteTarget.join(','));
     setDeleteTarget(null);
     setSelectedIds([]);
+    router.refresh();
   };
 
   const handleOpenDictItems = (dict: Dict) => {
@@ -203,21 +225,21 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && (
+              {isPending && (
                 <TableRow>
                   <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                     Loading...
                   </TableCell>
                 </TableRow>
               )}
-              {!isLoading && displayData.list.length === 0 && (
+              {!isPending && displayData.list.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                     No dictionaries found
                   </TableCell>
                 </TableRow>
               )}
-              {!isLoading &&
+              {!isPending &&
                 displayData.list.map((dict) => (
                   <TableRow key={dict.id}>
                     <TableCell>
@@ -297,7 +319,7 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
               <span className="text-sm text-muted-foreground">Lines per page</span>
               <Select
                 value={String(params.pageSize)}
-                onValueChange={(v) => setParams({ ...params, pageSize: Number(v) })}
+                onValueChange={(v) => push({ ...params, pageNum: 1, pageSize: Number(v) })}
               >
                 <SelectTrigger className="w-16">
                   <SelectValue />
@@ -393,6 +415,7 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
         onClose={() => {
           setDialogOpen(false);
           setEditTarget(null);
+          router.refresh();
         }}
         dict={editTarget}
       />

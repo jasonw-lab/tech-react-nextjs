@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
-import { Edit, Trash2, Plus, Monitor, Wifi, WifiOff, AlertTriangle, Wrench } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
+import { Edit, Trash2, Plus, Monitor, Wifi, WifiOff, Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,10 +13,11 @@ import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { formatRelativeTime, formatDateTime } from '@/lib/format';
+import { TESTIDS, testId } from '@/lib/testing/testids';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
-import { useDevices, useDeleteDevice } from '../hooks/use-devices';
+import { useDeleteDevice } from '../hooks/use-devices';
 import {
-  DeviceType,
   DeviceTypeLabel,
   DeviceTypeIcon,
   DeviceStatus,
@@ -28,35 +30,57 @@ import {
 
 interface DeviceTableClientProps {
   initialData: DevicePageResult;
-  initialParams: DeviceQuery;
 }
 
-export function DeviceTableClient({ initialData, initialParams }: DeviceTableClientProps) {
+function parseDeviceQuery(searchParams: ReadonlyURLSearchParams): DeviceQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 10,
+    deviceName: searchParams.get('name') || undefined,
+    storeId: searchParams.get('storeId')
+      ? positiveInteger(searchParams.get('storeId'), 1)
+      : undefined,
+    deviceType: searchParams.get('type') as DeviceQuery['deviceType'] | undefined,
+    status: searchParams.get('status') as DeviceQuery['status'] | undefined,
+  };
+}
+
+function serializeDeviceQuery(params: DeviceQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.deviceName) searchParams.set('name', params.deviceName);
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.deviceType) searchParams.set('type', params.deviceType);
+  if (params.status) searchParams.set('status', params.status);
+  return searchParams;
+}
+
+export function DeviceTableClient({ initialData }: DeviceTableClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseDeviceQuery,
+    serializeDeviceQuery
+  );
 
   const { data: stores = [] } = useStoreOptions();
 
-  const [params, setParams] = useState<DeviceQuery>(initialParams);
   const [filterValues, setFilterValues] = useState({
-    deviceName: initialParams.deviceName || '',
-    storeId: initialParams.storeId ? String(initialParams.storeId) : '',
-    deviceType: initialParams.deviceType || '',
-    status: initialParams.status || '',
+    deviceName: params.deviceName || '',
+    storeId: params.storeId ? String(params.storeId) : '',
+    deviceType: params.deviceType || '',
+    status: params.status || '',
   });
   const [deleteTarget, setDeleteTarget] = useState<Device | null>(null);
+  const displayData = initialData;
 
-  const {
-    data = initialData,
-    isLoading,
-    isError,
-  } = useDevices(params, {
-    placeholderData: initialData,
-  });
-
-  // エラー時は初期データを使用し続ける（SSRで取得したデータ）
-  const displayData = isError ? initialData : data;
+  useEffect(() => {
+    setFilterValues({
+      deviceName: params.deviceName || '',
+      storeId: params.storeId ? String(params.storeId) : '',
+      deviceType: params.deviceType || '',
+      status: params.status || '',
+    });
+  }, [params.deviceName, params.deviceType, params.status, params.storeId]);
 
   const deleteDevice = useDeleteDevice();
 
@@ -139,8 +163,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
       deviceType: (filterValues.deviceType as DeviceQuery['deviceType']) || undefined,
       status: (filterValues.status as DeviceQuery['status']) || undefined,
     };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleReset = () => {
@@ -150,25 +173,12 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
       deviceType: '',
       status: '',
     });
-    const newParams = { pageNum: 1, pageSize: params.pageSize };
-    setParams(newParams);
-    router.push(pathname);
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
     const newParams = { ...params, pageNum: page };
-    setParams(newParams);
-    updateURL(newParams);
-  };
-
-  const updateURL = (params: DeviceQuery) => {
-    const urlParams = new URLSearchParams();
-    urlParams.set('page', String(params.pageNum));
-    if (params.deviceName) urlParams.set('name', params.deviceName);
-    if (params.storeId) urlParams.set('storeId', String(params.storeId));
-    if (params.deviceType) urlParams.set('type', params.deviceType);
-    if (params.status) urlParams.set('status', params.status);
-    router.push(`${pathname}?${urlParams.toString()}`);
+    push(newParams);
   };
 
   const handleDelete = async () => {
@@ -177,6 +187,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
       await deleteDevice.mutateAsync(deleteTarget.id);
       toast.success('デバイスを削除しました');
       setDeleteTarget(null);
+      router.refresh();
     } catch {
       toast.error('削除に失敗しました');
     }
@@ -258,6 +269,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
       render: (_, row) => (
         <div className="flex items-center justify-center gap-1">
           <Button
+            data-testid={testId(TESTIDS.DEVICE_EDIT_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -269,6 +281,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
             <Edit className="h-4 w-4" />
           </Button>
           <Button
+            data-testid={testId(TESTIDS.DEVICE_DELETE_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -285,7 +298,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
   ];
 
   return (
-    <div className="space-y-6">
+    <div data-testid={TESTIDS.DEVICE_PAGE} className="space-y-6">
       {/* Filters */}
       <FilterBar
         fields={filterFields}
@@ -294,7 +307,10 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
         onSearch={handleSearch}
         onReset={handleReset}
         actions={
-          <Button onClick={() => router.push('/devices/new')}>
+          <Button
+            data-testid={TESTIDS.DEVICE_NEW_BUTTON}
+            onClick={() => router.push('/devices/new')}
+          >
             <Plus className="mr-2 h-4 w-4" />
             新規登録
           </Button>
@@ -311,10 +327,11 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
 
       {/* Data Table */}
       <DataTable
+        dataTestId={TESTIDS.DEVICE_TABLE}
         columns={columns}
         data={displayData?.list || []}
         getRowKey={(row) => row.id}
-        isLoading={isLoading}
+        isLoading={isPending}
         emptyMessage="デバイスが見つかりません"
         pagination={{
           pageNum: params.pageNum,
@@ -326,7 +343,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
 
       {/* Status Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="bg-muted/30">
+        <Card data-testid={TESTIDS.DEVICE_SUMMARY_TOTAL} className="bg-muted/30">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-primary/10 p-3">
@@ -340,7 +357,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
           </CardContent>
         </Card>
 
-        <Card className="bg-success/5">
+        <Card data-testid={TESTIDS.DEVICE_SUMMARY_ONLINE} className="bg-success/5">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-success/10 p-3">
@@ -354,7 +371,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
           </CardContent>
         </Card>
 
-        <Card className="bg-destructive/5">
+        <Card data-testid={TESTIDS.DEVICE_SUMMARY_DISCONNECTED} className="bg-destructive/5">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-destructive/10 p-3">
@@ -368,7 +385,7 @@ export function DeviceTableClient({ initialData, initialParams }: DeviceTableCli
           </CardContent>
         </Card>
 
-        <Card className="bg-warning/5">
+        <Card data-testid={TESTIDS.DEVICE_SUMMARY_MAINTENANCE} className="bg-warning/5">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-warning/10 p-3">

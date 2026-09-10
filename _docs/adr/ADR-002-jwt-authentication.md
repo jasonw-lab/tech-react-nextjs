@@ -2,7 +2,7 @@
 
 ## ステータス
 
-承認待ち (2025-05) / 改訂 (2026-05)
+Accepted (2026-07-10)
 
 ## 背景
 
@@ -560,3 +560,34 @@ httpOnly Cookie + SameSite=Lax を採用するため、追加のCSRF対策が必
 - ADR-003: Server/Client Componentの境界設計
 - ADR-005: STOMPリアルタイム通信
 - ADR-007: 状態管理（TanStack Queryとの連携）
+
+## 2026-07-10 改訂
+
+- middleware で `access_token` が無く `refresh_token` が残っている場合、Backend の refresh-token API を呼び出して Cookie を再発行し、同一URLへリダイレクトしてSSR経路のセッション継続性を確保する。
+- Client Component の 401 リトライは `lib/api/client.ts` の single-flight refresh を正とし、Route Handler proxy はリフレッシュ責務を持たない。
+- 認証付き Server fetch は ADR-010 に従い、暗黙キャッシュせず `cache: 'no-store'` を既定とする。
+- CSRF は Double Submit Cookie (`/api/auth/csrf` + `x-csrf-token`) を正とし、状態変更リクエストは proxy で検証する。
+- ローカルモック認証は `NODE_ENV !== 'production' && ENABLE_LOCAL_AUTH_MOCK === 'true'` の場合のみ有効とし、本番では起動時に fail-fast する。
+
+## 変更履歴
+
+| 日付       | 内容                                                                      |
+| ---------- | ------------------------------------------------------------------------- |
+| 2026-07-10 | SSR refresh、client single-flight、CSRF、no-store、モック認証ガードを追記 |
+| 2026-07-14 | Cookie/refresh共通化、Edge refresh競合緩和、proxy透過、CSP方針を追記      |
+| 2026-07-19 | 共有端末のログアウト状態破棄、タブ同期、アイドル終了を追記                |
+
+## 2026-07-14 改訂
+
+- Cookie属性とBackend refresh呼び出しは `lib/auth/cookies.ts` / `lib/auth/refresh.ts` に集約する。access tokenのみが更新された場合、既存refresh token Cookieの期限は延長しない。
+- Edge middlewareはLink prefetchでrefresh tokenを消費しない。並行refreshで失敗した要求は短いretry markerを付けて1回だけ同URLを再試行し、別要求のCookie更新を反映できるようにする。マルチインスタンスで厳密なsingle-flightが必要になった場合はBackend側のrefresh rotation仕様とRedisロックを合わせて設計する。
+- `fetchFromBackend()` はリダイレクトを内包せず401の `BackendApiError` を返す。localeと復帰先を伴う画面遷移はlayout/pageが判断する。
+- proxyは`application/json`のResultだけをunwrapする。CSV、PDF、画像などはbodyと安全なレスポンスヘッダを透過する。大容量リクエストはrequest streamを転送し、proxy内で全量をバッファリングしない。
+- 本番のCSPはmiddlewareでnonce付き`script-src`を発行し、`unsafe-eval` / scriptの`unsafe-inline`を許可しない。開発時のみ既存の緩和CSPを使う。
+
+## 2026-07-19 改訂: 共有端末のセッション終了
+
+- 明示ログアウト時はCookie削除後にTanStack Query cache、全Zustand store、persist storageを破棄し、`window.location.replace()`でフルナビゲーションする。Next.js Router Cacheを次ユーザーへ持ち越さない。
+- `BroadcastChannel`（非対応ブラウザは`storage` event）で全タブへlogoutを通知する。受信タブも同じ状態破棄とフルナビゲーションを行い、コンポーネントunmountによりSTOMP購読を停止する。
+- 共有端末のアイドルタイムアウトは既定30分とし、`NEXT_PUBLIC_IDLE_TIMEOUT_MS`で環境別に変更できる。ユーザー操作はタブ間で同期し、使用中の別タブを誤って終了させない。
+- Backend側でもrefresh tokenの絶対有効期限を強制する。Frontendのアイドル終了はUX・情報残留対策であり、サーバー側期限の代替ではない。

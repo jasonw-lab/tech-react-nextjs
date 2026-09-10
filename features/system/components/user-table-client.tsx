@@ -1,6 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Plus, Trash2, Edit, KeyRound, Upload, Download, Search, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +25,8 @@ import {
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useUsers, useDeleteUsers } from '../hooks/use-user';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
+import { useDeleteUsers } from '../hooks/use-user';
 import { UserDialog } from './user-dialog';
 import { ResetPasswordDialog } from './reset-password-dialog';
 import { DeptTree } from './dept-tree';
@@ -31,30 +34,63 @@ import { GenderLabel, type User, type UserQuery, type UserPageResult } from '../
 
 interface UserTableClientProps {
   initialData: UserPageResult;
-  initialParams: UserQuery;
 }
 
-export function UserTableClient({ initialData, initialParams }: UserTableClientProps) {
-  const [params, setParams] = useState<UserQuery>(initialParams);
-  const [keywords, setKeywords] = useState(initialParams.keywords || '');
-  const [status, setStatus] = useState<string>(
-    initialParams.status !== undefined ? String(initialParams.status) : ''
+function parseUserQuery(searchParams: ReadonlyURLSearchParams): UserQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 10,
+    keywords: searchParams.get('keywords') || undefined,
+    status: searchParams.get('status') ? Number(searchParams.get('status')) : undefined,
+    deptId: searchParams.get('deptId') ? positiveInteger(searchParams.get('deptId'), 1) : undefined,
+    startTime: searchParams.get('startTime') || undefined,
+    endTime: searchParams.get('endTime') || undefined,
+  };
+}
+
+function serializeUserQuery(params: UserQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.keywords) searchParams.set('keywords', params.keywords);
+  if (params.status !== undefined) searchParams.set('status', String(params.status));
+  if (params.deptId) searchParams.set('deptId', String(params.deptId));
+  if (params.startTime) searchParams.set('startTime', params.startTime);
+  if (params.endTime) searchParams.set('endTime', params.endTime);
+  return searchParams;
+}
+
+export function UserTableClient({ initialData }: UserTableClientProps) {
+  const router = useRouter();
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseUserQuery,
+    serializeUserQuery
   );
-  const [deptId, setDeptId] = useState<number | undefined>(initialParams.deptId);
-  const [startTime, setStartTime] = useState(initialParams.startTime || '');
-  const [endTime, setEndTime] = useState(initialParams.endTime || '');
+  const [keywords, setKeywords] = useState(params.keywords || '');
+  const [status, setStatus] = useState<string>(
+    params.status !== undefined ? String(params.status) : ''
+  );
+  const [deptId, setDeptId] = useState<number | undefined>(params.deptId);
+  const [startTime, setStartTime] = useState(params.startTime || '');
+  const [endTime, setEndTime] = useState(params.endTime || '');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [editTarget, setEditTarget] = useState<User | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<User | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<number[] | null>(null);
 
-  const { data = initialData, isLoading, isError } = useUsers(params);
-  const displayData = isError ? initialData : data;
+  const displayData = initialData;
   const deleteMutation = useDeleteUsers();
 
+  useEffect(() => {
+    setKeywords(params.keywords || '');
+    setStatus(params.status !== undefined ? String(params.status) : '');
+    setDeptId(params.deptId);
+    setStartTime(params.startTime || '');
+    setEndTime(params.endTime || '');
+  }, [params.deptId, params.endTime, params.keywords, params.startTime, params.status]);
+
   const handleSearch = () => {
-    setParams({
+    push({
       ...params,
       pageNum: 1,
       keywords: keywords || undefined,
@@ -71,16 +107,16 @@ export function UserTableClient({ initialData, initialParams }: UserTableClientP
     setDeptId(undefined);
     setStartTime('');
     setEndTime('');
-    setParams({ pageNum: 1, pageSize: params.pageSize });
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
-    setParams({ ...params, pageNum: page });
+    push({ ...params, pageNum: page });
   };
 
   const handleDeptSelect = (id: number | undefined) => {
     setDeptId(id);
-    setParams({ ...params, pageNum: 1, deptId: id });
+    push({ ...params, pageNum: 1, deptId: id });
   };
 
   const handleSelectAll = (checked: boolean) => {
@@ -104,6 +140,7 @@ export function UserTableClient({ initialData, initialParams }: UserTableClientP
     await deleteMutation.mutateAsync(deleteTarget.join(','));
     setDeleteTarget(null);
     setSelectedIds([]);
+    router.refresh();
   };
 
   const totalPages = Math.ceil((displayData.total || 0) / params.pageSize);
@@ -250,21 +287,21 @@ export function UserTableClient({ initialData, initialParams }: UserTableClientP
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isLoading && (
+                {isPending && (
                   <TableRow>
                     <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                       Loading...
                     </TableCell>
                   </TableRow>
                 )}
-                {!isLoading && displayData.list.length === 0 && (
+                {!isPending && displayData.list.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                       No users found
                     </TableCell>
                   </TableRow>
                 )}
-                {!isLoading &&
+                {!isPending &&
                   displayData.list.map((user) => (
                     <TableRow key={user.id}>
                       <TableCell>
@@ -375,6 +412,7 @@ export function UserTableClient({ initialData, initialParams }: UserTableClientP
           onClose={() => {
             setDialogOpen(false);
             setEditTarget(null);
+            router.refresh();
           }}
           user={editTarget}
         />

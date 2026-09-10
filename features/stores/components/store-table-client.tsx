@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, Suspense } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Edit, Trash2, Plus, Boxes, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,9 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/format';
-import { useStores, useDeleteStore } from '../hooks/use-stores';
+import { TESTIDS, testId } from '@/lib/testing/testids';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
+import { useDeleteStore } from '../hooks/use-stores';
 import {
   StoreStatus,
   StoreStatusLabel,
@@ -22,7 +25,25 @@ import {
 
 interface StoreTableClientProps {
   initialData: StorePageResult;
-  initialParams: StoreQuery;
+}
+
+function parseStoreQuery(searchParams: ReadonlyURLSearchParams): StoreQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 10,
+    storeName: searchParams.get('name') || undefined,
+    address: searchParams.get('address') || undefined,
+    status: searchParams.get('status') as StoreQuery['status'] | undefined,
+  };
+}
+
+function serializeStoreQuery(params: StoreQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.storeName) searchParams.set('name', params.storeName);
+  if (params.address) searchParams.set('address', params.address);
+  if (params.status) searchParams.set('status', params.status);
+  return searchParams;
 }
 
 const filterFields: FilterField[] = [
@@ -53,29 +74,27 @@ const filterFields: FilterField[] = [
   },
 ];
 
-export function StoreTableClient({ initialData, initialParams }: StoreTableClientProps) {
+export function StoreTableClient({ initialData }: StoreTableClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const [params, setParams] = useState<StoreQuery>(initialParams);
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseStoreQuery,
+    serializeStoreQuery
+  );
   const [filterValues, setFilterValues] = useState({
-    storeName: initialParams.storeName || '',
-    address: initialParams.address || '',
-    status: initialParams.status || '',
+    storeName: params.storeName || '',
+    address: params.address || '',
+    status: params.status || '',
   });
   const [deleteTarget, setDeleteTarget] = useState<Store | null>(null);
+  const displayData = initialData;
 
-  const {
-    data = initialData,
-    isLoading,
-    isError,
-  } = useStores(params, {
-    placeholderData: initialData,
-  });
-
-  // エラー時は初期データを使用し続ける（SSRで取得したデータ）
-  const displayData = isError ? initialData : data;
+  useEffect(() => {
+    setFilterValues({
+      storeName: params.storeName || '',
+      address: params.address || '',
+      status: params.status || '',
+    });
+  }, [params.address, params.status, params.storeName]);
 
   const deleteStore = useDeleteStore();
 
@@ -87,30 +106,17 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
       address: filterValues.address || undefined,
       status: (filterValues.status as StoreQuery['status']) || undefined,
     };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleReset = () => {
     setFilterValues({ storeName: '', address: '', status: '' });
-    const newParams = { pageNum: 1, pageSize: params.pageSize };
-    setParams(newParams);
-    router.push(pathname);
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
     const newParams = { ...params, pageNum: page };
-    setParams(newParams);
-    updateURL(newParams);
-  };
-
-  const updateURL = (params: StoreQuery) => {
-    const urlParams = new URLSearchParams();
-    urlParams.set('page', String(params.pageNum));
-    if (params.storeName) urlParams.set('name', params.storeName);
-    if (params.address) urlParams.set('address', params.address);
-    if (params.status) urlParams.set('status', params.status);
-    router.push(`${pathname}?${urlParams.toString()}`);
+    push(newParams);
   };
 
   const handleDelete = async () => {
@@ -119,6 +125,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
       await deleteStore.mutateAsync(deleteTarget.id);
       toast.success('店舗を削除しました');
       setDeleteTarget(null);
+      router.refresh();
     } catch {
       toast.error('削除に失敗しました');
     }
@@ -217,6 +224,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
       render: (_, row) => (
         <div className="flex items-center justify-center gap-1">
           <Button
+            data-testid={testId(TESTIDS.STORE_EDIT_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -228,6 +236,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
             <Edit className="h-4 w-4" />
           </Button>
           <Button
+            data-testid={testId(TESTIDS.STORE_INVENTORY_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -239,6 +248,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
             <Boxes className="h-4 w-4" />
           </Button>
           <Button
+            data-testid={testId(TESTIDS.STORE_DELETE_BUTTON, row.id)}
             variant="ghost"
             size="icon"
             onClick={(e) => {
@@ -255,7 +265,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
   ];
 
   return (
-    <div className="space-y-4">
+    <div data-testid={TESTIDS.STORE_PAGE} className="space-y-4">
       <FilterBar
         fields={filterFields}
         values={filterValues}
@@ -263,7 +273,7 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
         onSearch={handleSearch}
         onReset={handleReset}
         actions={
-          <Button onClick={() => router.push('/stores/new')}>
+          <Button data-testid={TESTIDS.STORE_NEW_BUTTON} onClick={() => router.push('/stores/new')}>
             <Plus className="mr-2 h-4 w-4" />
             新規登録
           </Button>
@@ -271,10 +281,11 @@ export function StoreTableClient({ initialData, initialParams }: StoreTableClien
       />
 
       <DataTable
+        dataTestId={TESTIDS.STORE_TABLE}
         columns={columns}
         data={displayData?.list || []}
         getRowKey={(row) => row.id}
-        isLoading={isLoading}
+        isLoading={isPending}
         emptyMessage="店舗が見つかりません"
         pagination={{
           pageNum: params.pageNum,

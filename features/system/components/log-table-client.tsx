@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,12 +34,31 @@ import {
   Legend,
   Tooltip,
 } from 'recharts';
-import { useLogs } from '../hooks/use-log';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
 import type { LogQuery, LogPageResult } from '../types/log';
 
 interface LogTableClientProps {
   initialData: LogPageResult;
-  initialParams: LogQuery;
+}
+
+function parseLogQuery(searchParams: ReadonlyURLSearchParams): LogQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: positiveInteger(searchParams.get('pageSize'), 10),
+    keywords: searchParams.get('keywords') || undefined,
+    startTime: searchParams.get('startTime') || undefined,
+    endTime: searchParams.get('endTime') || undefined,
+  };
+}
+
+function serializeLogQuery(params: LogQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.pageSize !== 10) searchParams.set('pageSize', String(params.pageSize));
+  if (params.keywords) searchParams.set('keywords', params.keywords);
+  if (params.startTime) searchParams.set('startTime', params.startTime);
+  if (params.endTime) searchParams.set('endTime', params.endTime);
+  return searchParams;
 }
 
 const MODULE_COLORS: Record<string, string> = {
@@ -51,15 +71,24 @@ const MODULE_COLORS: Record<string, string> = {
   Alert: '#ec4899',
 };
 
-export function LogTableClient({ initialData, initialParams }: LogTableClientProps) {
-  const [params, setParams] = useState<LogQuery>(initialParams);
-  const [keywords, setKeywords] = useState(initialParams.keywords || '');
-  const [startTime, setStartTime] = useState(initialParams.startTime || '');
-  const [endTime, setEndTime] = useState(initialParams.endTime || '');
+export function LogTableClient({ initialData }: LogTableClientProps) {
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseLogQuery,
+    serializeLogQuery
+  );
+  const [keywords, setKeywords] = useState(params.keywords || '');
+  const [startTime, setStartTime] = useState(params.startTime || '');
+  const [endTime, setEndTime] = useState(params.endTime || '');
   const [pageSize, setPageSize] = useState(String(params.pageSize));
 
-  const { data = initialData, isLoading, isError } = useLogs(params);
-  const displayData = isError ? initialData : data;
+  const displayData = initialData;
+
+  useEffect(() => {
+    setKeywords(params.keywords || '');
+    setStartTime(params.startTime || '');
+    setEndTime(params.endTime || '');
+    setPageSize(String(params.pageSize));
+  }, [params.endTime, params.keywords, params.pageSize, params.startTime]);
 
   // Calculate module activity stats
   const moduleStats = useMemo(() => {
@@ -83,7 +112,7 @@ export function LogTableClient({ initialData, initialParams }: LogTableClientPro
   ];
 
   const handleSearch = () => {
-    setParams({
+    push({
       ...params,
       pageNum: 1,
       keywords: keywords || undefined,
@@ -96,16 +125,16 @@ export function LogTableClient({ initialData, initialParams }: LogTableClientPro
     setKeywords('');
     setStartTime('');
     setEndTime('');
-    setParams({ pageNum: 1, pageSize: params.pageSize });
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
-    setParams({ ...params, pageNum: page });
+    push({ ...params, pageNum: page });
   };
 
   const handlePageSizeChange = (size: string) => {
     setPageSize(size);
-    setParams({ ...params, pageNum: 1, pageSize: Number(size) });
+    push({ ...params, pageNum: 1, pageSize: Number(size) });
   };
 
   const totalPages = Math.ceil((displayData.total || 0) / params.pageSize);
@@ -198,21 +227,21 @@ export function LogTableClient({ initialData, initialParams }: LogTableClientPro
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading && (
+              {isPending && (
                 <TableRow>
                   <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                     Loading...
                   </TableCell>
                 </TableRow>
               )}
-              {!isLoading && displayData.list.length === 0 && (
+              {!isPending && displayData.list.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                     No logs found
                   </TableCell>
                 </TableRow>
               )}
-              {!isLoading &&
+              {!isPending &&
                 displayData.list.map((log) => (
                   <TableRow key={log.id}>
                     <TableCell className="text-sm font-mono">{log.createTime}</TableCell>

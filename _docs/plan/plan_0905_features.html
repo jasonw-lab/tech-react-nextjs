@@ -1,0 +1,2463 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>機能単位実装計画 U0〜U15 | SmartRetail Pro</title>
+    <meta
+      name="description"
+      content="SmartRetail Pro フロントエンドの残作業を機能単位に割り直したタスク一覧（2026-09-05 / feature/tech_point）"
+    />
+    <style>
+      /* ==================================================================
+         Design tokens — src/app/globals.css と同一
+         /learn/demo/tanstack-query/tq-01 と同じ配色
+      ================================================================== */
+      :root {
+        --background: 210 20% 99%;
+        --foreground: 222 47% 11%;
+        --card: 0 0% 100%;
+        --card-foreground: 222 47% 11%;
+        --primary: 220 91% 54%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 220 14% 96%;
+        --secondary-foreground: 222 47% 11%;
+        --muted: 220 14% 96%;
+        --muted-foreground: 215 16% 47%;
+        --destructive: 0 84% 60%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 220 13% 91%;
+        --ring: 220 91% 54%;
+        --radius: 0.5rem;
+        --sidebar-width: 244px;
+        --toc-width: 236px;
+      }
+
+      [data-theme='dark'] {
+        --background: 224 71% 4%;
+        --foreground: 213 31% 91%;
+        --card: 222 47% 11%;
+        --card-foreground: 213 31% 91%;
+        --primary: 217 91% 60%;
+        --primary-foreground: 222 47% 11%;
+        --secondary: 215 28% 17%;
+        --secondary-foreground: 213 31% 91%;
+        --muted: 215 28% 17%;
+        --muted-foreground: 215 20% 65%;
+        --destructive: 0 62% 30%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 215 28% 17%;
+        --ring: 217 91% 60%;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --background: 224 71% 4%;
+          --foreground: 213 31% 91%;
+          --card: 222 47% 11%;
+          --card-foreground: 213 31% 91%;
+          --primary: 217 91% 60%;
+          --primary-foreground: 222 47% 11%;
+          --secondary: 215 28% 17%;
+          --secondary-foreground: 213 31% 91%;
+          --muted: 215 28% 17%;
+          --muted-foreground: 215 20% 65%;
+          --destructive: 0 62% 30%;
+          --border: 215 28% 17%;
+          --ring: 217 91% 60%;
+        }
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        border-color: hsl(var(--border));
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: hsl(var(--background));
+        color: hsl(var(--foreground));
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          'Hiragino Sans',
+          'Noto Sans JP',
+          sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      code,
+      pre,
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+      }
+
+      /* ==================== 左サイドバー（カテゴリのみ1階層） ==================== */
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 30;
+        width: var(--sidebar-width);
+        border-right: 1px solid hsl(var(--border));
+        background: hsl(var(--card));
+        padding: 24px 16px;
+        overflow-y: auto;
+      }
+
+      .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.9375rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+
+      .brand-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: hsl(var(--primary));
+        color: hsl(var(--primary-foreground));
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem;
+      }
+
+      .sidebar-label {
+        margin: 28px 0 10px;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: hsl(var(--muted-foreground));
+      }
+
+      .sidebar-nav {
+        display: grid;
+        gap: 2px;
+      }
+
+      .sidebar-nav a {
+        display: grid;
+        grid-template-columns: 2rem 1fr;
+        align-items: center;
+        border-radius: calc(var(--radius) - 2px);
+        padding: 9px 10px;
+        color: hsl(var(--muted-foreground));
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-decoration: none;
+        transition:
+          background-color 0.15s,
+          color 0.15s;
+      }
+
+      .sidebar-nav a span:first-child {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem;
+        opacity: 0.7;
+      }
+
+      .sidebar-nav a:hover {
+        background: hsl(var(--muted));
+        color: hsl(var(--foreground));
+      }
+
+      .sidebar-nav a.active {
+        background: hsl(var(--primary));
+        color: hsl(var(--primary-foreground));
+      }
+
+      .sidebar-nav a.active span:first-child {
+        opacity: 0.85;
+      }
+
+      .sidebar-tools {
+        display: grid;
+        gap: 8px;
+        margin-top: 28px;
+        border-top: 1px solid hsl(var(--border));
+        padding-top: 16px;
+      }
+
+      /* ==================== 右上固定TOC ==================== */
+      .toc {
+        position: fixed;
+        top: 24px;
+        right: 24px;
+        z-index: 20;
+        width: var(--toc-width);
+        max-height: calc(100vh - 48px);
+        border: 1px solid hsl(var(--border));
+        border-radius: var(--radius);
+        background: hsl(var(--card) / 0.96);
+        padding: 14px;
+        overflow-y: auto;
+        backdrop-filter: blur(8px);
+      }
+
+      .toc-title {
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: hsl(var(--muted-foreground));
+      }
+
+      .toc-category {
+        margin-top: 4px;
+        font-size: 0.9375rem;
+        font-weight: 700;
+      }
+
+      .toc ul {
+        display: grid;
+        gap: 2px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .toc a {
+        display: grid;
+        grid-template-columns: 1.75rem 1fr;
+        gap: 4px;
+        border-radius: 6px;
+        padding: 6px 8px;
+        color: hsl(var(--muted-foreground));
+        font-size: 0.8125rem;
+        line-height: 1.4;
+        text-decoration: none;
+      }
+
+      .toc a span:first-child {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.6875rem;
+        opacity: 0.75;
+      }
+
+      .toc a:hover,
+      .toc a.active {
+        background: hsl(var(--muted));
+        color: hsl(var(--foreground));
+      }
+
+      .toc a.active {
+        color: hsl(var(--primary));
+        font-weight: 600;
+      }
+
+      /* ==================== main ==================== */
+      .main {
+        margin-left: var(--sidebar-width);
+        padding: 32px 24px 96px;
+      }
+
+      .article {
+        margin: 0 auto;
+        max-width: 80rem;
+        padding-right: calc(var(--toc-width) + 32px);
+      }
+
+      @media (max-width: 1279px) {
+        .toc {
+          display: none;
+        }
+        .article {
+          padding-right: 0;
+        }
+      }
+
+      @media (max-width: 900px) {
+        .sidebar {
+          position: static;
+          width: auto;
+          border-right: 0;
+          border-bottom: 1px solid hsl(var(--border));
+        }
+        .sidebar-nav {
+          grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+          display: grid;
+        }
+        .main {
+          margin-left: 0;
+        }
+      }
+
+      /* ==================== hero ==================== */
+      .hero {
+        display: grid;
+        gap: 20px;
+        margin-bottom: 32px;
+      }
+
+      @media (min-width: 1024px) {
+        .hero {
+          grid-template-columns: 1fr 17rem;
+          align-items: end;
+        }
+      }
+
+      h1 {
+        margin: 12px 0 0;
+        font-size: clamp(1.75rem, 3vw, 2.25rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+      }
+
+      .lead {
+        margin: 12px 0 0;
+        max-width: none;
+        line-height: 1.75;
+        color: hsl(var(--muted-foreground));
+      }
+
+      .stat-card {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 0;
+        border: 1px solid hsl(var(--border));
+        border-radius: var(--radius);
+        background: hsl(var(--card));
+        padding: 16px;
+        font-size: 0.875rem;
+      }
+
+      .stat-card dt {
+        color: hsl(var(--muted-foreground));
+      }
+
+      .stat-card dd {
+        margin: 4px 0 0;
+        font-weight: 500;
+      }
+
+      /* ==================== category page ==================== */
+      .category-section[hidden] {
+        display: none;
+      }
+
+      .category-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+
+      .category-heading span {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: hsl(var(--primary));
+      }
+
+      .category-heading h2 {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+      }
+
+      .category-lead {
+        margin: 0 0 28px;
+        max-width: none;
+        color: hsl(var(--muted-foreground));
+      }
+
+      /* issue = 縦に並ぶ論点 */
+      .issue-title {
+        scroll-margin-top: 24px;
+        margin: 40px 0 14px;
+        font-size: 1.375rem;
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: -0.02em;
+      }
+
+      .issue-title:first-of-type {
+        margin-top: 0;
+      }
+
+      .block-label {
+        margin: 22px 0 0;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: hsl(var(--primary));
+      }
+
+      .block-label + * {
+        margin-top: 8px;
+      }
+
+      p {
+        max-width: none;
+      }
+
+      h4 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+
+      /* ==================== badges ==================== */
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid transparent;
+        border-radius: calc(var(--radius) - 2px);
+        padding: 2px 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .badge-default {
+        background: hsl(var(--primary));
+        color: hsl(var(--primary-foreground));
+      }
+
+      .badge-secondary {
+        background: hsl(var(--secondary));
+        color: hsl(var(--secondary-foreground));
+      }
+
+      .badge-outline {
+        border-color: hsl(var(--border));
+        color: hsl(var(--foreground));
+      }
+
+      .badge-s {
+        border-color: #fda4af;
+        background: #fff1f2;
+        color: #be123c;
+      }
+
+      .badge-a {
+        border-color: #fcd34d;
+        background: #fffbeb;
+        color: #b45309;
+      }
+
+      [data-theme='dark'] .badge-s {
+        border-color: #9f1239;
+        background: rgb(76 5 25 / 0.4);
+        color: #fda4af;
+      }
+
+      [data-theme='dark'] .badge-a {
+        border-color: #92400e;
+        background: rgb(69 26 3 / 0.4);
+        color: #fcd34d;
+      }
+
+      /* ==================== week head ==================== */
+      .week-head {
+        border: 1px solid hsl(var(--border));
+        border-left: 4px solid hsl(var(--primary));
+        border-radius: var(--radius);
+        background: hsl(var(--card));
+        padding: 18px;
+      }
+
+      .week-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .week-id {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: hsl(var(--primary));
+      }
+
+      .week-time {
+        font-size: 0.875rem;
+        color: hsl(var(--muted-foreground));
+      }
+
+      .week-head p {
+        margin: 10px 0 0;
+        font-size: 0.9375rem;
+        color: hsl(var(--muted-foreground));
+      }
+
+      /* ==================== lists ==================== */
+      .goal-grid {
+        display: grid;
+        gap: 8px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      @media (min-width: 768px) {
+        .goal-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .goal-grid li {
+        border-radius: var(--radius);
+        background: hsl(var(--muted) / 0.5);
+        padding: 12px;
+        font-size: 0.875rem;
+      }
+
+      .accent-list {
+        display: grid;
+        gap: 8px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: 0.875rem;
+        color: hsl(var(--muted-foreground));
+      }
+
+      .accent-list li {
+        border-left: 2px solid hsl(var(--primary) / 0.4);
+        padding-left: 12px;
+      }
+
+      .step-list {
+        display: grid;
+        gap: 8px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .step-list li {
+        display: flex;
+        gap: 12px;
+        font-size: 0.875rem;
+        color: hsl(var(--muted-foreground));
+      }
+
+      .step-num {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 9999px;
+        background: hsl(var(--primary) / 0.1);
+        color: hsl(var(--primary));
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+
+      /* ==================== tables ==================== */
+      .table-wrap {
+        overflow-x: auto;
+        margin-top: 8px;
+        border: 1px solid hsl(var(--border));
+        border-radius: var(--radius);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+      }
+
+      thead th {
+        background: hsl(var(--muted) / 0.5);
+        text-align: left;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      th,
+      td {
+        border-bottom: 1px solid hsl(var(--border));
+        padding: 10px 12px;
+        vertical-align: top;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+
+      td code {
+        white-space: nowrap;
+      }
+
+      .col-day {
+        width: 5rem;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+
+      .row-off td {
+        color: hsl(var(--muted-foreground));
+        font-style: italic;
+      }
+
+      /* ==================== callouts ==================== */
+      .callout {
+        margin-top: 8px;
+        border: 1px solid hsl(var(--border));
+        border-radius: var(--radius);
+        background: hsl(var(--muted) / 0.3);
+        padding: 16px;
+      }
+
+      .callout h4 {
+        margin-bottom: 6px;
+      }
+
+      .callout p {
+        margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.7;
+        color: hsl(var(--muted-foreground));
+      }
+
+      .callout p + p {
+        margin-top: 8px;
+      }
+
+      .callout-primary {
+        border-color: hsl(var(--primary) / 0.3);
+        background: hsl(var(--primary) / 0.05);
+      }
+
+      .callout-danger {
+        border-color: hsl(var(--destructive) / 0.3);
+        background: hsl(var(--destructive) / 0.05);
+      }
+
+      .callout-danger h4 {
+        color: hsl(var(--destructive));
+      }
+
+      /* ==================== deliverable ==================== */
+      .deliverable {
+        margin-top: 8px;
+        border: 1px solid hsl(var(--border));
+        border-radius: var(--radius);
+        padding: 16px;
+      }
+
+      .deliverable ul {
+        display: grid;
+        gap: 8px;
+        margin: 10px 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: 0.875rem;
+      }
+
+      .deliverable li {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+
+      .check {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        margin-top: 2px;
+        border-radius: 4px;
+        background: hsl(var(--primary) / 0.1);
+        color: hsl(var(--primary));
+        font-size: 0.7rem;
+        font-weight: 700;
+      }
+
+      /* ==================== code ==================== */
+      .file-card {
+        margin-top: 12px;
+        border: 1px solid hsl(var(--border));
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+
+      .file-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        border-bottom: 1px solid hsl(var(--border));
+        background: hsl(var(--muted) / 0.5);
+        padding: 9px 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.8125rem;
+        font-weight: 600;
+      }
+
+      .file-card-note {
+        padding: 12px;
+        font-size: 0.8125rem;
+        color: hsl(var(--muted-foreground));
+      }
+
+      pre {
+        margin: 0;
+        overflow-x: auto;
+        background: #020617;
+        padding: 14px;
+        font-size: 0.8125rem;
+        line-height: 1.65;
+        color: #e2e8f0;
+      }
+
+      pre + pre {
+        border-top: 1px solid hsl(var(--border));
+      }
+
+      code {
+        font-size: 0.875em;
+      }
+
+      p code,
+      li code,
+      td code,
+      .week-head code {
+        border-radius: 4px;
+        background: hsl(var(--muted));
+        padding: 1px 5px;
+        color: hsl(var(--foreground));
+      }
+
+      .token-comment {
+        color: #64748b;
+        font-style: italic;
+      }
+
+      .token-string {
+        color: #86efac;
+      }
+
+      .token-keyword {
+        color: #93c5fd;
+      }
+
+      .token-type {
+        color: #fbbf24;
+      }
+
+      .token-number {
+        color: #f0abfc;
+      }
+
+      /* ==================== misc ==================== */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: 1px solid hsl(var(--border));
+        border-radius: calc(var(--radius) - 2px);
+        background: transparent;
+        padding: 7px 12px;
+        color: hsl(var(--foreground));
+        font-family: inherit;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .btn:hover {
+        background: hsl(var(--muted));
+      }
+
+      .muted {
+        color: hsl(var(--muted-foreground));
+      }
+
+      .footnote {
+        margin-top: 48px;
+        border-top: 1px solid hsl(var(--border));
+        padding-top: 16px;
+        font-size: 0.8125rem;
+        color: hsl(var(--muted-foreground));
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 左サイドバー: カテゴリのみの1階層。入れ子にしない -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark" aria-hidden="true">計</span>
+        <span>SmartRetail Pro 実装計画</span>
+      </div>
+
+      <div class="sidebar-label">カテゴリ</div>
+      <nav class="sidebar-nav" id="sidebar-nav" aria-label="カテゴリ">
+        <a href="#cat-1"><span>01</span><span>全体像</span></a>
+        <a href="#cat-2"><span>02</span><span>U0 作業ツリーの確定</span></a>
+        <a href="#cat-3"><span>03</span><span>U1-U2 品質ゲート</span></a>
+        <a href="#cat-4"><span>04</span><span>U3-U5 不具合と機能</span></a>
+        <a href="#cat-5"><span>05</span><span>U6-U13 i18n</span></a>
+        <a href="#cat-6"><span>06</span><span>U14-U15 仕上げ</span></a>
+      </nav>
+
+      <div class="sidebar-tools">
+        <a class="btn" href="plan_0905_features.md">Markdown正本</a>
+        <button class="btn" type="button" id="theme-toggle">表示テーマを切替</button>
+      </div>
+    </aside>
+
+    <!-- 右上固定TOC: learning-doc.js が表示中カテゴリの h2.issue-title を自動収集する -->
+    <nav class="toc" id="toc" aria-label="現在カテゴリの目次"></nav>
+
+    <main class="main">
+      <article class="article">
+        <header class="hero">
+          <div>
+            <span class="badge badge-default">2026-09-05 / feature/tech_point</span>
+            <h1>機能単位実装計画 U0〜U15</h1>
+            <p class="lead">
+              残作業を機能単位に割り直したタスク一覧。上から順に着手する。1ユニット＝1コミットで、
+              前のユニットが緑にならないうちに次へ進まない。
+            </p>
+          </div>
+          <dl class="stat-card">
+            <!-- PLAN:STATS -->
+            <div>
+              <dt>完了</dt>
+              <dd>0 / 16</dd>
+            </div>
+            <div>
+              <dt>進行中</dt>
+              <dd>0</dd>
+            </div>
+            <div>
+              <dt>残り</dt>
+              <dd>16</dd>
+            </div>
+            <!-- /PLAN:STATS -->
+          </dl>
+        </header>
+
+        <!-- ============ カテゴリ1: 全体像 ============ -->
+        <section class="category-section" id="cat-1" data-category="全体像">
+          <div class="category-heading">
+            <span>01</span>
+            <h2>全体像</h2>
+          </div>
+          <p class="category-lead">
+            何を・どの順で・どこまでやれば終わりかを先に押さえる。個別ユニットの詳細は次のカテゴリ以降。
+          </p>
+
+          <!-- PLAN:CURRENT -->
+          <div class="callout callout-primary">
+            <h4>いま着手中のユニットはありません</h4>
+            <p>次に着手するのは <strong>U0 作業ツリーの確定</strong>（整理）。</p>
+          </div>
+          <!-- /PLAN:CURRENT -->
+
+          <h2 class="issue-title" id="cat-1-issue-1">ユニット一覧</h2>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            ブランチ
+            <code>feature/tech_point</code> は設計ポイントをほぼ消化したが、未コミットの巨大な差分、
+            未解消のレビュー指摘、調査で判明した不具合が混在している。これを16のユニットに割り直した。
+          </p>
+
+          <p class="block-label">実装内容</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ユニット</th>
+                  <th>種別</th>
+                  <th>依存</th>
+                  <th>状態</th>
+                  <th>進捗</th>
+                  <th>更新日</th>
+                  <th>メモ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- PLAN:TABLE -->
+                <tr>
+                  <td>U0</td>
+                  <td>作業ツリーの確定</td>
+                  <td>整理</td>
+                  <td>-</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>0/12</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U1</td>
+                  <td>import 配置の是正</td>
+                  <td>品質(指摘49)</td>
+                  <td>U0</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U2</td>
+                  <td>E2E 非決定性の解消</td>
+                  <td>品質(指摘48)</td>
+                  <td>U0</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U3</td>
+                  <td>system API クライアント統一</td>
+                  <td>不具合修正</td>
+                  <td>U0</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>0/6</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U4</td>
+                  <td>辞書項目（dict items）画面</td>
+                  <td>機能追加</td>
+                  <td>U3</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U5</td>
+                  <td>devices / transactions 導線</td>
+                  <td>機能追加</td>
+                  <td>U0</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U6</td>
+                  <td>i18n: products（基準実装）</td>
+                  <td>i18n(指摘25)</td>
+                  <td>U0</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U7</td>
+                  <td>i18n: stores</td>
+                  <td>i18n</td>
+                  <td>U6</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U8</td>
+                  <td>i18n: devices</td>
+                  <td>i18n</td>
+                  <td>U6</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U9</td>
+                  <td>i18n: inventory</td>
+                  <td>i18n</td>
+                  <td>U6</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U10</td>
+                  <td>i18n: transactions</td>
+                  <td>i18n</td>
+                  <td>U6</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U11</td>
+                  <td>i18n: alerts</td>
+                  <td>i18n</td>
+                  <td>U6</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U12</td>
+                  <td>i18n: dashboard</td>
+                  <td>i18n</td>
+                  <td>U2, U6</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U13</td>
+                  <td>i18n: system</td>
+                  <td>i18n</td>
+                  <td>U3, U6</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>0/6</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U14</td>
+                  <td>feature 間 import 境界の強制</td>
+                  <td>品質(0710#12)</td>
+                  <td>U6〜U13</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td>U15</td>
+                  <td>WS チケットの残リスク明文化</td>
+                  <td>設計(0710#5)</td>
+                  <td>-</td>
+                  <td><span class="badge badge-outline">未着手</span></td>
+                  <td>-</td>
+                  <td>-</td>
+                  <td></td>
+                </tr>
+                <!-- /PLAN:TABLE -->
+              </tbody>
+            </table>
+          </div>
+
+          <p class="block-label">受入条件</p>
+          <div class="callout callout-primary">
+            <h4>順序を守る理由</h4>
+            <p>
+              U0 を飛ばすと新規実装が既存の未コミット差分に混ざって切り分け不能になる。U1・U2
+              を先に片付けるのは、 E2E
+              がマージゲート化された状態でフレークを放置すると、以降のユニットで「赤い CI
+              を無視する」運用に落ちるため。 i18n（U6-U13）は差分が広範なので、境界
+              ESLint（U14）より前に終わらせてコンフリクトを避ける。
+            </p>
+          </div>
+
+          <h2 class="issue-title" id="cat-1-issue-2">共通ルール</h2>
+
+          <p class="block-label">現状と課題</p>
+          <p>複数ユニットを連続で回すため、コミット粒度と記録先を先に固定しておく。</p>
+
+          <p class="block-label">実装内容</p>
+          <ul class="accent-list">
+            <li>ブランチは <code>feature/tech_point</code> で継続する</li>
+            <li>1ユニット＝1コミット。Conventional Commits 形式</li>
+            <li>
+              AI 生成を示す文言・<code>Co-Authored-By</code> は書かない。author / committer
+              は人間の値のまま
+            </li>
+            <li>
+              1ユニットの範囲を超える「ついで修正」をしない。気付いた別問題は正本 Markdown
+              末尾の「追加で見つかった課題」に逃がす
+            </li>
+            <li>
+              レビュー指摘に対応したら
+              <code>_review/</code> の元ファイル末尾に追記する。新規レビューファイルは作らない
+            </li>
+          </ul>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li><span class="check">1</span><span>静的チェックとユニットテストが通る</span></li>
+              <li><span class="check">2</span><span>ビルドが通る</span></li>
+              <li><span class="check">3</span><span>対象機能の E2E が green</span></li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>全ユニット共通</span>
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">pnpm lint &amp;&amp; pnpm typecheck &amp;&amp; pnpm test:unit
+pnpm build
+pnpm test:e2e
+
+# 単一 spec のみ
+CI=true pnpm exec playwright test e2e/specs/system.spec.ts
+
+# 手動確認（アプリ:3001 + モック API:8091）
+pnpm dev:all</code></pre>
+          </div>
+        </section>
+
+        <!-- ============ カテゴリ2: U0 ============ -->
+        <section class="category-section" id="cat-2" data-category="U0 作業ツリーの確定" hidden>
+          <div class="category-heading">
+            <span>02</span>
+            <h2>U0 作業ツリーの確定</h2>
+          </div>
+          <p class="category-lead">
+            新規実装を始める前に必ず終わらせる。捨てる変更を戻してから、残りを関心事ごとに分割コミットする。
+          </p>
+
+          <h2 class="issue-title" id="cat-2-issue-1">0-a まず捨てる変更を戻す</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U0-a</span>
+              <!-- PLAN:BADGE:U0-a -->
+              <span class="badge badge-outline">未着手 0/12</span>
+              <!-- /PLAN:BADGE:U0-a -->
+              <span class="badge badge-outline">整理</span>
+              <span class="week-time">依存なし</span>
+            </div>
+            <p>作業ツリーにはデバッグ用の残骸が混ざっている。分割コミットの前に戻す。</p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            products 系の3ファイルはデバッグ目的の変更が残ったままで、そのままコミットすると
+            <code>no-console</code> 違反が13件混入する。U1 の受入条件「warning
+            0」がこれを戻さないと満たせない。
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>対象</th>
+                  <th>内容</th>
+                  <th>対応</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>features/products/hooks/use-products.ts</code></td>
+                  <td><code>console.log</code> 10箇所＋未使用 import <code>Product</code></td>
+                  <td>HEAD の状態に戻す</td>
+                </tr>
+                <tr>
+                  <td><code>features/products/components/product-table-client.tsx</code></td>
+                  <td><code>console.log</code> 3箇所</td>
+                  <td>
+                    同上。<code>catch (error)</code> →
+                    <code>console.error</code> だけ残すかは判断する
+                  </td>
+                </tr>
+                <tr>
+                  <td><code>app/[locale]/(dashboard)/products/page.tsx</code></td>
+                  <td>
+                    整形崩れのみ（<code>{ searchParams }</code> → <code>{searchParams}</code>）
+                  </td>
+                  <td>HEAD に戻す</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="block-label">実装内容</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>features/products/hooks/use-products.ts</span>
+              <span class="badge badge-outline">戻す対象</span>
+            </div>
+            <pre><code class="language-ts">// 現在（デバッグ残骸）
+const queryKey = productKeys.list(params);
+console.log('[useProducts Hook] Initializing useQuery with key:', queryKey);
+
+return useQuery({
+  queryKey,
+  queryFn: async () =&gt; {
+    console.log('[useProducts Query] Executing queryFn fetch for params:', params);
+    const res = await productApiClient.getPage(params);
+    console.log('[useProducts Query] Data received successfully:', res);
+    return res;
+  },
+  // ...
+});
+
+// あるべき姿（HEAD）
+return useQuery({
+  queryKey: productKeys.list(params),
+  queryFn: () =&gt; productApiClient.getPage(params),
+  // ...
+});</code></pre>
+          </div>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span><span>products 系3ファイルの差分が消えている</span>
+              </li>
+              <li><span class="check">2</span><span>lint の警告が13件から0件になる</span></li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>戻す前後で比較する</span>
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">npx next lint --file features/products/hooks/use-products.ts \
+  --file features/products/components/product-table-client.tsx</code></pre>
+          </div>
+
+          <h2 class="issue-title" id="cat-2-issue-2">0-b 分割コミット</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U0-b</span>
+              <!-- PLAN:BADGE:U0-b -->
+              <span class="badge badge-outline">未着手 0/12</span>
+              <!-- /PLAN:BADGE:U0-b -->
+              <span class="badge badge-outline">整理</span>
+              <span class="week-time">10コミット</span>
+            </div>
+            <p>残りを関心事ごとに10本へ分割する。規模は日々変わるので着手時に実測する。</p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            指摘42〜47対応、0710指摘17対応、在庫新規登録画面の実装がすべて1つの作業ツリーに積み上がっている。
+            まとめてコミットすると後から追えなくなる。
+          </p>
+
+          <p class="block-label">実装内容</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>コミットメッセージ</th>
+                  <th>主な対象</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td>
+                    <code
+                      >feat(deploy): add standalone build, Dockerfile and liveness endpoint</code
+                    >
+                  </td>
+                  <td>
+                    <code>Dockerfile</code>, <code>next.config.ts</code>,
+                    <code>app/api/live/route.ts</code>, <code>lib/cache/redis.ts</code>,
+                    <code>lib/ws/ticket-store.ts</code>, <code>app/api/ws/connect/route.ts</code>,
+                    ADR-012
+                  </td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td><code>fix(api): limit network retry to idempotent methods</code></td>
+                  <td><code>lib/api/client.ts</code>, <code>lib/api/client.test.ts</code></td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td><code>feat(api): validate auth and transaction responses with Zod</code></td>
+                  <td>
+                    <code>lib/api/result.ts</code>, <code>lib/api/server.ts</code>,
+                    <code>types/api.ts</code>, <code>app/api/auth/*</code>, transaction schema,
+                    ADR-013
+                  </td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td>
+                    <code>feat(auth): clear client session on logout and add idle timeout</code>
+                  </td>
+                  <td>
+                    <code>lib/auth/session-client.ts</code>, <code>session-lifecycle.tsx</code>,
+                    <code>query-provider.tsx</code>, <code>header.tsx</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>5</td>
+                  <td><code>fix(store): avoid hydration mismatch with skipHydration</code></td>
+                  <td>
+                    <code>app-store-hydration.tsx</code>, <code>store/app-store.ts</code>,
+                    <code>(dashboard)/layout.tsx</code>, <code>e2e/specs/layout.spec.ts</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>6</td>
+                  <td><code>fix(auth): reject unsafe redirect targets on login</code></td>
+                  <td><code>features/auth/components/login-form.tsx</code></td>
+                </tr>
+                <tr>
+                  <td>7</td>
+                  <td><code>ci: run unit and e2e tests in pipelines</code></td>
+                  <td><code>.github/workflows/*</code>, <code>package.json</code></td>
+                </tr>
+                <tr>
+                  <td>8</td>
+                  <td><code>feat(inventory): add inventory registration page</code></td>
+                  <td>
+                    <code>inventory/new/</code>, <code>inventory-form.tsx</code>,
+                    <code>inventory-schema.ts</code>, <code>e2e/specs/inventory.spec.ts</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>9</td>
+                  <td><code>test: add unit tests and navigation e2e coverage</code></td>
+                  <td>
+                    <code>authorization.test.ts</code>, <code>session-client.test.ts</code>,
+                    <code>csrf.test.ts</code>, <code>e2e/specs/navigation.spec.ts</code>
+                  </td>
+                </tr>
+                <tr>
+                  <td>10</td>
+                  <td><code>docs: update ADR, README, AGENTS and review records</code></td>
+                  <td>
+                    ADR / drawio / README / AGENTS / <code>_review/*</code>,
+                    <code>.gitignore</code>, <code>_docs/stich-code.html</code>（削除）
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <ul class="accent-list">
+            <li><code>pnpm-lock.yaml</code> は依存を変えたコミット（1・3・7）に含める</li>
+            <li>
+              帰属が決まらないファイルを <code>docs:</code> に流し込まない。内容を見てコミットを足す
+            </li>
+          </ul>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span
+                ><span><code>git status</code> にファイルが1件も残らない</span>
+              </li>
+              <li><span class="check">2</span><span>lint / typecheck / test:unit が通る</span></li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>着手時にまず実測する</span>
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">git diff --stat HEAD
+git status --porcelain</code></pre>
+          </div>
+
+          <div class="callout callout-danger">
+            <h4>失敗モード</h4>
+            <p>
+              帰属表に載っていないファイルを機械的に <code>docs:</code> コミットへ流すと、
+              セキュリティ修正（ログインのオープンリダイレクト対策）やデバッグ残骸がドキュメント変更に紛れ込む。
+              1コミット1関心事という前提そのものが崩れる。
+            </p>
+          </div>
+        </section>
+
+        <!-- ============ カテゴリ3: U1-U2 ============ -->
+        <section class="category-section" id="cat-3" data-category="U1-U2 品質ゲート" hidden>
+          <div class="category-heading">
+            <span>03</span>
+            <h2>U1-U2 品質ゲート</h2>
+          </div>
+          <p class="category-lead">機能実装に入る前に、lint と CI を信用できる状態に戻す。</p>
+
+          <h2 class="issue-title" id="cat-3-issue-1">U1 import 配置の是正</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U1</span>
+              <!-- PLAN:BADGE:U1 -->
+              <span class="badge badge-outline">未着手</span>
+              <!-- /PLAN:BADGE:U1 -->
+              <span class="badge badge-outline">品質 / 指摘49</span>
+              <span class="week-time">依存: U0</span>
+            </div>
+            <p>ファイル末尾にある import を先頭へ移し、再発を lint で止める。</p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            <code>lib/api/result.ts</code> の末尾（71-72行目付近）に <code>Sentry</code> と
+            <code>zod</code> の import がある。ES モジュールの hoisting
+            で動作はするが依存が一目で分からず、現行の lint 設定では検出できない。
+          </p>
+
+          <p class="block-label">実装内容</p>
+          <ol class="step-list">
+            <li>
+              <span class="step-num">1</span><span>2つの import をファイル先頭へ移動する</span>
+            </li>
+            <li>
+              <span class="step-num">2</span
+              ><span
+                ><code>eslint-plugin-import</code> を導入し、<code>import/first</code> を
+                <code>eslint.config.mjs</code> に追加する</span
+              >
+            </li>
+            <li>
+              <span class="step-num">3</span
+              ><span
+                ><code>_review/review_0719_architecture.claude.md</code>
+                の末尾に指摘49の対応ブロックを追記する</span
+              >
+            </li>
+          </ol>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span><span><code>pnpm lint</code> が warning 0 で通る</span>
+              </li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span
+                >コミット:
+                <code
+                  >fix(api): move imports to top of result.ts and enforce import/first</code
+                ></span
+              >
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">pnpm lint</code></pre>
+          </div>
+
+          <h2 class="issue-title" id="cat-3-issue-2">U2 E2E 非決定性の解消</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U2</span>
+              <!-- PLAN:BADGE:U2 -->
+              <span class="badge badge-outline">未着手</span>
+              <!-- /PLAN:BADGE:U2 -->
+              <span class="badge badge-outline">品質 / 指摘48</span>
+              <span class="week-time">依存: U0</span>
+            </div>
+            <p>
+              間欠的に赤くなる4テストを直す。対象は dashboard の VRT と、3画面のフィルタリセット。
+            </p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <ul class="goal-grid">
+            <li>
+              <strong>dashboard VRT</strong>: 挨拶文が実行時刻で「おはようございます / こんにちは /
+              こんばんは」と変わり、 アラートの相対時刻表示も揺れる
+            </li>
+            <li>
+              <strong>フィルタのリセット</strong>: <code>useTableQueryParams</code> が
+              <code>startTransition</code> 内で <code>router.replace()</code> を呼ぶため、
+              クリック直後の <code>toHaveURL</code> と競合する
+            </li>
+          </ul>
+
+          <p class="block-label">実装内容</p>
+          <ol class="step-list">
+            <li>
+              <span class="step-num">1</span
+              ><span
+                >VRT は
+                <code>page.clock.setFixedTime()</code> で時刻を固定する。固定しきれない要素は
+                <code>mask</code> で除外する</span
+              >
+            </li>
+            <li>
+              <span class="step-num">2</span
+              ><span
+                >リセット系は、検索実行後の URL
+                反映完了を待ってからクリックする。またはテーブル内容でも検証する</span
+              >
+            </li>
+            <li>
+              <span class="step-num">3</span
+              ><span
+                >スナップショット更新が必要なら差分画像を目視し、意図どおりの差分だけか確認する</span
+              >
+            </li>
+          </ol>
+
+          <div class="callout callout-primary">
+            <h4>相対時刻は clock 固定で止まる</h4>
+            <p>
+              元データ <code>e2e/mocks/handlers.ts</code> の <code>mockAlerts[].createdAt</code> は
+              <code>'2026-05-26T10:00:00'</code>
+              の固定文字列。揺れているのはブラウザ側の「現在時刻」だけなので
+              <code>setFixedTime()</code> で止まる。mock 側の動的な <code>new Date()</code> は
+              作成・更新レスポンスにあるもので、VRT 対象の一覧表示には効かない。
+            </p>
+          </div>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span><span>対象4テストを3回連続で実行して全て green</span>
+              </li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span
+                >コミット: <code>test(e2e): fix flaky VRT and filter reset assertions</code></span
+              >
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">CI=true pnpm exec playwright test \
+  e2e/specs/dashboard.spec.ts e2e/specs/stores.spec.ts \
+  e2e/specs/devices.spec.ts e2e/specs/transactions.spec.ts</code></pre>
+          </div>
+
+          <div class="callout callout-danger">
+            <h4>やってはいけない直し方</h4>
+            <p>
+              <code>timeout</code>
+              の延長で誤魔化さない。フレークしたままのゲートは早晩無視される運用に落ち、 CI
+              をマージゲート化した意味が消える。修正が間に合わないなら
+              <code>test.fixme</code> で隔離するほうがまだ良い（赤いまま放置が最悪手）。
+            </p>
+          </div>
+        </section>
+
+        <!-- ============ カテゴリ4: U3-U5 ============ -->
+        <section class="category-section" id="cat-4" data-category="U3-U5 不具合と機能" hidden>
+          <div class="category-heading">
+            <span>04</span>
+            <h2>U3-U5 不具合と機能</h2>
+          </div>
+          <p class="category-lead">
+            調査で判明した不具合の修正と、実装済みなのに使えない機能の開通。
+          </p>
+
+          <h2 class="issue-title" id="cat-4-issue-1">U3 system API クライアントの統一</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U3</span>
+              <!-- PLAN:BADGE:U3 -->
+              <span class="badge badge-outline">未着手 0/6</span>
+              <!-- /PLAN:BADGE:U3 -->
+              <span class="badge badge-default">不具合修正</span>
+              <span class="week-time">依存: U0</span>
+            </div>
+            <p>
+              system の6クライアントだけが <code>fetchApi</code> を経由せず、変更系が 403
+              で落ちている。
+            </p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            <code>features/system/lib/</code> の <code>user</code> / <code>role</code> /
+            <code>menu</code> / <code>dept</code> / <code>dict</code> / <code>log</code> の6本が生の
+            <code>fetch</code> を呼んでいる。 他の feature はすべて
+            <code>fetchApi</code> を使っており、system だけが例外。
+          </p>
+
+          <ul class="accent-list">
+            <li>
+              <strong>変更系が 403</strong>: proxy は GET / HEAD 以外で
+              <code>x-csrf-token</code> を検証する。 生
+              <code>fetch</code> はこのヘッダを付けないため、作成・更新・削除が失敗する
+            </li>
+            <li>
+              <strong>エンベロープが解除されない</strong>: <code>fetchApi</code> は
+              <code>{code,msg,data}</code> から <code>data</code> を取り出すが、生
+              <code>fetch</code> の <code>res.json()</code> はエンベロープごと返す
+            </li>
+            <li>401 自動リフレッシュ・timeout・Sentry 通知も効かない</li>
+          </ul>
+
+          <p class="block-label">実装内容</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>features/system/lib/*-api.client.ts（6本）</span>
+              <span class="badge badge-outline">書き換えパターン</span>
+            </div>
+            <pre><code class="language-ts">// 現在: 生 fetch。CSRF ヘッダなし、エンベロープ解除なし
+export async function createDict(data: DictForm): Promise&lt;void&gt; {
+  const res = await fetch(BASE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error('Failed to create dict');
+}
+
+// あるべき姿: fetchApi 経由（参照実装は product-api.client.ts）
+export async function createDict(data: DictForm): Promise&lt;void&gt; {
+  return fetchApi&lt;void&gt;(BASE_URL, { method: 'POST', body: data });
+}</code></pre>
+          </div>
+
+          <ul class="accent-list">
+            <li>
+              <code>body</code> の <code>JSON.stringify</code> は不要（<code>fetchApi</code>
+              が行う）
+            </li>
+            <li><code>Content-Type</code> ヘッダの手書きは不要</li>
+            <li>
+              <code>if (!res.ok) throw</code> は不要（<code>fetchApi</code> が
+              <code>ApiError</code> を投げる）
+            </li>
+            <li>
+              <code>dict</code> / <code>role</code> / <code>user</code> /
+              <code>log</code> のテーブルは <code>const displayData = initialData</code> で client
+              hook を使っていない。<strong>このユニットでは挙動を変えない</strong>
+            </li>
+          </ul>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span
+                ><span>system の6画面を開き、ブラウザコンソールにエラーが出ない</span>
+              </li>
+              <li>
+                <span class="check">2</span><span>各画面で作成→更新→削除を1周し、403 が出ない</span>
+              </li>
+              <li>
+                <span class="check">3</span
+                ><span
+                  ><code>e2e/specs/system.spec.ts</code> に「作成が成功する」ケースを1つ追加して
+                  green</span
+                >
+              </li>
+            </ul>
+          </div>
+
+          <div class="callout callout-primary">
+            <h4>E2E で確かめたい本質</h4>
+            <p>
+              モック側の POST / PUT / DELETE
+              ハンドラは既に存在するので追加不要。このテストで見たいのは 「<code>fetchApi</code>
+              が付ける <code>x-csrf-token</code> が <code>/api/auth/csrf</code> → proxy
+              検証の経路で正しく通ること」。
+            </p>
+          </div>
+
+          <div class="callout callout-danger">
+            <h4>合わせて確認すること</h4>
+            <p>
+              <code>menu-table-client.tsx</code> と <code>dept-table-client.tsx</code> は client
+              hook の戻り値を <code>displayData</code> として
+              <code>.map()</code> する。現状はエンベロープが渡るため ハイドレーション後に
+              <code>displayData.map is not a function</code> で壊れる可能性が高い。
+              書き換え後に実機で確認する。
+            </p>
+          </div>
+
+          <h2 class="issue-title" id="cat-4-issue-2">U4 辞書項目（dict items）画面</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U4</span>
+              <!-- PLAN:BADGE:U4 -->
+              <span class="badge badge-outline">未着手</span>
+              <!-- /PLAN:BADGE:U4 -->
+              <span class="badge badge-outline">機能追加</span>
+              <span class="week-time">依存: U3</span>
+            </div>
+            <p>
+              API・型・フックは揃っているのに、画面がなく Items ボタンがコメントアウトされている。
+            </p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            <code>features/system/components/dict-table-client.tsx:266-276</code>
+            の「Items」ボタンが
+            <code>TODO: 辞書項目ページ実装後に有効化</code> でコメントアウトされたままになっている。
+          </p>
+
+          <p class="block-label">実装内容</p>
+          <ol class="step-list">
+            <li>
+              <span class="step-num">1</span
+              ><span
+                ><code>app/[locale]/(dashboard)/system/dict/[dictCode]/page.tsx</code> を Server
+                Component として追加し、<code>dict-api.server.ts</code> に items 取得を足す</span
+              >
+            </li>
+            <li>
+              <span class="step-num">2</span
+              ><span
+                ><code>dict-item-table-client.tsx</code> と
+                <code>dict-item-dialog.tsx</code> を追加する（雛形は dict 側）</span
+              >
+            </li>
+            <li>
+              <span class="step-num">3</span
+              ><span
+                >TODO
+                コメントを解除し、<code>handleOpenDictItems</code>（<code>:118</code>）を有効化する</span
+              >
+            </li>
+            <li>
+              <span class="step-num">4</span
+              ><span
+                >testId・モックハンドラ（<code>/dicts/:dictCode/items</code>）・E2E を追加する</span
+              >
+            </li>
+          </ol>
+
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>features/system/lib/dict-api.client.ts</span>
+              <span class="badge badge-outline">既存 / 流用する</span>
+            </div>
+            <div class="file-card-note">
+              コード抜粋省略（<code>getDictItems</code> / <code>getDictItem</code> /
+              <code>createDictItem</code> / <code>updateDictItem</code> /
+              <code>deleteDictItems</code> は既に実装済み。U3 で
+              <code>fetchApi</code> 化した後のものをそのまま使う）。
+            </div>
+          </div>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span
+                ><span>辞書一覧の Items から遷移でき、項目の一覧・作成・編集・削除ができる</span>
+              </li>
+              <li><span class="check">2</span><span>system の E2E が green</span></li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>コミット: <code>feat(system): add dictionary item management page</code></span>
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">CI=true pnpm exec playwright test e2e/specs/system.spec.ts</code></pre>
+          </div>
+
+          <h2 class="issue-title" id="cat-4-issue-3">U5 devices / transactions の導線</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U5</span>
+              <!-- PLAN:BADGE:U5 -->
+              <span class="badge badge-outline">未着手</span>
+              <!-- /PLAN:BADGE:U5 -->
+              <span class="badge badge-outline">機能追加</span>
+              <span class="week-time">依存: U0</span>
+            </div>
+            <p>
+              ページも API も E2E も揃っているのに、サイドバーに項目がなく UI から到達できない。
+            </p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            <code>components/layout/sidebar.tsx</code> のメイン項目に <code>devices</code> と
+            <code>transactions</code> がない。<code>header.tsx</code> にはパンくず名だけ存在する。
+            文言キー <code>navigation.devices</code> / <code>navigation.transactions</code> は ja /
+            en とも既存。
+          </p>
+
+          <p class="block-label">実装内容</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>components/layout/sidebar.tsx</span>
+              <span class="badge badge-outline">追加する項目</span>
+            </div>
+            <pre><code class="language-ts">{ titleKey: 'dashboard', href: '/', icon: LayoutDashboard },
+{ titleKey: 'products', href: '/products', icon: ShoppingBag },
+{ titleKey: 'stores', href: '/stores', icon: Store },
+{ titleKey: 'inventory', href: '/inventory', icon: Boxes },
+// ここに追加する
+{ titleKey: 'devices', href: '/devices', icon: Monitor },
+{ titleKey: 'transactions', href: '/transactions', icon: Receipt },
+{ titleKey: 'alerts', href: '/alerts', icon: Bell },</code></pre>
+          </div>
+
+          <ul class="accent-list">
+            <li>
+              折りたたみ時のツールチップ・<code>aria-current</code>・testId
+              は既存ロジックがそのまま効く
+            </li>
+            <li><code>navigation.spec.ts</code> にサイドバーからの遷移ケースを追加する</li>
+            <li>
+              項目が増えるので <code>layout.spec.ts</code> の VRT スナップショットがあれば更新する
+            </li>
+          </ul>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li><span class="check">1</span><span>サイドバーから両画面へ遷移できる</span></li>
+              <li><span class="check">2</span><span>navigation / layout の E2E が green</span></li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>
+                コミット:
+                <code>feat(layout): add devices and transactions to sidebar navigation</code>
+              </span>
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">CI=true pnpm exec playwright test e2e/specs/navigation.spec.ts e2e/specs/layout.spec.ts</code></pre>
+          </div>
+        </section>
+
+        <!-- ============ カテゴリ5: U6-U13 ============ -->
+        <section class="category-section" id="cat-5" data-category="U6-U13 i18n" hidden>
+          <div class="category-heading">
+            <span>05</span>
+            <h2>U6-U13 i18n</h2>
+          </div>
+          <p class="category-lead">
+            機能ごとに日本語ハードコードを潰す。1機能＝1コミット。U6 の products
+            で方式を確定し、以降は同じ手順を繰り返す。
+          </p>
+
+          <h2 class="issue-title" id="cat-5-issue-1">共通手順と方式の確定</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U6-U13</span>
+              <!-- PLAN:BADGE:U6-U13 -->
+              <span class="badge badge-outline">0/8 完了</span>
+              <!-- /PLAN:BADGE:U6-U13 -->
+              <span class="badge badge-outline">i18n / 指摘25</span>
+              <span class="week-time">8ユニット</span>
+            </div>
+            <p>
+              文言カタログは既に揃っているのに
+              <code>useTranslations</code> を使っているのは6ファイルだけ。
+              画面はほぼ日本語ハードコードのまま。
+            </p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            <code>messages/ja.json</code> / <code>en.json</code> には products〜system
+            の文言が既に存在する
+            （239キー・両者一致）。不足分を足しながら、コンポーネント側をカタログ経由に切り替えていく。
+          </p>
+
+          <p class="block-label">実装内容</p>
+          <ol class="step-list">
+            <li>
+              <span class="step-num">1</span><span>対象機能配下から日本語リテラルを洗い出す</span>
+            </li>
+            <li>
+              <span class="step-num">2</span><span>既存キーがあれば再利用する。新規に作らない</span>
+            </li>
+            <li>
+              <span class="step-num">3</span
+              ><span>不足分のみ追加する。<strong>ja と en に必ず同じキーを追加する</strong></span>
+            </li>
+            <li>
+              <span class="step-num">4</span
+              ><span
+                >Client は <code>useTranslations</code>、Server は
+                <code>getTranslations</code> を使う</span
+              >
+            </li>
+            <li>
+              <span class="step-num">5</span
+              ><span
+                >Zod のエラーメッセージ方式を U6 で決めて以降踏襲する（キー名を返して component 側で
+                <code>t()</code> / スキーマ生成関数に <code>t</code> を渡す のいずれか）</span
+              >
+            </li>
+          </ol>
+
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>features/auth/components/login-form.tsx</span>
+              <span class="badge badge-outline">参照実装</span>
+            </div>
+            <pre><code class="language-ts">const t = useTranslations('auth');
+const tValidation = useTranslations('validation');
+
+// ...
+setError(data.error || t('loginFailed'));
+&lt;Label&gt;{t('username')}&lt;/Label&gt;</code></pre>
+          </div>
+
+          <div class="callout callout-danger">
+            <h4>E2E を壊さないための制約</h4>
+            <p>
+              既存 E2E がテキストで照合している文言は、<strong
+                >ja の値を現行のハードコード文字列と一字一句同じにする</strong
+              >。 例:「店舗を登録しました」「メニューの追加」。変えざるを得ない場合は spec
+              を同じコミットで直す。
+            </p>
+          </div>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span
+                ><span>対象機能に日本語リテラルが残っていない（コメントを除く）</span>
+              </li>
+              <li><span class="check">2</span><span>ja と en のキー構造が一致する</span></li>
+              <li>
+                <span class="check">3</span><span>en の値が日本語のままコピーされていない</span>
+              </li>
+              <li><span class="check">4</span><span>対象機能の E2E が green</span></li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>キー構造の一致と、値のコピー漏れを機械判定する</span>
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash"># キー構造の一致（現状の基準値: 239 239 [] []）
+node -e "const a=require('./messages/ja.json'),b=require('./messages/en.json');const f=(o,p='')=&gt;Object.entries(o).flatMap(([k,v])=&gt;typeof v==='object'?f(v,p+k+'.'):[p+k]);const A=f(a).sort(),B=f(b).sort();console.log(A.length,B.length,JSON.stringify(A.filter(x=&gt;!B.includes(x))),JSON.stringify(B.filter(x=&gt;!A.includes(x))))"
+
+# en に日本語が残っていないか（出力が [] になること）
+node -e "const a=require('./messages/ja.json'),b=require('./messages/en.json');const w=(o,p='')=&gt;Object.entries(o).flatMap(([k,v])=&gt;typeof v==='object'?w(v,p+k+'.'):[[p+k,v]]);const B=Object.fromEntries(w(b));console.log(w(a).filter(([k,v])=&gt;B[k]===v&amp;&amp;/[ぁ-んァ-ヶ一-龥]/.test(v)).map(([k])=&gt;k))"</code></pre>
+          </div>
+
+          <h2 class="issue-title" id="cat-5-issue-2">機能ごとの規模と注意点</h2>
+
+          <p class="block-label">現状と課題</p>
+          <p>規模に差があるため、着手順と注意点を機能ごとに分けて持つ。</p>
+
+          <p class="block-label">実装内容</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>機能</th>
+                  <th>ファイル数</th>
+                  <th>注意点</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>U6</td>
+                  <td>products</td>
+                  <td>7</td>
+                  <td>
+                    <strong>基準実装</strong>。方式をここで確定し、<code>CONTRIBUTING.md</code>
+                    に1節追記する
+                  </td>
+                </tr>
+                <tr>
+                  <td>U7</td>
+                  <td>stores</td>
+                  <td>7</td>
+                  <td>ステータス表記（稼働中 / メンテナンス中 / 停止中）のキーは既存</td>
+                </tr>
+                <tr>
+                  <td>U8</td>
+                  <td>devices</td>
+                  <td>7</td>
+                  <td>U5 でサイドバーに載るので、そのタイミングで表記の整合を取る</td>
+                </tr>
+                <tr>
+                  <td>U9</td>
+                  <td>inventory</td>
+                  <td>10</td>
+                  <td>U0 でコミットする在庫登録フォームとスキーマの日本語も対象</td>
+                </tr>
+                <tr>
+                  <td>U10</td>
+                  <td>transactions</td>
+                  <td>6</td>
+                  <td>CSV エクスポートのヘッダ文言も対象</td>
+                </tr>
+                <tr>
+                  <td>U11</td>
+                  <td>alerts</td>
+                  <td>4</td>
+                  <td>STOMP 接続状態の表示文言を含む</td>
+                </tr>
+                <tr>
+                  <td>U12</td>
+                  <td>dashboard</td>
+                  <td>4</td>
+                  <td>
+                    挨拶文は U2 の VRT 時刻固定と整合を取る。<strong>ja の文言は変えない</strong>
+                  </td>
+                </tr>
+                <tr>
+                  <td>U13</td>
+                  <td>system</td>
+                  <td>23</td>
+                  <td>最大。user / role / menu / dept / dict / log でさらに分割コミットしてよい</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span><span>8ユニットすべてで上記の共通受入条件を満たす</span>
+              </li>
+              <li>
+                <span class="check">2</span
+                ><span><code>/en/...</code> で画面を開いて英語表示になることを目視確認する</span>
+              </li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span
+                >コミット例:
+                <code>refactor(products): move hardcoded strings to i18n messages</code></span
+              >
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">grep -rn "[ぁ-んァ-ヶ一-龥]" features/products --include="*.tsx" --include="*.ts"</code></pre>
+          </div>
+        </section>
+
+        <!-- ============ カテゴリ6: U14-U15 ============ -->
+        <section class="category-section" id="cat-6" data-category="U14-U15 仕上げ" hidden>
+          <div class="category-heading">
+            <span>06</span>
+            <h2>U14-U15 仕上げ</h2>
+          </div>
+          <p class="category-lead">
+            境界をルールで固定し、単独では解消できない残リスクを正本に記録する。
+          </p>
+
+          <h2 class="issue-title" id="cat-6-issue-1">U14 feature 間 import 境界の強制</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U14</span>
+              <!-- PLAN:BADGE:U14 -->
+              <span class="badge badge-outline">未着手</span>
+              <!-- /PLAN:BADGE:U14 -->
+              <span class="badge badge-outline">品質 / 指摘12</span>
+              <span class="week-time">依存: U6-U13</span>
+            </div>
+            <p>feature 間の依存が無制限になっている。公開 API 経由だけを許可する。</p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            他 feature の深い階層を直接 import できる状態で、判明している違反は
+            <code>features/inventory/components/inventory-form.tsx</code> が
+            <code>@/features/stores/hooks/use-stores</code> と
+            <code>@/features/products/hooks/use-products</code> を直接参照していること。
+          </p>
+
+          <p class="block-label">実装内容</p>
+          <ol class="step-list">
+            <li>
+              <span class="step-num">1</span
+              ><span
+                ><code>no-restricted-imports</code> に他 feature
+                の深い階層を禁止するパターンを追加する</span
+              >
+            </li>
+            <li><span class="step-num">2</span><span>判明している違反を解消する</span></li>
+            <li>
+              <span class="step-num">3</span
+              ><span
+                ><code>index.ts</code> が無い feature（products / auth / alerts / dashboard）に公開
+                API を追加し、 必要なものだけ re-export する</span
+              >
+            </li>
+          </ol>
+
+          <div class="callout callout-primary">
+            <h4>スコープの但し書き</h4>
+            <p>
+              指摘12 は2論点を含む。(1) ESLint 境界ルールが手動列挙でスケールしない、 (2)
+              Server/Client 境界のカバレッジに穴がある。U14 が対応するのは (1) のみ。 (2)
+              まで対応しない場合は、<strong
+                >レビュー記録で指摘12を「対応完了」にせず、(2)
+                を「要対応（別タスク）」として明記する</strong
+              >。
+            </p>
+          </div>
+
+          <div class="callout callout-danger">
+            <h4>(2) の実害は限定的</h4>
+            <p>
+              <code>lib/api/server.ts</code> の先頭に
+              <code>import 'server-only'</code> が入っており、
+              <code>features/*/lib/*-api.server.ts</code> 11本はすべて
+              <code>fetchFromBackend</code> 経由。 Client からの import
+              は推移的にビルド時エラーになる。残っている穴は ESLint ルール側の表現力だけ。
+            </p>
+          </div>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span
+                ><span
+                  ><code>pnpm lint</code>
+                  が通り、意図的な例外（<code>eslint-disable</code>）がゼロ</span
+                >
+              </li>
+              <li>
+                <span class="check">2</span><span><code>pnpm build</code> が通る</span>
+              </li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span
+                >コミット:
+                <code>refactor(features): enforce cross-feature import boundaries</code></span
+              >
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">pnpm lint &amp;&amp; pnpm build</code></pre>
+          </div>
+
+          <h2 class="issue-title" id="cat-6-issue-2">U15 WS チケットの残リスク明文化</h2>
+
+          <div class="week-head">
+            <div class="week-meta">
+              <span class="week-id">U15</span>
+              <!-- PLAN:BADGE:U15 -->
+              <span class="badge badge-outline">未着手</span>
+              <!-- /PLAN:BADGE:U15 -->
+              <span class="badge badge-outline">設計 / 指摘5</span>
+              <span class="week-time">依存なし</span>
+            </div>
+            <p>短寿命チケット方式にしたのに、最終的に生の accessToken が JS へ返っている。</p>
+          </div>
+
+          <p class="block-label">現状と課題</p>
+          <p>
+            <code>app/api/ws/connect/route.ts</code> はチケット検証後に accessToken を返す。 XSS
+            時にトークンが読める状態が残っている。恒久対応には Backend 側の改修 （チケットのまま
+            STOMP CONNECT を受け付ける等）が必要で、フロント単独では解消できない。
+          </p>
+
+          <p class="block-label">実装内容</p>
+          <ul class="accent-list">
+            <li>
+              <code>_docs/adr/ADR-005-stomp-realtime.md</code> に「現状の残リスク」「Backend
+              側の必要対応」「移行条件」を追記する
+            </li>
+            <li>
+              フロント側でできる緩和（トークンを長寿命の state に持たず、取得後すぐ
+              <code>connectHeaders</code> に渡す）が未実施なら適用する
+            </li>
+            <li>
+              <code>_review/review_0710_adr-architecture.claude.md</code>
+              の末尾に対応ブロックを追記する
+            </li>
+          </ul>
+
+          <p class="block-label">受入条件</p>
+          <div class="deliverable">
+            <ul>
+              <li>
+                <span class="check">1</span
+                ><span>ADR-005 に残リスク・Backend 側必要対応・移行条件が明記されている</span>
+              </li>
+              <li><span class="check">2</span><span>alerts の E2E が green</span></li>
+            </ul>
+          </div>
+
+          <p class="block-label">検証コマンド</p>
+          <div class="file-card">
+            <div class="file-card-head">
+              <span>
+                コミット:
+                <code>docs(adr): record remaining ws ticket risk and migration conditions</code>
+              </span>
+              <span class="badge badge-outline">shell</span>
+            </div>
+            <pre><code class="language-bash">CI=true pnpm exec playwright test e2e/specs/alerts.spec.ts</code></pre>
+          </div>
+        </section>
+
+        <p class="footnote">
+          正本は <a href="plan_0905_features.md">plan_0905_features.md</a> です。スタイルは
+          <code>~/ai-rules/assets/learning-doc.css</code> を正本とし、構成は
+          <code>~/ai-rules/ai-common.md</code> の学習用HTMLルールに従っています。
+        </p>
+      </article>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var root = document.documentElement;
+        var toc = document.getElementById('toc');
+        var sidebarLinks = Array.prototype.slice.call(document.querySelectorAll('#sidebar-nav a'));
+        var sections = Array.prototype.slice.call(document.querySelectorAll('.category-section'));
+
+        /* ---------- 言語別ハイライト（外部ライブラリ非依存） ---------- */
+        var languageRules = {
+          ts: [
+            { pattern: '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', className: 'token-comment' },
+            {
+              pattern: '"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|`(?:\\\\.|[^`\\\\])*`',
+              className: 'token-string',
+            },
+            {
+              pattern:
+                '\\b(?:async|await|const|let|else|export|extends|false|function|if|import|interface|new|null|return|true|type|undefined|void|try|catch|class)\\b',
+              className: 'token-keyword',
+            },
+            {
+              pattern: '\\b(?:string|number|boolean|unknown|never|Promise|Props)\\b',
+              className: 'token-type',
+            },
+            { pattern: '\\b\\d+(?:\\.\\d+)?\\b', className: 'token-number' },
+          ],
+          java: [
+            { pattern: '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', className: 'token-comment' },
+            { pattern: '"(?:\\\\.|[^"\\\\])*"', className: 'token-string' },
+            {
+              pattern:
+                '\\b(?:class|enum|extends|final|if|implements|import|interface|new|null|package|private|public|protected|return|static|throw|void)\\b',
+              className: 'token-keyword',
+            },
+            {
+              pattern: '\\b(?:String|Long|Integer|Boolean|List|PageResult|Result)\\b',
+              className: 'token-type',
+            },
+            { pattern: '\\b\\d+(?:\\.\\d+)?\\b', className: 'token-number' },
+          ],
+          go: [
+            { pattern: '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', className: 'token-comment' },
+            { pattern: '"(?:\\\\.|[^"\\\\])*"|`[^`]*`', className: 'token-string' },
+            {
+              pattern:
+                '\\b(?:const|defer|else|for|func|go|if|import|interface|map|package|range|return|struct|type|var)\\b',
+              className: 'token-keyword',
+            },
+            { pattern: '\\b(?:string|int|int64|bool|error)\\b', className: 'token-type' },
+            { pattern: '\\b\\d+(?:\\.\\d+)?\\b', className: 'token-number' },
+          ],
+          vue: [
+            { pattern: '&lt;!--[\\s\\S]*?--&gt;', className: 'token-comment' },
+            {
+              pattern: '"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'',
+              className: 'token-string',
+            },
+            {
+              pattern: '\\b(?:const|computed|defineProps|export|import|ref|return|watch)\\b',
+              className: 'token-keyword',
+            },
+            { pattern: '&lt;\\/?[a-zA-Z][\\w:-]*', className: 'token-type' },
+            { pattern: '\\b\\d+(?:\\.\\d+)?\\b', className: 'token-number' },
+          ],
+          html: [
+            { pattern: '&lt;!--[\\s\\S]*?--&gt;', className: 'token-comment' },
+            {
+              pattern: '"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'',
+              className: 'token-string',
+            },
+            { pattern: '&lt;\\/?[a-zA-Z][\\w:-]*', className: 'token-type' },
+            { pattern: '\\b[a-zA-Z-]+(?==)', className: 'token-keyword' },
+            { pattern: '\\b\\d+(?:\\.\\d+)?\\b', className: 'token-number' },
+          ],
+        };
+
+        function escapeHtml(text) {
+          return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function highlight(text, rules) {
+          var source = rules
+            .map(function (rule) {
+              return '(' + rule.pattern + ')';
+            })
+            .join('|');
+          var re = new RegExp(source, 'g');
+          return escapeHtml(text).replace(re, function () {
+            var args = arguments;
+            for (var i = 1; i <= rules.length; i++) {
+              if (args[i] !== undefined) {
+                return '<span class="' + rules[i - 1].className + '">' + args[i] + '</span>';
+              }
+            }
+            return args[0];
+          });
+        }
+
+        Array.prototype.slice
+          .call(document.querySelectorAll('pre > code[class^="language-"]'))
+          .forEach(function (block) {
+            var lang = block.className.replace('language-', '');
+            var rules = languageRules[lang];
+            if (!rules) return;
+            block.innerHTML = highlight(block.textContent, rules);
+          });
+
+        /* ---------- 右上固定TOC（表示中カテゴリの h2.issue-title を自動収集） ---------- */
+        function buildToc(section) {
+          var headings = Array.prototype.slice.call(section.querySelectorAll('h2.issue-title'));
+          toc.innerHTML = '';
+          if (headings.length === 0) return;
+
+          var title = document.createElement('div');
+          title.className = 'toc-title';
+          title.textContent = '現在カテゴリ';
+
+          var category = document.createElement('div');
+          category.className = 'toc-category';
+          category.textContent = section.dataset.category || '';
+
+          var list = document.createElement('ul');
+          headings.forEach(function (heading, index) {
+            var item = document.createElement('li');
+            var link = document.createElement('a');
+            var num = document.createElement('span');
+            var label = document.createElement('span');
+            num.textContent = ('0' + (index + 1)).slice(-2);
+            label.textContent = heading.textContent.trim();
+            link.href = '#' + heading.id;
+            link.appendChild(num);
+            link.appendChild(label);
+            item.appendChild(link);
+            list.appendChild(item);
+          });
+
+          toc.appendChild(title);
+          toc.appendChild(category);
+          toc.appendChild(list);
+          observeHeadings(headings);
+        }
+
+        var headingObserver = null;
+
+        function observeHeadings(headings) {
+          if (headingObserver) headingObserver.disconnect();
+          if (!('IntersectionObserver' in window)) return;
+          headingObserver = new IntersectionObserver(
+            function (entries) {
+              var visible = entries.filter(function (entry) {
+                return entry.isIntersecting;
+              });
+              if (!visible.length) return;
+              var id = visible[0].target.id;
+              Array.prototype.slice.call(toc.querySelectorAll('a')).forEach(function (a) {
+                a.classList.toggle('active', a.getAttribute('href') === '#' + id);
+              });
+            },
+            { rootMargin: '-10% 0px -70% 0px', threshold: 0 }
+          );
+          headings.forEach(function (h) {
+            headingObserver.observe(h);
+          });
+        }
+
+        /* ---------- カテゴリ単位で1ページ ---------- */
+        function activate(id, updateHash) {
+          var target = document.getElementById(id);
+          if (!target || !target.classList.contains('category-section')) return;
+
+          sections.forEach(function (section) {
+            section.hidden = section !== target;
+          });
+          sidebarLinks.forEach(function (link) {
+            var active = link.getAttribute('href') === '#' + id;
+            link.classList.toggle('active', active);
+            if (active) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+          });
+
+          buildToc(target);
+          if (updateHash && window.history.replaceState) {
+            window.history.replaceState(null, '', '#' + id);
+          }
+          window.scrollTo({ top: 0 });
+        }
+
+        sidebarLinks.forEach(function (link) {
+          link.addEventListener('click', function (event) {
+            event.preventDefault();
+            activate(link.getAttribute('href').slice(1), true);
+          });
+        });
+
+        var initial = (window.location.hash || '').slice(1);
+        var initialSection = initial && document.getElementById(initial);
+        activate(
+          initialSection && initialSection.classList.contains('category-section')
+            ? initial
+            : sections[0].id,
+          false
+        );
+
+        /* ---------- テーマ ---------- */
+        var stored = localStorage.getItem('learning-map-theme');
+        if (stored === 'light' || stored === 'dark') root.dataset.theme = stored;
+
+        document.getElementById('theme-toggle').addEventListener('click', function () {
+          var current =
+            root.dataset.theme ||
+            (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          var next = current === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          localStorage.setItem('learning-map-theme', next);
+        });
+      })();
+    </script>
+  </body>
+</html>

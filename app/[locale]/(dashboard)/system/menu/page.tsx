@@ -1,15 +1,9 @@
 import { Suspense } from 'react';
 import { menuApiServer } from '@/features/system/lib/menu-api.server';
 import { MenuTableClient } from '@/features/system/components/menu-table-client';
-import type { Menu } from '@/features/system/types/menu';
 
 export default async function MenuPage() {
-  let data: Menu[];
-  try {
-    data = await menuApiServer.getList();
-  } catch {
-    data = [];
-  }
+  const data = await menuApiServer.getList();
 
   return (
     <div className="space-y-6">

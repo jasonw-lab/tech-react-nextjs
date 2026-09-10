@@ -21,6 +21,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { formatDate } from '@/lib/format';
+import { TESTIDS } from '@/lib/testing/testids';
 import { useDispose } from '../hooks/use-inventory';
 import type { Inventory, InventoryLot } from '../types/inventory';
 
@@ -83,7 +84,7 @@ export function DisposeDialog({ inventory, lot, open, onClose }: DisposeDialogPr
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent data-testid={TESTIDS.INVENTORY_DISPOSE_DIALOG}>
         <DialogHeader>
           <DialogTitle>🗑️ 廃棄（在庫調整）</DialogTitle>
         </DialogHeader>
@@ -123,6 +124,7 @@ export function DisposeDialog({ inventory, lot, open, onClose }: DisposeDialogPr
             </Label>
             <Input
               id="quantity"
+              data-testid={TESTIDS.INVENTORY_DISPOSE_QUANTITY}
               type="number"
               min="1"
               max={lot.quantity}
@@ -137,7 +139,7 @@ export function DisposeDialog({ inventory, lot, open, onClose }: DisposeDialogPr
               理由 <span className="text-destructive">*</span>
             </Label>
             <Select value={form.reason} onValueChange={(v) => setForm({ ...form, reason: v })}>
-              <SelectTrigger>
+              <SelectTrigger data-testid={TESTIDS.INVENTORY_DISPOSE_REASON}>
                 <SelectValue placeholder="理由を選択" />
               </SelectTrigger>
               <SelectContent>
@@ -154,6 +156,7 @@ export function DisposeDialog({ inventory, lot, open, onClose }: DisposeDialogPr
             <Label htmlFor="note">備考</Label>
             <Textarea
               id="note"
+              data-testid={TESTIDS.INVENTORY_DISPOSE_NOTE}
               value={form.note}
               onChange={(e) => setForm({ ...form, note: e.target.value })}
               rows={2}
@@ -161,10 +164,20 @@ export function DisposeDialog({ inventory, lot, open, onClose }: DisposeDialogPr
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              data-testid={TESTIDS.INVENTORY_DISPOSE_CANCEL}
+              type="button"
+              variant="outline"
+              onClick={onClose}
+            >
               キャンセル
             </Button>
-            <Button type="submit" variant="destructive" disabled={dispose.isPending}>
+            <Button
+              data-testid={TESTIDS.INVENTORY_DISPOSE_SUBMIT}
+              type="submit"
+              variant="destructive"
+              disabled={dispose.isPending}
+            >
               {dispose.isPending ? '登録中...' : '登録'}
             </Button>
           </DialogFooter>

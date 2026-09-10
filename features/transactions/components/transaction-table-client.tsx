@@ -1,17 +1,19 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Eye, Download, TrendingUp, Receipt, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { DataTable, type Column } from '@/components/ui/data-table';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { Progress } from '@/components/ui/progress';
-import { formatCurrency, formatRelativeTime, formatDateTime, formatPercent } from '@/lib/format';
+import { formatCurrency, formatRelativeTime, formatDateTime } from '@/lib/format';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
+import { TESTIDS, testId } from '@/lib/testing/testids';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
-import { useTransactions } from '../hooks/use-transactions';
 import { TransactionDetailDialog } from './transaction-detail-dialog';
 import {
   PaymentMethod,
@@ -21,12 +23,33 @@ import {
   type Transaction,
   type TransactionQuery,
   type TransactionPageResult,
-  type PaymentMethodType,
 } from '../types/transaction';
 
 interface TransactionTableClientProps {
   initialData: TransactionPageResult;
-  initialParams: TransactionQuery;
+}
+
+function parseTransactionQuery(searchParams: ReadonlyURLSearchParams): TransactionQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 20,
+    orderNumber: searchParams.get('order') || undefined,
+    storeId: searchParams.get('storeId')
+      ? positiveInteger(searchParams.get('storeId'), 1)
+      : undefined,
+    paymentMethod: searchParams.get('method') as TransactionQuery['paymentMethod'] | undefined,
+    period: searchParams.get('period') || 'today',
+  };
+}
+
+function serializeTransactionQuery(params: TransactionQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.orderNumber) searchParams.set('order', params.orderNumber);
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.paymentMethod) searchParams.set('method', params.paymentMethod);
+  if (params.period && params.period !== 'today') searchParams.set('period', params.period);
+  return searchParams;
 }
 
 const periodOptions = [
@@ -36,35 +59,32 @@ const periodOptions = [
   { value: '30days', label: '過去30日' },
 ];
 
-export function TransactionTableClient({
-  initialData,
-  initialParams,
-}: TransactionTableClientProps) {
+export function TransactionTableClient({ initialData }: TransactionTableClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseTransactionQuery,
+    serializeTransactionQuery
+  );
 
   const { data: stores = [] } = useStoreOptions();
 
-  const [params, setParams] = useState<TransactionQuery>(initialParams);
   const [filterValues, setFilterValues] = useState({
-    storeId: initialParams.storeId ? String(initialParams.storeId) : '',
-    paymentMethod: initialParams.paymentMethod || '',
-    period: initialParams.period || 'today',
-    orderNumber: initialParams.orderNumber || '',
+    storeId: params.storeId ? String(params.storeId) : '',
+    paymentMethod: params.paymentMethod || '',
+    period: params.period || 'today',
+    orderNumber: params.orderNumber || '',
   });
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const displayData = initialData;
 
-  const {
-    data = initialData,
-    isLoading,
-    isError,
-  } = useTransactions(params, {
-    placeholderData: initialData,
-  });
-
-  // エラー時は初期データを使用し続ける（SSRで取得したデータ）
-  const displayData = isError ? initialData : data;
+  useEffect(() => {
+    setFilterValues({
+      storeId: params.storeId ? String(params.storeId) : '',
+      paymentMethod: params.paymentMethod || '',
+      period: params.period || 'today',
+      orderNumber: params.orderNumber || '',
+    });
+  }, [params.orderNumber, params.paymentMethod, params.period, params.storeId]);
 
   const filterFields: FilterField[] = [
     {
@@ -112,8 +132,7 @@ export function TransactionTableClient({
       paymentMethod: (filterValues.paymentMethod as TransactionQuery['paymentMethod']) || undefined,
       period: filterValues.period,
     };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleReset = () => {
@@ -128,24 +147,12 @@ export function TransactionTableClient({
       pageSize: params.pageSize,
       period: 'today',
     };
-    setParams(newParams);
-    router.push(pathname);
+    replace(newParams);
   };
 
   const handlePageChange = (page: number) => {
     const newParams = { ...params, pageNum: page };
-    setParams(newParams);
-    updateURL(newParams);
-  };
-
-  const updateURL = (params: TransactionQuery) => {
-    const urlParams = new URLSearchParams();
-    urlParams.set('page', String(params.pageNum));
-    if (params.orderNumber) urlParams.set('order', params.orderNumber);
-    if (params.storeId) urlParams.set('storeId', String(params.storeId));
-    if (params.paymentMethod) urlParams.set('method', params.paymentMethod);
-    if (params.period) urlParams.set('period', params.period);
-    router.push(`${pathname}?${urlParams.toString()}`);
+    push(newParams);
   };
 
   const handleExportCSV = () => {
@@ -161,6 +168,7 @@ export function TransactionTableClient({
       render: (_, row) => (
         <a
           href="#"
+          data-testid={testId(TESTIDS.TRANSACTION_DETAIL_LINK, row.id)}
           className="font-mono text-sm text-primary hover:underline"
           onClick={(e) => {
             e.preventDefault();
@@ -220,6 +228,7 @@ export function TransactionTableClient({
       align: 'center',
       render: (_, row) => (
         <Button
+          data-testid={testId(TESTIDS.TRANSACTION_DETAIL_BUTTON, row.id)}
           variant="ghost"
           size="icon"
           onClick={(e) => {
@@ -234,39 +243,32 @@ export function TransactionTableClient({
     },
   ];
 
-  // Get summary data with fallback defaults
-  const totalAmount = data.summary?.totalAmount || 4820500;
-  const totalCount = data.summary?.totalCount || 1248;
-  const byPaymentMethod = data.summary?.byPaymentMethod || [
-    {
-      method: 'CARD' as PaymentMethodType,
-      amount: 2892300,
-      count: 748,
-      ratio: 60,
-    },
-    {
-      method: 'QR' as PaymentMethodType,
-      amount: 1446150,
-      count: 374,
-      ratio: 30,
-    },
-    {
-      method: 'CASH' as PaymentMethodType,
-      amount: 482050,
-      count: 126,
-      ratio: 10,
-    },
-  ];
+  const transactions = displayData?.list || [];
+  const totalAmount =
+    displayData.summary?.totalAmount ??
+    transactions.reduce((sum, transaction) => sum + transaction.totalAmount, 0);
+  const totalCount = displayData.summary?.totalCount ?? transactions.length;
+  const byPaymentMethod =
+    displayData.summary?.byPaymentMethod ??
+    Object.values(PaymentMethod).map((method) => {
+      const matching = transactions.filter((transaction) => transaction.paymentMethod === method);
+      const amount = matching.reduce((sum, transaction) => sum + transaction.totalAmount, 0);
+      const count = matching.length;
 
-  // Calculate previous period comparison (mock data for now)
-  const previousPeriodComparison = '+11.9%';
+      return {
+        method,
+        amount,
+        count,
+        ratio: totalCount > 0 ? Math.round((count / totalCount) * 100) : 0,
+      };
+    });
 
   return (
-    <div className="space-y-6">
+    <div data-testid={TESTIDS.TRANSACTION_PAGE} className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Total Sales Card */}
-        <Card>
+        <Card data-testid={TESTIDS.TRANSACTION_SUMMARY_SALES}>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-muted-foreground">売り上げ</span>
@@ -274,13 +276,12 @@ export function TransactionTableClient({
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold">{formatCurrency(totalAmount)}</span>
-              <span className="text-sm text-success">{previousPeriodComparison}</span>
             </div>
           </CardContent>
         </Card>
 
         {/* Transaction Count Card */}
-        <Card>
+        <Card data-testid={TESTIDS.TRANSACTION_SUMMARY_COUNT}>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-muted-foreground">件数</span>
@@ -292,14 +293,14 @@ export function TransactionTableClient({
                 <span className="text-lg font-normal text-muted-foreground ml-1">件</span>
               </span>
               <span className="text-sm text-muted-foreground mt-1">
-                本日: {Math.round(totalCount * 0.1)}件
+                表示中: {transactions.length.toLocaleString()}件
               </span>
             </div>
           </CardContent>
         </Card>
 
         {/* Payment Method Distribution Card */}
-        <Card>
+        <Card data-testid={TESTIDS.TRANSACTION_SUMMARY_PAYMENT}>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between mb-3">
               <span className="text-sm text-muted-foreground">決済方法分布</span>
@@ -340,7 +341,11 @@ export function TransactionTableClient({
         onSearch={handleSearch}
         onReset={handleReset}
         actions={
-          <Button variant="outline" onClick={handleExportCSV}>
+          <Button
+            data-testid={TESTIDS.TRANSACTION_EXPORT_BUTTON}
+            variant="outline"
+            onClick={handleExportCSV}
+          >
             <Download className="mr-2 h-4 w-4" />
             CSV出力
           </Button>
@@ -349,10 +354,11 @@ export function TransactionTableClient({
 
       {/* Data Table */}
       <DataTable
+        dataTestId={TESTIDS.TRANSACTION_TABLE}
         columns={columns}
         data={displayData?.list || []}
         getRowKey={(row) => row.id}
-        isLoading={isLoading}
+        isLoading={isPending}
         emptyMessage="決済履歴が見つかりません"
         rowClickable
         onRowClick={(row) => setSelectedTransaction(row)}

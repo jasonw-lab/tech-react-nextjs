@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateProduct, useUpdateProduct } from '../hooks/use-products';
+import { TESTIDS } from '@/lib/testing/testids';
 import { productFormSchema, type ProductFormValues } from '../schemas/product-schema';
 import type { Product } from '../types/product';
 
@@ -57,12 +58,17 @@ export function ProductForm({ product }: ProductFormProps) {
   const isPending = createProduct.isPending || updateProduct.isPending;
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form
+      data-testid={TESTIDS.PRODUCT_FORM}
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="space-y-6"
+    >
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="productCode">商品コード</Label>
           <Input
             id="productCode"
+            data-testid={TESTIDS.PRODUCT_FORM_CODE}
             disabled={isEdit || isPending}
             {...form.register('productCode')}
           />
@@ -73,7 +79,12 @@ export function ProductForm({ product }: ProductFormProps) {
 
         <div className="space-y-2">
           <Label htmlFor="productName">商品名</Label>
-          <Input id="productName" disabled={isPending} {...form.register('productName')} />
+          <Input
+            id="productName"
+            data-testid={TESTIDS.PRODUCT_FORM_NAME}
+            disabled={isPending}
+            {...form.register('productName')}
+          />
           {form.formState.errors.productName && (
             <p className="text-sm text-destructive">{form.formState.errors.productName.message}</p>
           )}
@@ -83,6 +94,7 @@ export function ProductForm({ product }: ProductFormProps) {
           <Label htmlFor="categoryId">カテゴリID</Label>
           <Input
             id="categoryId"
+            data-testid={TESTIDS.PRODUCT_FORM_CATEGORY}
             type="number"
             disabled={isPending}
             {...form.register('categoryId', { valueAsNumber: true })}
@@ -96,6 +108,7 @@ export function ProductForm({ product }: ProductFormProps) {
           <Label htmlFor="unitPrice">単価</Label>
           <Input
             id="unitPrice"
+            data-testid={TESTIDS.PRODUCT_FORM_PRICE}
             type="number"
             disabled={isPending}
             {...form.register('unitPrice', { valueAsNumber: true })}
@@ -108,18 +121,24 @@ export function ProductForm({ product }: ProductFormProps) {
 
       <div className="space-y-2">
         <Label htmlFor="description">説明</Label>
-        <Textarea id="description" disabled={isPending} {...form.register('description')} />
+        <Textarea
+          id="description"
+          data-testid={TESTIDS.PRODUCT_FORM_DESCRIPTION}
+          disabled={isPending}
+          {...form.register('description')}
+        />
         {form.formState.errors.description && (
           <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>
         )}
       </div>
 
       <div className="flex gap-4">
-        <Button type="submit" disabled={isPending}>
+        <Button data-testid={TESTIDS.PRODUCT_FORM_SUBMIT} type="submit" disabled={isPending}>
           {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {isEdit ? '更新' : '作成'}
         </Button>
         <Button
+          data-testid={TESTIDS.PRODUCT_FORM_CANCEL}
           type="button"
           variant="outline"
           onClick={() => router.push('/products')}

@@ -1,18 +1,15 @@
+import 'server-only';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { getLocalMockUserFromToken } from '@/lib/auth/mock-auth';
+import { BackendApiError, unwrapApiResponse } from '@/lib/api/result';
+import { serverEnv } from '@/lib/env/server';
+import type { z } from 'zod';
 
-const BACKEND_URL = process.env.BACKEND_URL;
-
-interface ApiResponse<T> {
-  code: string;
-  msg: string;
-  data: T;
-}
+const BACKEND_URL = serverEnv.BACKEND_URL;
 
 /**
- * redirect()が投げるエラーかどうかを判定
- * Next.jsのredirect()はNEXT_REDIRECTというdigestを持つエラーを投げる
+ * Compatibility helper for callers that may invoke next/navigation redirect.
+ * fetchFromBackend itself no longer redirects so its use is intentionally rare.
  */
 export function isRedirectError(error: unknown): boolean {
   return (
@@ -26,14 +23,19 @@ export function isRedirectError(error: unknown): boolean {
 /**
  * Server Component用のBackend直接fetch
  * httpOnly CookieからJWTを取得してBackendに転送
- * Result<T>のunwrapを内部で行い、dataのみを返す
+ * Result<T>のunwrapを内部で行い、dataのみを返す。認証画面への遷移は
+ * 呼び出し側のpage/layoutに委譲し、Route Handlerからの利用も安全にする。
  */
-export async function fetchFromBackend<T>(path: string, options?: RequestInit): Promise<T> {
+export async function fetchFromBackend<T>(
+  path: string,
+  options?: RequestInit,
+  responseSchema?: z.ZodType<T>
+): Promise<T> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get('access_token')?.value;
 
   if (!accessToken) {
-    redirect('/login');
+    throw new BackendApiError('Authentication required', 401);
   }
 
   const mockUser = getLocalMockUserFromToken(accessToken);
@@ -42,36 +44,19 @@ export async function fetchFromBackend<T>(path: string, options?: RequestInit): 
   }
 
   const url = `${BACKEND_URL}/${path}`;
+  const hasExplicitCachePolicy =
+    options?.cache !== undefined || (options as { next?: unknown } | undefined)?.next !== undefined;
   const response = await fetch(url, {
+    ...(!hasExplicitCachePolicy ? { cache: 'no-store' as const } : {}),
     ...options,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${accessToken}`,
       ...options?.headers,
     },
-    // Next.js cache configuration
-    next: {
-      revalidate: 60, // 60秒キャッシュ
-      ...((options as { next?: { revalidate?: number } })?.next || {}),
-    },
   });
 
-  if (response.status === 401) {
-    // トークン期限切れ - ログインページへリダイレクト
-    redirect('/login');
-  }
-
-  if (!response.ok) {
-    throw new Error(`Backend API error: ${response.status} ${response.statusText}`);
-  }
-
-  const result: ApiResponse<T> = await response.json();
-
-  if (result.code !== '00000') {
-    throw new Error(result.msg || 'Backend API error');
-  }
-
-  return result.data;
+  return unwrapApiResponse<T>(response, responseSchema, path);
 }
 
 /**
@@ -80,6 +65,7 @@ export async function fetchFromBackend<T>(path: string, options?: RequestInit): 
 export async function fetchFromBackendPublic<T>(path: string, options?: RequestInit): Promise<T> {
   const url = `${BACKEND_URL}/${path}`;
   const response = await fetch(url, {
+    cache: 'no-store',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -87,15 +73,5 @@ export async function fetchFromBackendPublic<T>(path: string, options?: RequestI
     },
   });
 
-  if (!response.ok) {
-    throw new Error(`Backend API error: ${response.status} ${response.statusText}`);
-  }
-
-  const result: ApiResponse<T> = await response.json();
-
-  if (result.code !== '00000') {
-    throw new Error(result.msg || 'Backend API error');
-  }
-
-  return result.data;
+  return unwrapApiResponse<T>(response);
 }

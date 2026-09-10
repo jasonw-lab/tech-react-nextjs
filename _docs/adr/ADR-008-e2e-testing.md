@@ -2,7 +2,7 @@
 
 ## ステータス
 
-検討中 (2026-05)
+Accepted (2026-07-10)
 
 ## 背景
 
@@ -17,7 +17,7 @@ frontend-nextの品質保証として、E2Eテストの導入を検討する。�
 
 ## 検討した選択肢
 
-### 選択肢1: Playwright + MSW（採用候補）
+### 選択肢1: Playwright + MSW（却下）
 
 - Playwrightでブラウザ操作
 - MSW (Mock Service Worker) でAPIモック
@@ -35,7 +35,13 @@ frontend-nextの品質保証として、E2Eテストの導入を検討する。�
 - Next.js Route Handlerレベルでモック
 - MSW不要
 
-### 選択肢4: Storybook + Chromatic
+### 選択肢4: Playwright + Standalone HTTP Mock Server（採用）
+
+- PlaywrightでE2E
+- `BACKEND_URL` を standalone mock server へ向ける
+- Server Component の Backend 直接 fetch も同じモックで検証可能
+
+### 選択肢5: Storybook + Chromatic
 
 - コンポーネント単位のVisual Regression
 - インタラクションテスト
@@ -56,7 +62,9 @@ frontend-nextの品質保証として、E2Eテストの導入を検討する。�
 
 ## 決定
 
-**Playwright + MSW（選択肢1）を採用候補とする。**
+**Playwright + Standalone HTTP Mock Server（選択肢4）を採用する。**
+
+当初候補の Playwright + MSW は、Browser の Service Worker では Server Component が Next.js サーバープロセス内で実行する `fetchFromBackend()` を捕捉できないため却下する。Backend API の代替は `BACKEND_URL` を `e2e/mocks/mock-server.ts` に向ける方式を正とする。
 
 ### 採用理由
 
@@ -64,10 +72,10 @@ frontend-nextの品質保証として、E2Eテストの導入を検討する。�
    - PlaywrightはNext.js公式推奨
    - Server Components、Route Handlersの動作検証可能
 
-2. **MSWによる柔軟なAPIモック**
-   - リクエストレベルでインターセプト
-   - 成功/エラー/遅延など多様なシナリオ
-   - 本番コードに影響なし
+2. **Standalone Mock ServerによるRSC対応**
+   - Server Component の Backend 直接 fetch を捕捉できる
+   - Client Component の `/api/proxy/*` 経由リクエストも同じ Backend URL で検証できる
+   - E2E 環境と本番環境の API 契約差分を `mock-server.ts` に集約できる
 
 3. **CI最適化**
    - 並列実行サポート
@@ -382,9 +390,9 @@ test.describe('商品管理', () => {
 
 ### 受け入れるリスク
 
-- MSWのセットアップ・メンテナンスコスト
-- モックと実APIの乖離リスク
+- standalone mock server と実APIの乖離リスク
 - WebSocketモックの複雑性
+- mock server のAPI契約更新漏れ
 
 ### 軽減策
 
@@ -398,26 +406,43 @@ test.describe('商品管理', () => {
 {
   "devDependencies": {
     "@playwright/test": "^1.45.0",
-    "msw": "^2.3.0"
+    "tsx": "^4.19.0"
   }
 }
 ```
 
 ## 実装フェーズ
 
-| フェーズ | 内容                          | 見積 |
-| -------- | ----------------------------- | ---- |
-| Phase 1  | Playwright + MSW セットアップ | -    |
-| Phase 2  | 認証フローテスト              | -    |
-| Phase 3  | 商品CRUDテスト                | -    |
-| Phase 4  | CI統合 (GitHub Actions)       | -    |
-| Phase 5  | その他ページテスト追加        | -    |
+| フェーズ | 内容                                             | 見積 |
+| -------- | ------------------------------------------------ | ---- |
+| Phase 1  | Playwright + Standalone Mock Server セットアップ | -    |
+| Phase 2  | 認証フローテスト                                 | -    |
+| Phase 3  | 商品CRUDテスト                                   | -    |
+| Phase 4  | CI統合 (GitHub Actions)                          | -    |
+| Phase 5  | その他ページテスト追加                           | -    |
 
 ## 影響範囲
 
 | カテゴリ     | 影響                         |
 | ------------ | ---------------------------- |
-| 開発依存     | @playwright/test, msw        |
+| 開発依存     | @playwright/test, tsx        |
 | CI           | GitHub Actions workflow 追加 |
 | ディレクトリ | e2e/ 追加                    |
 | package.json | test:e2e スクリプト追加      |
+
+## 2026-07-14 改訂: テスト層
+
+E2Eだけでは401競合、Result unwrap、timeout、WebSocket再接続のようなタイミング依存分岐を十分に検証できない。軽量なユニット層を追加し、Node.js組み込みtest runnerを`tsx --test`でTypeScript実行する。
+
+| 層   | 対象                                            | 例                                                       |
+| ---- | ----------------------------------------------- | -------------------------------------------------------- |
+| Unit | `lib/api/**`, `lib/auth/**`, 純粋なhookロジック | Result code mapping、並行401のsingle-flight、refresh応答 |
+| E2E  | 画面遷移、RSC + proxy + mock server             | login、商品CRUD、権限導線                                |
+
+`pnpm test:unit`は外部ランナーを追加せず、既存の`tsx`を利用する。DOMを要するコンポーネントテストは必要性が生じた時点で別途導入を判断する。
+
+## 2026-07-19 改訂: CI品質ゲート
+
+- `test:unit`はリポジトリ全体の`**/*.test.ts`を探索し、feature追加時のテスト取りこぼしを防ぐ。
+- Pull Requestではlint・typecheck・format・unit・build・Playwright E2Eを必須ジョブとする。
+- `main` / `develop`へのpushでもunitとPlaywrightフルスイートを実行し、マージ後の回帰を検知する。

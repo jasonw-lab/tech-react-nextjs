@@ -1,10 +1,11 @@
 import { Suspense } from 'react';
 import { logApiServer } from '@/features/system/lib/log-api.server';
 import { LogTableClient } from '@/features/system/components/log-table-client';
-import type { LogQuery, LogPageResult } from '@/features/system/types/log';
+import type { LogQuery } from '@/features/system/types/log';
 
 interface SearchParams {
   page?: string;
+  pageSize?: string;
   keywords?: string;
   startTime?: string;
   endTime?: string;
@@ -14,18 +15,13 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
   const resolvedSearchParams = await searchParams;
   const params: LogQuery = {
     pageNum: parseInt(resolvedSearchParams.page || '1', 10),
-    pageSize: 10,
+    pageSize: parseInt(resolvedSearchParams.pageSize || '10', 10),
     keywords: resolvedSearchParams.keywords,
     startTime: resolvedSearchParams.startTime,
     endTime: resolvedSearchParams.endTime,
   };
 
-  let data: LogPageResult;
-  try {
-    data = await logApiServer.getPage(params);
-  } catch {
-    data = { list: [], total: 0 };
-  }
+  const data = await logApiServer.getPage(params);
 
   return (
     <div className="space-y-6">
@@ -35,7 +31,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
       </div>
 
       <Suspense fallback={<div>Loading...</div>}>
-        <LogTableClient initialData={data} initialParams={params} />
+        <LogTableClient initialData={data} />
       </Suspense>
     </div>
   );

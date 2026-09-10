@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Link } from '@/i18n/navigation';
+import { TESTIDS } from '@/lib/testing/testids';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -28,10 +29,18 @@ interface CaptchaData {
   captchaBase64: string;
 }
 
+function getSafeRedirectUrl(param: string | null): string {
+  if (!param) return '/';
+  if (!param.startsWith('/') || param.startsWith('//') || param.startsWith('/api/')) {
+    return '/';
+  }
+  return param;
+}
+
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/';
+  const redirect = getSafeRedirectUrl(searchParams.get('redirect'));
   const t = useTranslations('auth');
   const tValidation = useTranslations('validation');
 
@@ -104,9 +113,16 @@ export function LoginForm() {
   };
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="space-y-6"
+      data-testid={TESTIDS.LOGIN_FORM}
+    >
       {error && (
-        <div className="rounded-lg bg-error-container p-3 text-sm text-on-error-container">
+        <div
+          className="rounded-lg bg-error-container p-3 text-sm text-on-error-container"
+          data-testid={TESTIDS.LOGIN_ERROR}
+        >
           {error}
         </div>
       )}
@@ -127,6 +143,7 @@ export function LoginForm() {
             autoComplete="username"
             disabled={isLoading}
             className="pl-10 py-3 bg-surface border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            data-testid={TESTIDS.LOGIN_USERNAME}
             {...form.register('username')}
           />
         </div>
@@ -151,11 +168,13 @@ export function LoginForm() {
             autoComplete="current-password"
             disabled={isLoading}
             className="pl-10 pr-12 py-3 bg-surface border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+            data-testid={TESTIDS.LOGIN_PASSWORD}
             {...form.register('password')}
           />
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? 'パスワードを隠す' : 'パスワードを表示'}
             className="absolute inset-y-0 right-0 pr-3 flex items-center text-outline-variant hover:text-on-surface transition-colors"
           >
             {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
@@ -182,6 +201,7 @@ export function LoginForm() {
               placeholder="A1B2"
               disabled={isLoading}
               className="pl-10 py-3 bg-surface border-outline-variant rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+              data-testid={TESTIDS.LOGIN_CAPTCHA}
               {...form.register('captchaCode')}
             />
           </div>
@@ -211,6 +231,7 @@ export function LoginForm() {
             size="icon"
             onClick={fetchCaptcha}
             disabled={captchaLoading}
+            aria-label="キャプチャを更新"
             className="shrink-0"
           >
             <RefreshCw className={`h-4 w-4 ${captchaLoading ? 'animate-spin' : ''}`} />
@@ -247,6 +268,7 @@ export function LoginForm() {
         type="submit"
         className="w-full py-4 bg-primary text-primary-foreground font-semibold rounded-lg shadow-sm hover:bg-primary/90 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
         disabled={isLoading}
+        data-testid={TESTIDS.LOGIN_SUBMIT}
       >
         {isLoading ? (
           <Loader2 className="h-5 w-5 animate-spin" />

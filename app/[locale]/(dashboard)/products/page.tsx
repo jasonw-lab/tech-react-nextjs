@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
+import { Suspense } from 'react';
 import { productApiServer } from '@/features/products/lib/product-api.server';
 import { ProductTableClient } from '@/features/products/components/product-table-client';
-import { isRedirectError } from '@/lib/api/server';
 
 export const metadata: Metadata = {
   title: '商品管理',
@@ -11,37 +11,35 @@ interface ProductsPageProps {
   searchParams: Promise<{
     page?: string;
     search?: string;
+    category?: string;
   }>;
 }
 
-export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+async function ProductTable({ searchParams }: ProductsPageProps) {
   const params = await searchParams;
   const pageNum = Number(params.page) || 1;
   const productName = params.search || undefined;
+  const categoryId = params.category ? Number(params.category) || undefined : undefined;
 
   const queryParams = {
     pageNum,
     pageSize: 10,
     productName,
+    categoryId,
   };
 
-  // Server ComponentでBackend直接fetch
-  let initialData;
-  try {
-    initialData = await productApiServer.getPage(queryParams);
-  } catch (error) {
-    // 認証エラーは再throw（ログインへリダイレクト）
-    if (isRedirectError(error)) {
-      throw error;
-    }
-    // その他のエラー時は空データ
-    initialData = { list: [], total: 0 };
-  }
+  const initialData = await productApiServer.getPage(queryParams);
 
+  return <ProductTableClient initialData={initialData} />;
+}
+
+export default function ProductsPage({ searchParams }: ProductsPageProps) {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">商品管理</h1>
-      <ProductTableClient initialData={initialData} initialParams={queryParams} />
+      <Suspense fallback={<div className="h-80 animate-pulse rounded-md bg-muted" />}>
+        <ProductTable searchParams={searchParams} />
+      </Suspense>
     </div>
   );
 }

@@ -1,9 +1,6 @@
 node_modules
 .next
-out
-coverage
-e2e/playwright-report
+.e2e/playwright-report
 test-results
-*.lock
-package-lock.json
 pnpm-lock.yaml
+.claude

@@ -1,10 +1,15 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import withBundleAnalyzer from '@next/bundle-analyzer';
+import { withSentryConfig } from '@sentry/nextjs';
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
-// Content Security Policy
-const ContentSecurityPolicy = `
+const withAnalyzer = withBundleAnalyzer({
+  enabled: process.env.ANALYZE === 'true',
+});
+
+const developmentContentSecurityPolicy = `
   default-src 'self';
   script-src 'self' 'unsafe-eval' 'unsafe-inline';
   style-src 'self' 'unsafe-inline';
@@ -14,14 +19,24 @@ const ContentSecurityPolicy = `
   frame-ancestors 'none';
   base-uri 'self';
   form-action 'self';
+  report-uri /api/report;
+  report-to csp-endpoint;
 `;
 
 // Security headers configuration
 const securityHeaders = [
   {
-    key: 'Content-Security-Policy',
-    value: ContentSecurityPolicy.replace(/\s{2,}/g, ' ').trim(),
+    key: 'Reporting-Endpoints',
+    value: 'csp-endpoint="/api/report"',
   },
+  ...(process.env.NODE_ENV === 'development'
+    ? [
+        {
+          key: 'Content-Security-Policy',
+          value: developmentContentSecurityPolicy.replace(/\s{2,}/g, ' ').trim(),
+        },
+      ]
+    : []),
   {
     key: 'X-Frame-Options',
     value: 'DENY',
@@ -49,6 +64,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Produce a minimal self-contained Node.js runtime for the production image.
+  output: 'standalone',
   experimental: {
     // Enable React 19 features
     reactCompiler: false,
@@ -71,4 +88,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+export default withSentryConfig(withAnalyzer(withNextIntl(nextConfig)), {
+  silent: true,
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+});

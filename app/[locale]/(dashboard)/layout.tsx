@@ -1,45 +1,10 @@
-import { cookies } from 'next/headers';
 import { redirect } from '@/i18n/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Sidebar } from '@/components/layout/sidebar';
 import { MainContent } from '@/components/layout/main-content';
-import { getLocalMockUserFromToken } from '@/lib/auth/mock-auth';
-
-async function getUser() {
-  const cookieStore = await cookies();
-  const accessToken = cookieStore.get('access_token')?.value;
-
-  if (!accessToken) {
-    return null;
-  }
-
-  const mockUser = getLocalMockUserFromToken(accessToken);
-  if (mockUser) {
-    return mockUser;
-  }
-
-  try {
-    const response = await fetch(`${process.env.BACKEND_URL}/users/me`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-      cache: 'no-store',
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const result = await response.json();
-    if (result.code !== '00000') {
-      return null;
-    }
-
-    return result.data;
-  } catch {
-    return null;
-  }
-}
+import { AppStoreHydration } from '@/components/providers/app-store-hydration';
+import { BackendApiError } from '@/lib/api/result';
+import { getCurrentUser } from '@/lib/auth/current-user';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -50,18 +15,20 @@ export default async function DashboardLayout({ children, params }: DashboardLay
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const cookieStore = await cookies();
-  const accessToken = cookieStore.get('access_token')?.value;
-
-  if (!accessToken) {
-    redirect({ href: '/login', locale });
+  let user;
+  try {
+    user = await getCurrentUser();
+  } catch (error) {
+    if (error instanceof BackendApiError && error.status === 401) {
+      redirect({ href: { pathname: '/login', query: { redirect: '/' } }, locale });
+    }
+    throw error;
   }
-
-  const user = await getUser();
 
   return (
     <div className="flex h-screen overflow-hidden bg-surface">
-      <Sidebar />
+      <AppStoreHydration />
+      <Sidebar user={user} />
       <MainContent user={user}>{children}</MainContent>
     </div>
   );

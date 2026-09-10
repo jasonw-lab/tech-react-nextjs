@@ -1,8 +1,13 @@
 import { cookies } from 'next/headers';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { authenticateLocalMockUser, isLocalMockAuthEnabled } from '@/lib/auth/mock-auth';
+import { clearRefreshRetryCookie, setAuthCookies } from '@/lib/auth/cookies';
+import { serverEnv } from '@/lib/env/server';
+import { getClientIp, isRateLimited } from '@/lib/security/rate-limit';
+import * as Sentry from '@sentry/nextjs';
+import { authTokenSchema } from '@/types/api';
 
-const BACKEND_URL = process.env.BACKEND_URL;
+const BACKEND_URL = serverEnv.BACKEND_URL;
 
 interface LoginRequest {
   username: string;
@@ -12,57 +17,21 @@ interface LoginRequest {
   tenantId?: number;
 }
 
-interface AuthToken {
-  accessToken: string;
-  refreshToken: string;
-  tokenType: string;
-  expiresIn: number;
-}
-
 interface ApiResponse<T> {
   code: string;
   msg: string;
   data: T;
 }
 
-async function setAuthCookies(token: AuthToken) {
-  const cookieStore = await cookies();
+export async function POST(request: NextRequest) {
+  const clientIp = getClientIp(request);
+  if (await isRateLimited(`login:${clientIp}`, { limit: 30, windowMs: 60 * 1000 })) {
+    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  }
 
-  // localhost ではSecureを無効化（開発・テスト環境対応）
-  const isSecure =
-    process.env.NODE_ENV === 'production' && !process.env.BACKEND_URL?.includes('localhost');
-
-  cookieStore.set('access_token', token.accessToken, {
-    httpOnly: true,
-    secure: isSecure,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: token.expiresIn || 3600,
-  });
-
-  cookieStore.set('refresh_token', token.refreshToken, {
-    httpOnly: true,
-    secure: isSecure,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 7 * 24 * 60 * 60,
-  });
-}
-
-export async function POST(request: Request) {
   try {
     const body: LoginRequest = await request.json();
-    let result: ApiResponse<AuthToken> | null = null;
-
-    if (!BACKEND_URL && isLocalMockAuthEnabled()) {
-      const mockToken = authenticateLocalMockUser(body.username, body.password);
-      if (!mockToken) {
-        return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-      }
-
-      await setAuthCookies(mockToken);
-      return NextResponse.json({ success: true, mock: true });
-    }
+    let result: ApiResponse<unknown> | null = null;
 
     // Backend認証API呼び出し
     // BACKEND_URL already includes /api/v1 prefix
@@ -90,7 +59,9 @@ export async function POST(request: Request) {
         throw error;
       }
 
-      await setAuthCookies(mockToken);
+      const cookieStore = await cookies();
+      setAuthCookies(cookieStore, mockToken);
+      clearRefreshRetryCookie(cookieStore);
       return NextResponse.json({ success: true, mock: true });
     }
 
@@ -102,11 +73,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: result.msg || 'Authentication failed' }, { status: 401 });
     }
 
-    await setAuthCookies(result.data);
+    const tokenResult = authTokenSchema.safeParse(result.data);
+    if (!tokenResult.success) {
+      Sentry.captureException(new Error('Invalid authentication response'), {
+        tags: { source: 'auth-response-validation' },
+        extra: { issues: tokenResult.error.issues },
+      });
+      return NextResponse.json({ error: 'Invalid authentication response' }, { status: 502 });
+    }
+
+    const cookieStore = await cookies();
+    setAuthCookies(cookieStore, tokenResult.data);
+    clearRefreshRetryCookie(cookieStore);
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Login error:', error);
+    Sentry.captureException(error, { tags: { source: 'auth-login' } });
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

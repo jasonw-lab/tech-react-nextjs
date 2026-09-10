@@ -12,7 +12,7 @@ import {
   ShoppingCart,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { KPIData } from '../lib/mock-data';
+import type { KPIData } from '../types/dashboard';
 
 interface KPICardsProps {
   data: KPIData;
@@ -47,7 +47,7 @@ export function KPICards({ data }: KPICardsProps) {
           <div
             className={cn(
               'flex items-center text-xs mt-1',
-              data.sales.changeType === 'increase' ? 'text-emerald-600' : 'text-red-600'
+              data.sales.changeType === 'increase' ? 'text-emerald-800' : 'text-red-700'
             )}
           >
             {data.sales.changeType === 'increase' ? (
@@ -126,7 +126,7 @@ export function KPICardsBottom({ data }: KPICardsProps) {
           <Activity className="h-4 w-4 text-gray-500" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold text-emerald-600">
+          <div className="text-2xl font-bold text-emerald-800">
             {data.systemUptime.value.toFixed(2)}%
           </div>
         </CardContent>
@@ -157,5 +157,4 @@ export function KPICardsBottom({ data }: KPICardsProps) {
   );
 }
 
-// Re-export type for convenience
-export type { KPIData } from '../lib/mock-data';
+export type { KPIData } from '../types/dashboard';

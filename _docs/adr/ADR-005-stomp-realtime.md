@@ -2,7 +2,7 @@
 
 ## ステータス
 
-承認待ち (2025-05)
+Accepted (2026-07-10)
 
 ## 背景
 
@@ -22,11 +22,12 @@ ADR-002ではhttpOnly Cookieを採用してXSS対策を強化したが、WebSock
 
 ## 検討した選択肢
 
-### 選択肢1: 短TTL接続チケット方式（採用）
+### 選択肢1: 短TTL接続チケット方式（現行暫定採用）
 
-- Route Handlerが短寿命・ワンタイムの接続チケットを発行
-- Client ComponentはチケットでSTOMP接続
-- 生のaccessTokenをJavaScriptに露出しない
+- Route Handlerが短寿命（30秒）・ワンタイムの接続チケットを発行
+- `/api/ws/connect` でチケットを検証し一時的に accessToken を取得して STOMP 接続
+- トークンを localStorage や Cookie に永続保存せず、接続確立時のみメモリ上に限定
+- ※将来的に Backend がチケットを直接検証する構成への移行を前提とした段階的アプローチ
 
 ### 選択肢2: accessTokenを直接返す方式
 
@@ -45,10 +46,10 @@ ADR-002ではhttpOnly Cookieを採用してXSS対策を強化したが、WebSock
 
 ### 採用理由
 
-1. **XSSリスクの軽減**
-   - 生のaccessToken/refreshTokenをJavaScriptに露出しない
-   - 接続チケットは短寿命（30秒）かつワンタイム使用
-   - 万が一XSSでチケットが漏洩しても、被害を限定できる
+1. **XSSリスクの低減と永続露出の防止**
+   - accessToken を localStorage や Cookie に露出・永続化させない
+   - 接続チケットは短寿命（30秒）かつワンタイム使用であり、接続確立時のメモリ一時利用に限定
+   - 万が一の漏洩時も影響時間を最小限に抑える（※JSメモリ上に一時展開される残存リスクは受容し、将来のBackend直接Ticket検証へ移行予定）
 
 2. **既存バックエンドとの互換性**
    - バックエンドはJWT検証ロジックをそのまま使用
@@ -590,3 +591,30 @@ export function AlertListClient({ initialAlerts }: Props) {
 
 - ADR-002: JWT認証（httpOnly Cookie方針、セキュリティ考慮事項）
 - ADR-003: Server/Client境界（STOMP利用コンポーネントはClient）
+
+## 2026-07-10 改訂
+
+- 現行実装は `/api/auth/ws-ticket` で短TTLチケットを発行し、`/api/ws/connect` でチケットを accessToken に交換して STOMP `connectHeaders` に設定する。
+- この方式はアクセストークンを永続保存しないが、最終的に JavaScript メモリ上へ accessToken が載るため、「生のaccessTokenをJavaScriptへ露出しない」という表現は採用理由として使わない。リスク低減は「短時間・メモリ上の利用に限定する」範囲に留まる。
+- accessToken をブラウザへ返さない完全な方式は、Backend が STOMP CONNECT 時にチケットを検証できるようにするサーバー間交換方式であり、Backend 改修が必要な将来課題とする。
+- alert store は重複ID受信時に unreadCount がドリフトしないよう、保持配列から unreadCount を再計算する。
+
+## 変更履歴
+
+| 日付       | 内容                                                       |
+| ---------- | ---------------------------------------------------------- |
+| 2026-07-10 | STOMPチケット方式の実効リスクと alert-store 重複排除を追記 |
+| 2026-07-14 | 再接続復帰とアラート欠損時のフォールバックを追記           |
+| 2026-08-17 | WebSocket暫定チケット方式のリスク明確化とQuality Gate整合  |
+
+## 2026-08-17 改訂
+
+- 選択肢1および採用理由における「生のaccessTokenをJavaScriptへ露出しない」の文言を改訂し、現行実装が「短寿命チケット交換によるメモリ上の一時利用に限定する暫定方式」であることを明記。
+- 将来課題である Backend 直接 Ticket 検証方式への移行計画と残存リスク（30秒以内のXSSリスク）を整理し、Quality Gate との整合性を確保。
+
+## 2026-07-14 改訂
+
+- `useStomp` は購読要求を接続ライフサイクルと独立して保持し、再接続後に再登録する。
+- タイムアウト後でも`online`と可視タブへの復帰でreconnect回数をリセットして再試行する。画面には手動再接続ボタンを表示する。
+- 非同期チケット取得には世代番号を使い、StrictMode cleanupや再接続後に完了した古い接続をactivateしない。
+- STOMPの切断中に失われたアラートは、再接続時または手動再接続後にREST一覧を再取得して補完することをBackend API契約の次回拡張要件とする。現行Backendに差分取得APIはないため、クライアントは接続状態を明示する。

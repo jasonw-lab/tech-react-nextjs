@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { TESTIDS } from '../testids';
 
 test.describe('認証フロー', () => {
   test.beforeEach(async ({ page }) => {
@@ -11,43 +12,38 @@ test.describe('認証フロー', () => {
 
     // 新デザイン: カードヘッダーは "Welcome Back"、ブランディングは左パネル
     await expect(page.locator('h3')).toContainText('Welcome Back');
-    await expect(page.locator('input[id="username"]')).toBeVisible();
-    await expect(page.locator('input[id="password"]')).toBeVisible();
-    await expect(page.locator('input[id="captchaCode"]')).toBeVisible();
-    await expect(page.locator('button[type="submit"]')).toContainText('Login');
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_USERNAME}"]`)).toBeVisible();
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_PASSWORD}"]`)).toBeVisible();
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_CAPTCHA}"]`)).toBeVisible();
+    await expect(page.locator(`[data-testid="${TESTIDS.LOGIN_SUBMIT}"]`)).toContainText('Login');
   });
 
   test('バリデーションエラーが表示される', async ({ page }) => {
     await page.goto('/login');
-    await page.waitForSelector('input[id="username"]', { timeout: 10000 });
+    await page.waitForSelector(`[data-testid="${TESTIDS.LOGIN_USERNAME}"]`, { timeout: 10000 });
 
     // フォームにはデフォルト値が入っているので、クリアしてからsubmit
-    await page.fill('input[id="username"]', '');
-    await page.fill('input[id="password"]', '');
-    await page.fill('input[id="captchaCode"]', '');
-    await page.click('button[type="submit"]');
+    await page.fill(`[data-testid="${TESTIDS.LOGIN_USERNAME}"]`, '');
+    await page.fill(`[data-testid="${TESTIDS.LOGIN_PASSWORD}"]`, '');
+    await page.fill(`[data-testid="${TESTIDS.LOGIN_CAPTCHA}"]`, '');
+    await page.click(`[data-testid="${TESTIDS.LOGIN_SUBMIT}"]`);
 
-    // 英語バリデーションメッセージ (zod schema)
-    await expect(page.locator('text=Username is required')).toBeVisible({
-      timeout: 5000,
-    });
-    await expect(page.locator('text=Password is required')).toBeVisible({
-      timeout: 5000,
-    });
-    await expect(page.locator('text=Verification code is required')).toBeVisible({ timeout: 5000 });
+    // バリデーションメッセージ (next-intl)
+    const requiredMessages = page.locator('text=This field is required');
+    await expect(requiredMessages).toHaveCount(3, { timeout: 5000 });
   });
 
   test('ユーザー名のみ入力でバリデーションエラー', async ({ page }) => {
     await page.goto('/login');
-    await page.waitForSelector('input[id="username"]', { timeout: 10000 });
+    await page.waitForSelector(`[data-testid="${TESTIDS.LOGIN_USERNAME}"]`, { timeout: 10000 });
 
     // デフォルト値をクリアしてusernameのみ入力
-    await page.fill('input[id="username"]', 'admin');
-    await page.fill('input[id="password"]', '');
-    await page.fill('input[id="captchaCode"]', '');
-    await page.click('button[type="submit"]');
+    await page.fill(`[data-testid="${TESTIDS.LOGIN_USERNAME}"]`, 'admin');
+    await page.fill(`[data-testid="${TESTIDS.LOGIN_PASSWORD}"]`, '');
+    await page.fill(`[data-testid="${TESTIDS.LOGIN_CAPTCHA}"]`, '');
+    await page.click(`[data-testid="${TESTIDS.LOGIN_SUBMIT}"]`);
 
-    await expect(page.locator('text=Password is required')).toBeVisible({
+    await expect(page.locator('text=This field is required').first()).toBeVisible({
       timeout: 5000,
     });
   });
@@ -69,10 +65,10 @@ test.describe('認証フロー', () => {
 test.describe('ログインフォーム入力', () => {
   test('フォーム入力が正しく動作する', async ({ page }) => {
     await page.goto('/login');
-    await page.waitForSelector('input[id="username"]', { timeout: 10000 });
+    await page.waitForSelector(`[data-testid="${TESTIDS.LOGIN_USERNAME}"]`, { timeout: 10000 });
 
-    const usernameInput = page.locator('input[id="username"]');
-    const passwordInput = page.locator('input[id="password"]');
+    const usernameInput = page.locator(`[data-testid="${TESTIDS.LOGIN_USERNAME}"]`);
+    const passwordInput = page.locator(`[data-testid="${TESTIDS.LOGIN_PASSWORD}"]`);
 
     // clear() then fill() to replace default values
     await usernameInput.clear();
@@ -87,7 +83,7 @@ test.describe('ログインフォーム入力', () => {
   test('パスワードフィールドがマスクされている', async ({ page }) => {
     await page.goto('/login');
 
-    const passwordInput = page.locator('input[id="password"]');
+    const passwordInput = page.locator(`[data-testid="${TESTIDS.LOGIN_PASSWORD}"]`);
     await expect(passwordInput).toHaveAttribute('type', 'password');
   });
 });

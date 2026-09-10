@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import { InventoryTableClient } from '@/features/inventory/components/inventory-table-client';
 import { inventoryApiServer } from '@/features/inventory/lib/inventory-api.server';
-import { isRedirectError } from '@/lib/api/server';
 import type {
   InventoryQuery,
   InventoryPageResult,
@@ -16,15 +15,7 @@ interface SearchParams {
 }
 
 async function getInventory(params: InventoryQuery): Promise<InventoryPageResult> {
-  try {
-    return await inventoryApiServer.getPage(params);
-  } catch (error) {
-    if (isRedirectError(error)) {
-      throw error;
-    }
-    // API未実装時の空データフォールバック
-    return { list: [], total: 0 };
-  }
+  return inventoryApiServer.getPage(params);
 }
 
 export default async function InventoryPage({
@@ -53,7 +44,7 @@ export default async function InventoryPage({
       </div>
 
       <Suspense fallback={<div>読み込み中...</div>}>
-        <InventoryTableClient initialData={data} initialParams={params} />
+        <InventoryTableClient initialData={data} />
       </Suspense>
     </div>
   );

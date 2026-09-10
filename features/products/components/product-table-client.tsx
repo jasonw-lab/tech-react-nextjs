@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { Plus, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -10,12 +11,31 @@ import { DataTable, type Column } from '@/components/ui/data-table';
 import { FilterBar, type FilterField } from '@/components/ui/filter-bar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatCurrency } from '@/lib/format';
-import { useProducts, useDeleteProduct } from '../hooks/use-products';
+import { TESTIDS, testId } from '@/lib/testing/testids';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
+import { useDeleteProduct } from '../hooks/use-products';
 import type { Product, ProductQuery, ProductPageResult } from '../types/product';
 
 interface ProductTableClientProps {
   initialData: ProductPageResult;
-  initialParams: ProductQuery;
+}
+
+function parseProductQuery(searchParams: ReadonlyURLSearchParams): ProductQuery {
+  const category = searchParams.get('category');
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 10,
+    productName: searchParams.get('search') || undefined,
+    categoryId: category ? positiveInteger(category, 1) : undefined,
+  };
+}
+
+function serializeProductQuery(params: ProductQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.productName) searchParams.set('search', params.productName);
+  if (params.categoryId) searchParams.set('category', String(params.categoryId));
+  return searchParams;
 }
 
 // Category badge colors
@@ -28,28 +48,24 @@ const categoryColors: Record<string, string> = {
   default: 'bg-gray-100 text-gray-800',
 };
 
-export function ProductTableClient({ initialData, initialParams }: ProductTableClientProps) {
+export function ProductTableClient({ initialData }: ProductTableClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const [params, setParams] = useState<ProductQuery>(initialParams);
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseProductQuery,
+    serializeProductQuery
+  );
   const [filterValues, setFilterValues] = useState({
-    productName: initialParams.productName || '',
-    categoryId: initialParams.categoryId ? String(initialParams.categoryId) : '',
+    productName: params.productName || '',
+    categoryId: params.categoryId ? String(params.categoryId) : '',
   });
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
-  const {
-    data = initialData,
-    isLoading,
-    isError,
-  } = useProducts(params, {
-    placeholderData: initialData,
-  });
-
-  // エラー時は初期データを使用し続ける（SSRで取得したデータ）
-  const displayData = isError ? initialData : data;
+  useEffect(() => {
+    setFilterValues({
+      productName: params.productName || '',
+      categoryId: params.categoryId ? String(params.categoryId) : '',
+    });
+  }, [params.categoryId, params.productName]);
 
   const deleteProduct = useDeleteProduct();
 
@@ -83,38 +99,33 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
       productName: filterValues.productName || undefined,
       categoryId: filterValues.categoryId ? parseInt(filterValues.categoryId, 10) : undefined,
     };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleReset = () => {
     setFilterValues({ productName: '', categoryId: '' });
-    const newParams = { pageNum: 1, pageSize: params.pageSize };
-    setParams(newParams);
-    router.push(pathname);
-  };
-
-  const updateURL = (params: ProductQuery) => {
-    const urlParams = new URLSearchParams();
-    urlParams.set('page', String(params.pageNum));
-    if (params.productName) urlParams.set('search', params.productName);
-    if (params.categoryId) urlParams.set('category', String(params.categoryId));
-    router.push(`${pathname}?${urlParams.toString()}`);
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
     const newParams = { ...params, pageNum: page };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
+      console.log('[ProductTableClient] Starting handleDelete for product id:', deleteTarget.id);
       await deleteProduct.mutateAsync(deleteTarget.id);
+      console.log('[ProductTableClient] mutateAsync resolved successfully');
       toast.success('商品を削除しました');
       setDeleteTarget(null);
+      console.log(
+        '[ProductTableClient] Triggering router.refresh() to update Server Component data'
+      );
+      router.refresh();
     } catch (error) {
+      console.error('[ProductTableClient] handleDelete failed:', error);
       toast.error('削除に失敗しました');
     }
   };
@@ -170,23 +181,24 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
       header: '在庫数',
       width: '80px',
       align: 'right',
-      render: (_, row) => {
-        // Mock stock quantity (would come from API in real app)
-        const stockQty = Math.floor(Math.random() * 200);
-        const isLowStock = stockQty < 20;
-        return <span className={isLowStock ? 'text-destructive font-medium' : ''}>{stockQty}</span>;
-      },
+      render: (_, row) => (
+        <span
+          className={
+            typeof row.stockQuantity === 'number' && row.stockQuantity < 20
+              ? 'text-destructive font-medium'
+              : undefined
+          }
+        >
+          {typeof row.stockQuantity === 'number' ? row.stockQuantity : '-'}
+        </span>
+      ),
     },
     {
       key: 'salesCount',
       header: '売上数',
       width: '80px',
       align: 'right',
-      render: (_, row) => {
-        // Mock sales count (would come from API in real app)
-        const salesCount = Math.floor(Math.random() * 500) + 50;
-        return <span>{salesCount}</span>;
-      },
+      render: (_, row) => <span>{typeof row.salesCount === 'number' ? row.salesCount : '-'}</span>,
     },
     {
       key: 'status',
@@ -207,6 +219,7 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
       render: (_, row) => (
         <div className="flex items-center justify-center gap-1">
           <Button
+            data-testid={testId(TESTIDS.PRODUCT_EDIT_BUTTON, row.id)}
             variant="outline"
             size="sm"
             onClick={() => router.push(`/products/${row.id}/edit`)}
@@ -214,6 +227,7 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
             編集
           </Button>
           <Button
+            data-testid={testId(TESTIDS.PRODUCT_DELETE_BUTTON, row.id)}
             variant="ghost"
             size="sm"
             className="text-destructive hover:text-destructive"
@@ -227,7 +241,7 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
   ];
 
   return (
-    <div className="space-y-6">
+    <div data-testid={TESTIDS.PRODUCT_PAGE} className="space-y-6">
       {/* Filters */}
       <FilterBar
         fields={filterFields}
@@ -236,7 +250,10 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
         onSearch={handleSearch}
         onReset={handleReset}
         actions={
-          <Button onClick={() => router.push('/products/new')}>
+          <Button
+            data-testid={TESTIDS.PRODUCT_NEW_BUTTON}
+            onClick={() => router.push('/products/new')}
+          >
             <Plus className="mr-2 h-4 w-4" />
             新規登録
           </Button>
@@ -250,15 +267,16 @@ export function ProductTableClient({ initialData, initialParams }: ProductTableC
 
       {/* Data Table */}
       <DataTable
+        dataTestId={TESTIDS.PRODUCT_TABLE}
         columns={columns}
-        data={displayData?.list || []}
+        data={initialData.list}
         getRowKey={(row) => row.id}
-        isLoading={isLoading}
+        isLoading={isPending}
         emptyMessage="商品が見つかりません"
         pagination={{
           pageNum: params.pageNum,
           pageSize: params.pageSize,
-          total: displayData?.total || 0,
+          total: initialData.total,
           onPageChange: handlePageChange,
         }}
       />

@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import type { Alert } from '../types/alert';
 
+function countUnread(alerts: Alert[]): number {
+  return alerts.filter((alert) => !alert.read).length;
+}
+
 interface AlertState {
   alerts: Alert[];
   unreadCount: number;
@@ -9,6 +13,7 @@ interface AlertState {
   markAllAsRead: () => void;
   clearAll: () => void;
   setAlerts: (alerts: Alert[]) => void;
+  reset: () => void;
 }
 
 export const useAlertStore = create<AlertState>((set) => ({
@@ -16,19 +21,25 @@ export const useAlertStore = create<AlertState>((set) => ({
   unreadCount: 0,
 
   addAlert: (alert) =>
-    set((state) => ({
-      alerts: [alert, ...state.alerts].slice(0, 100), // 最新100件
-      unreadCount: state.unreadCount + (alert.read ? 0 : 1),
-    })),
+    set((state) => {
+      const withoutDuplicate = state.alerts.filter((item) => item.id !== alert.id);
+      const alerts = [alert, ...withoutDuplicate].slice(0, 100);
+
+      return {
+        alerts,
+        unreadCount: countUnread(alerts),
+      };
+    }),
 
   markAsRead: (id) =>
-    set((state) => ({
-      alerts: state.alerts.map((a) => (a.id === id ? { ...a, read: true } : a)),
-      unreadCount: Math.max(
-        0,
-        state.unreadCount - (state.alerts.find((a) => a.id === id && !a.read) ? 1 : 0)
-      ),
-    })),
+    set((state) => {
+      const alerts = state.alerts.map((a) => (a.id === id ? { ...a, read: true } : a));
+
+      return {
+        alerts,
+        unreadCount: countUnread(alerts),
+      };
+    }),
 
   markAllAsRead: () =>
     set((state) => ({
@@ -41,6 +52,8 @@ export const useAlertStore = create<AlertState>((set) => ({
   setAlerts: (alerts) =>
     set({
       alerts,
-      unreadCount: alerts.filter((a) => !a.read).length,
+      unreadCount: countUnread(alerts),
     }),
+
+  reset: () => set({ alerts: [], unreadCount: 0 }),
 }));

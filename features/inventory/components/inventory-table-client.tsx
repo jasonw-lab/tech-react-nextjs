@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { ReadonlyURLSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/navigation';
 import {
   ChevronRight,
   ChevronDown,
   Package,
-  History,
   Trash2,
   Download,
   AlertTriangle,
@@ -28,8 +28,9 @@ import {
 } from '@/components/ui/table';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { TESTIDS, testId } from '@/lib/testing/testids';
+import { positiveInteger, useTableQueryParams } from '@/lib/hooks/use-table-query-params';
 import { useStoreOptions } from '@/features/stores/hooks/use-stores';
-import { useInventory } from '../hooks/use-inventory';
 import { ReplenishDialog } from './replenish-dialog';
 import { DisposeDialog } from './dispose-dialog';
 import { HistoryDialog } from './history-dialog';
@@ -45,21 +46,42 @@ import {
 
 interface InventoryTableClientProps {
   initialData: InventoryPageResult;
-  initialParams: InventoryQuery;
 }
 
-export function InventoryTableClient({ initialData, initialParams }: InventoryTableClientProps) {
+function parseInventoryQuery(searchParams: ReadonlyURLSearchParams): InventoryQuery {
+  return {
+    pageNum: positiveInteger(searchParams.get('page'), 1),
+    pageSize: 10,
+    storeId: searchParams.get('storeId')
+      ? positiveInteger(searchParams.get('storeId'), 1)
+      : undefined,
+    productName: searchParams.get('product') || undefined,
+    status: searchParams.get('status') as InventoryQuery['status'] | undefined,
+  };
+}
+
+function serializeInventoryQuery(params: InventoryQuery): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  if (params.pageNum > 1) searchParams.set('page', String(params.pageNum));
+  if (params.storeId) searchParams.set('storeId', String(params.storeId));
+  if (params.productName) searchParams.set('product', params.productName);
+  if (params.status) searchParams.set('status', params.status);
+  return searchParams;
+}
+
+export function InventoryTableClient({ initialData }: InventoryTableClientProps) {
   const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { params, push, replace, isPending } = useTableQueryParams(
+    parseInventoryQuery,
+    serializeInventoryQuery
+  );
 
   const { data: stores = [] } = useStoreOptions();
 
-  const [params, setParams] = useState<InventoryQuery>(initialParams);
   const [filterValues, setFilterValues] = useState({
-    storeId: initialParams.storeId ? String(initialParams.storeId) : '',
-    productName: initialParams.productName || '',
-    status: initialParams.status || '',
+    storeId: params.storeId ? String(params.storeId) : '',
+    productName: params.productName || '',
+    status: params.status || '',
   });
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
 
@@ -71,16 +93,15 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
   } | null>(null);
   const [historyTarget, setHistoryTarget] = useState<Inventory | null>(null);
 
-  const {
-    data = initialData,
-    isLoading,
-    isError,
-  } = useInventory(params, {
-    placeholderData: initialData,
-  });
+  const displayData = initialData;
 
-  // エラー時は初期データを使用し続ける（SSRで取得したデータ）
-  const displayData = isError ? initialData : data;
+  useEffect(() => {
+    setFilterValues({
+      storeId: params.storeId ? String(params.storeId) : '',
+      productName: params.productName || '',
+      status: params.status || '',
+    });
+  }, [params.productName, params.status, params.storeId]);
 
   // Calculate inventory summary
   const summary = useMemo(() => {
@@ -93,16 +114,13 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
     const expiringCount = list.filter(
       (item) => item.status === InventoryStatus.EXPIRING || item.status === InventoryStatus.EXPIRED
     ).length;
-    // Mock turnover rate
-    const turnoverRate = 97.1;
-
     return {
       totalQuantity,
       lowStockCount,
       expiringCount,
-      turnoverRate,
+      turnoverRate: null as number | null,
     };
-  }, [data]);
+  }, [displayData]);
 
   const filterFields: FilterField[] = [
     {
@@ -143,35 +161,56 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
       productName: filterValues.productName || undefined,
       status: (filterValues.status as InventoryQuery['status']) || undefined,
     };
-    setParams(newParams);
-    updateURL(newParams);
+    push(newParams);
   };
 
   const handleReset = () => {
     setFilterValues({ storeId: '', productName: '', status: '' });
-    const newParams = { pageNum: 1, pageSize: params.pageSize };
-    setParams(newParams);
-    router.push(pathname);
+    replace({ pageNum: 1, pageSize: params.pageSize });
   };
 
   const handlePageChange = (page: number) => {
     const newParams = { ...params, pageNum: page };
-    setParams(newParams);
-    updateURL(newParams);
-  };
-
-  const updateURL = (params: InventoryQuery) => {
-    const urlParams = new URLSearchParams();
-    urlParams.set('page', String(params.pageNum));
-    if (params.storeId) urlParams.set('storeId', String(params.storeId));
-    if (params.productName) urlParams.set('product', params.productName);
-    if (params.status) urlParams.set('status', params.status);
-    router.push(`${pathname}?${urlParams.toString()}`);
+    push(newParams);
   };
 
   const handleExportCSV = () => {
-    // CSV export logic placeholder
-    alert('CSVエクスポート機能は準備中です');
+    const list = displayData?.list || [];
+    const header = [
+      '店舗名',
+      '商品コード',
+      '商品名',
+      '在庫数',
+      '発注点',
+      '適正上限',
+      '最古賞味期限',
+      '状態',
+    ];
+    const rows = list.map((item) => [
+      item.storeName || '',
+      item.productCode,
+      item.productName,
+      String(item.totalQuantity),
+      String(item.reorderPoint),
+      String(item.upperLimit),
+      item.oldestExpiryDate || '',
+      InventoryStatusLabel[item.status],
+    ]);
+    const escape = (value: string) =>
+      /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+    const csv = [header, ...rows].map((row) => row.map(escape).join(',')).join('\r\n');
+    // Excel 文字化け防止のため BOM 付与
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const now = new Date();
+    const yyyymmdd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `inventory_${yyyymmdd}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
   };
 
   const toggleExpand = (id: number) => {
@@ -200,10 +239,10 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
   const totalPages = Math.ceil((displayData?.total || 0) / params.pageSize);
 
   return (
-    <div className="space-y-6">
+    <div data-testid={TESTIDS.INVENTORY_PAGE} className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
+        <Card data-testid={TESTIDS.INVENTORY_SUMMARY_QUANTITY}>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-primary/10 p-3">
@@ -220,7 +259,10 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
           </CardContent>
         </Card>
 
-        <Card className={summary.lowStockCount > 0 ? 'border-destructive/50' : ''}>
+        <Card
+          data-testid={TESTIDS.INVENTORY_SUMMARY_LOW_STOCK}
+          className={summary.lowStockCount > 0 ? 'border-destructive/50' : ''}
+        >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-destructive/10 p-3">
@@ -237,7 +279,10 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
           </CardContent>
         </Card>
 
-        <Card className={summary.expiringCount > 0 ? 'border-warning/50' : ''}>
+        <Card
+          data-testid={TESTIDS.INVENTORY_SUMMARY_EXPIRING}
+          className={summary.expiringCount > 0 ? 'border-warning/50' : ''}
+        >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-warning/10 p-3">
@@ -254,7 +299,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
           </CardContent>
         </Card>
 
-        <Card>
+        <Card data-testid={TESTIDS.INVENTORY_SUMMARY_TURNOVER}>
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <div className="rounded-full bg-success/10 p-3">
@@ -263,8 +308,10 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
               <div>
                 <p className="text-sm text-muted-foreground">在庫回転率</p>
                 <p className="text-2xl font-bold text-success">
-                  {summary.turnoverRate}
-                  <span className="text-sm font-normal text-muted-foreground ml-1">%</span>
+                  {summary.turnoverRate == null ? '-' : summary.turnoverRate}
+                  {summary.turnoverRate != null && (
+                    <span className="text-sm font-normal text-muted-foreground ml-1">%</span>
+                  )}
                 </p>
               </div>
             </div>
@@ -281,11 +328,18 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
         onReset={handleReset}
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" onClick={handleExportCSV}>
+            <Button
+              data-testid={TESTIDS.INVENTORY_EXPORT_BUTTON}
+              variant="outline"
+              onClick={handleExportCSV}
+            >
               <Download className="mr-2 h-4 w-4" />
               CSVエクスポート
             </Button>
-            <Button onClick={() => router.push('/inventory/new')}>
+            <Button
+              data-testid={TESTIDS.INVENTORY_NEW_BUTTON}
+              onClick={() => router.push('/inventory/new')}
+            >
               <Plus className="mr-2 h-4 w-4" />
               新規在庫登録
             </Button>
@@ -293,7 +347,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
         }
       />
 
-      <div className="rounded-md border">
+      <div data-testid={TESTIDS.INVENTORY_TABLE} className="rounded-md border">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50">
@@ -308,22 +362,22 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && (
+            {isPending && (
               <TableRow>
                 <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                   読み込み中...
                 </TableCell>
               </TableRow>
             )}
-            {!isLoading && displayData?.list?.length === 0 && (
+            {!isPending && displayData.list.length === 0 && (
               <TableRow>
                 <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                   在庫データが見つかりません
                 </TableCell>
               </TableRow>
             )}
-            {!isLoading &&
-              displayData?.list?.map((item) => {
+            {!isPending &&
+              displayData.list.map((item) => {
                 const isExpanded = expandedRows.has(item.id);
                 const hasLots = item.lots && item.lots.length > 0;
                 const firstLot = item.lots?.[0];
@@ -331,10 +385,14 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
                 return (
                   <React.Fragment key={item.id}>
                     {/* Main row */}
-                    <TableRow className="hover:bg-muted/50">
+                    <TableRow
+                      data-testid={testId(TESTIDS.INVENTORY_TABLE_ROW, item.id)}
+                      className="hover:bg-muted/50"
+                    >
                       <TableCell>
                         {hasLots && (
                           <Button
+                            data-testid={testId(TESTIDS.INVENTORY_ROW_EXPAND, item.id)}
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
@@ -402,13 +460,19 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Button
+                            data-testid={testId(TESTIDS.INVENTORY_REPLENISH_BUTTON, item.id)}
                             variant="outline"
                             size="sm"
                             onClick={() => setReplenishTarget(item)}
                           >
                             補充
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => setHistoryTarget(item)}>
+                          <Button
+                            data-testid={testId(TESTIDS.INVENTORY_HISTORY_BUTTON, item.id)}
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setHistoryTarget(item)}
+                          >
                             確認
                           </Button>
                         </div>
@@ -446,6 +510,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
                           <TableCell></TableCell>
                           <TableCell>
                             <Button
+                              data-testid={testId(TESTIDS.INVENTORY_DISPOSE_BUTTON, lot.id)}
                               variant="ghost"
                               size="sm"
                               className="text-destructive hover:text-destructive"
@@ -473,6 +538,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
           </p>
           <div className="flex items-center gap-2">
             <Button
+              data-testid={TESTIDS.INVENTORY_PREV_PAGE}
               variant="outline"
               size="sm"
               onClick={() => handlePageChange(params.pageNum - 1)}
@@ -484,6 +550,7 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
               {params.pageNum} / {totalPages}
             </span>
             <Button
+              data-testid={TESTIDS.INVENTORY_NEXT_PAGE}
               variant="outline"
               size="sm"
               onClick={() => handlePageChange(params.pageNum + 1)}
@@ -499,13 +566,19 @@ export function InventoryTableClient({ initialData, initialParams }: InventoryTa
       <ReplenishDialog
         inventory={replenishTarget}
         open={!!replenishTarget}
-        onClose={() => setReplenishTarget(null)}
+        onClose={() => {
+          setReplenishTarget(null);
+          router.refresh();
+        }}
       />
       <DisposeDialog
         inventory={disposeTarget?.inventory || null}
         lot={disposeTarget?.lot || null}
         open={!!disposeTarget}
-        onClose={() => setDisposeTarget(null)}
+        onClose={() => {
+          setDisposeTarget(null);
+          router.refresh();
+        }}
       />
       <HistoryDialog
         inventory={historyTarget}

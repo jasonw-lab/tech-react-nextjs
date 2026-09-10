@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { userApiServer } from '@/features/system/lib/user-api.server';
 import { UserTableClient } from '@/features/system/components/user-table-client';
-import type { UserQuery, UserPageResult } from '@/features/system/types/user';
+import type { UserQuery } from '@/features/system/types/user';
 
 interface SearchParams {
   page?: string;
@@ -24,12 +24,7 @@ export default async function UserPage({ searchParams }: { searchParams: Promise
     endTime: resolvedSearchParams.endTime,
   };
 
-  let data: UserPageResult;
-  try {
-    data = await userApiServer.getPage(params);
-  } catch {
-    data = { list: [], total: 0 };
-  }
+  const data = await userApiServer.getPage(params);
 
   return (
     <div className="space-y-6">
@@ -39,7 +34,7 @@ export default async function UserPage({ searchParams }: { searchParams: Promise
       </div>
 
       <Suspense fallback={<div>Loading...</div>}>
-        <UserTableClient initialData={data} initialParams={params} />
+        <UserTableClient initialData={data} />
       </Suspense>
     </div>
   );
