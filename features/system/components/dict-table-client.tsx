@@ -56,6 +56,7 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
   const [editTarget, setEditTarget] = useState<Dict | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<number[] | null>(null);
+  const [gotoPage, setGotoPage] = useState('');
 
   const { data = initialData, isLoading, isError } = useDicts(params);
   const displayData = isError ? initialData : data;
@@ -78,6 +79,14 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
 
   const handlePageChange = (page: number) => {
     setParams({ ...params, pageNum: page });
+  };
+
+  // Go to 入力: Enter で 1〜totalPages にクランプして遷移
+  const handleGotoPage = () => {
+    const page = parseInt(gotoPage, 10);
+    if (Number.isNaN(page) || page < 1 || page > totalPages) return;
+    handlePageChange(page);
+    setGotoPage('');
   };
 
   const handleSelectAll = (checked: boolean) => {
@@ -324,15 +333,26 @@ export function DictTableClient({ initialData, initialParams }: DictTableClientP
                 Previous
               </Button>
               <Button variant="default" size="sm" className="bg-teal-600">
-                1
+                {params.pageNum}
               </Button>
-              <Button variant="outline" size="sm">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePageChange(params.pageNum + 1)}
+                disabled={params.pageNum >= totalPages}
+              >
                 Next
               </Button>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Go to</span>
-              <Input className="w-16" placeholder="1" />
+              <Input
+                className="w-16"
+                placeholder={String(params.pageNum)}
+                value={gotoPage}
+                onChange={(e) => setGotoPage(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleGotoPage()}
+              />
               <span className="text-sm text-muted-foreground">Page</span>
             </div>
           </div>
