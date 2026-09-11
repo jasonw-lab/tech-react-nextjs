@@ -17,6 +17,9 @@ export const roleApiServer = {
     if (params.keywords) {
       searchParams.set('keywords', params.keywords);
     }
+    if (params.status !== undefined) {
+      searchParams.set('status', String(params.status));
+    }
     return fetchFromBackend<RolePageResult>(`roles/page?${searchParams.toString()}`);
   },
 
