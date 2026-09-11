@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Plus, Trash2, Edit, KeyRound, Upload, Download, Search, RotateCcw } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -24,6 +25,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUsers, useDeleteUsers } from '../hooks/use-user';
+import { userApiClient } from '../lib/user-api.client';
 import { UserDialog } from './user-dialog';
 import { ResetPasswordDialog } from './reset-password-dialog';
 import { DeptTree } from './dept-tree';
@@ -76,6 +78,21 @@ export function UserTableClient({ initialData, initialParams }: UserTableClientP
 
   const handlePageChange = (page: number) => {
     setParams({ ...params, pageNum: page });
+  };
+
+  // 現在のフィルタ条件（keywords/status/deptId/日付範囲）を引き継いでエクスポート
+  const handleExport = async () => {
+    try {
+      const blob = await userApiClient.exportUsers(params);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `users_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error('エクスポートに失敗しました');
+    }
   };
 
   const handleDeptSelect = (id: number | undefined) => {
@@ -219,7 +236,7 @@ export function UserTableClient({ initialData, initialParams }: UserTableClientP
             </Button>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon">
+            <Button variant="outline" size="icon" onClick={handleExport} aria-label="Export">
               <Download className="h-4 w-4" />
             </Button>
           </div>
