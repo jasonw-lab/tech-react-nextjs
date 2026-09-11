@@ -5,9 +5,8 @@ export interface Notice {
   title: string;
   content?: string;
   type?: number; // 1: 通知, 2: 公告 等
-  priority?: number; // 0: 低, 1: 中, 2: 高
-  level?: string; // 'L': 低, 'M': 中, 'H': 高
-  targetType?: number; // 0: 全体, 1: 指定
+  level?: 'L' | 'M' | 'H'; // 'L': 低, 'M': 中, 'H': 高
+  targetType?: 1 | 2; // 1: 全員, 2: 指定ユーザー
   targetUserIds?: string;
   publishStatus?: number; // 0: 未発行, 1: 発行済, 2: 撤回済
   publishTime?: string;
@@ -28,9 +27,8 @@ export interface NoticeForm {
   title: string;
   content?: string;
   type?: number;
-  priority?: number;
-  level?: string;
-  targetType?: number;
+  level?: 'L' | 'M' | 'H';
+  targetType?: 1 | 2;
   targetUserIds?: string;
 }
 

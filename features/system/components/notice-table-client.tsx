@@ -144,22 +144,22 @@ export function NoticeTableClient({ initialData, initialParams }: NoticeTableCli
     }
   };
 
-  const getPriorityVariant = (priority?: number) => {
-    switch (priority) {
-      case 2:
+  const getLevelVariant = (level?: 'L' | 'M' | 'H') => {
+    switch (level) {
+      case 'H':
         return 'error';
-      case 1:
+      case 'M':
         return 'warning';
       default:
         return 'info';
     }
   };
 
-  const getPriorityLabel = (priority?: number) => {
-    switch (priority) {
-      case 2:
+  const getLevelLabel = (level?: 'L' | 'M' | 'H') => {
+    switch (level) {
+      case 'H':
         return t('priorityHigh');
-      case 1:
+      case 'M':
         return t('priorityMedium');
       default:
         return t('priorityLow');
@@ -176,7 +176,7 @@ export function NoticeTableClient({ initialData, initialParams }: NoticeTableCli
   };
 
   const getTargetTypeLabel = (targetType?: number) => {
-    return targetType === 1 ? t('targetSpecific') : t('targetAll');
+    return targetType === 2 ? t('targetSpecific') : t('targetAll');
   };
 
   const totalPages = Math.ceil((displayData.total || 0) / params.pageSize);
@@ -318,8 +318,8 @@ export function NoticeTableClient({ initialData, initialParams }: NoticeTableCli
                     </TableCell>
                     <TableCell>{getTypeLabel(notice.type)}</TableCell>
                     <TableCell>
-                      <StatusBadge variant={getPriorityVariant(notice.priority)}>
-                        {getPriorityLabel(notice.priority)}
+                      <StatusBadge variant={getLevelVariant(notice.level)}>
+                        {getLevelLabel(notice.level)}
                       </StatusBadge>
                     </TableCell>
                     <TableCell>{getTargetTypeLabel(notice.targetType)}</TableCell>
