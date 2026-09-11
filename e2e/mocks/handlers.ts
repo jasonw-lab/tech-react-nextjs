@@ -178,7 +178,9 @@ export const mockDashboardSales = {
   ],
 };
 
-const dashboardAlertBaseTime = Date.now();
+// VRT 安定化のため固定基準時刻を使用する（ダッシュボード spec は page.clock で同一時刻に固定。
+// 相対表示（「○分前」）が実時刻に依存するとスクリーンショットが不安定になるため）
+const dashboardAlertBaseTime = new Date('2026-07-20T09:00:00+09:00').getTime();
 
 export const mockDashboardAlerts = [
   {
