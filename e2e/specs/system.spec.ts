@@ -147,6 +147,7 @@ test.describe('システム管理', () => {
     await page.getByRole('button', { name: 'Reset' }).first().click();
 
     await expect(page.getByText('Module Activity')).toBeVisible();
-    await expect(page.getByText('Avg. Response Time')).toBeVisible();
+    // Avg. Response Time は固定モックデータだったため ISSUE-009 で廃止。
+    // API による値の提供後に検証を復活させる
   });
 });

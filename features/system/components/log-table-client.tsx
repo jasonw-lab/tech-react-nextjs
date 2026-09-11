@@ -21,18 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Legend,
-  Tooltip,
-} from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 import { useLogs } from '../hooks/use-log';
 import type { LogQuery, LogPageResult } from '../types/log';
 
@@ -77,13 +66,6 @@ export function LogTableClient({ initialData, initialParams }: LogTableClientPro
       color: MODULE_COLORS[name] || '#9ca3af',
     }));
   }, [displayData.list]);
-
-  // Mock response time data
-  const responseTimeData = [
-    { time: '09:45 AM', value: 45 },
-    { time: 'PEAK HOUR (01:00 PM)', value: 120 },
-    { time: '04:00 PM', value: 75 },
-  ];
 
   const handleSearch = () => {
     setParams({
@@ -368,30 +350,6 @@ export function LogTableClient({ initialData, initialParams }: LogTableClientPro
                   </div>
                 ))}
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Avg Response Time Bar Chart */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">Avg. Response Time</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-40">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={responseTimeData}>
-                  <XAxis dataKey="time" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis
-                    tick={{ fontSize: 10 }}
-                    axisLine={false}
-                    tickLine={false}
-                    domain={[0, 150]}
-                  />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="#2dd4bf" radius={[4, 4, 0, 0]} barSize={40} />
-                </BarChart>
-              </ResponsiveContainer>
             </div>
           </CardContent>
         </Card>
